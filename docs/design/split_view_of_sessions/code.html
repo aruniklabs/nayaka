@@ -1,0 +1,627 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nayaka — Split View of Sessions</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#C24A2E',
+        'on-primary': '#F9F6F4',
+        'brick': '#C24A2E',
+        'status-done': '#6FBF8E',
+        'status-blocked': '#D4AD62',
+        'status-error': '#E5736B',
+        'status-idle': '#7D8391',
+        'light-surface': '#F7F4F2',
+        'light-on-surface': '#1F2A44',
+        'light-sidebar': '#EFEAE7',
+        'light-on-sidebar': '#1F2A44',
+        'light-panel': '#FFFFFF',
+        'light-on-panel': '#1F2A44',
+        'light-raised': '#E8E2DE',
+        'light-on-raised': '#1F2A44',
+        'light-secondary-text': '#4A5468',
+        'light-muted-text': '#687080',
+        'light-border': '#DFD9D5',
+        'light-border-strong': '#CCC4BE',
+        'light-done-tint': '#E8F4ED',
+        'light-blocked-tint': '#F7EFE0',
+        'light-error-tint': '#F9E7E5',
+        'light-brick-tint': '#F8E8E4',
+        'dark-surface': '#161A24',
+        'dark-on-surface': '#F4EEEC',
+        'dark-sidebar': '#12151E',
+        'dark-on-sidebar': '#F4EEEC',
+        'dark-panel': '#1C2233',
+        'dark-on-panel': '#F4EEEC',
+        'dark-raised': '#242B3F',
+        'dark-on-raised': '#F4EEEC',
+        'dark-secondary-text': '#A8ADB8',
+        'dark-muted-text': '#7D8391',
+        'dark-border': '#282E3D',
+        'dark-border-strong': '#353D50',
+        'dark-done-tint': '#1B2E28',
+        'dark-blocked-tint': '#2C271E',
+        'dark-error-tint': '#312024',
+        'dark-brick-tint': '#2B1F23',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'composer': '18px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'brand': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'meta': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'brand': ['16px', { lineHeight: '20px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'meta-xs': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xs': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'panel-slide': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@600&amp;display=swap" rel="stylesheet">
+  <style>
+    @keyframes brickPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .animate-brick-pulse {
+      animation: brickPulse 1.6s ease-in-out infinite;
+    }
+    [hidden] { display: none !important; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(244, 238, 236, 0.12); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div id="app-shell" class="min-h-[1024px] w-full flex bg-dark-surface text-dark-on-surface overflow-x-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- LEFT SIDEBAR (264px, draggable sessions) -->
+    <aside class="w-[264px] shrink-0 min-h-[1024px] bg-dark-sidebar border-r border-dark-border flex flex-col justify-between select-none" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <!-- Brand Header -->
+        <div class="h-12 px-md flex items-center justify-between border-b border-dark-border">
+          <div class="flex items-center gap-sm">
+            <svg viewBox="0 0 100 100" width="20" height="20" class="text-dark-on-sidebar shrink-0" aria-hidden="true">
+              <path d="M12 88V30L34 10V88Z" fill="currentColor"></path>
+              <path d="M88 12V70L66 90V12Z" fill="currentColor"></path>
+              <path d="M34 10H52L66 64V90H50L34 34Z" fill="#C24A2E"></path>
+            </svg>
+            <span data-design-text-token="brand" class="font-brand text-brand text-dark-on-sidebar">nayaka</span>
+          </div>
+          <div class="flex items-center gap-xs">
+            <button type="button" title="Search sessions (⌘K)" aria-label="Search sessions" class="inline-flex items-center gap-xs px-sm py-xs rounded-DEFAULT text-dark-secondary-text hover:text-dark-on-sidebar hover:bg-dark-raised transition-colors duration-state-change ease-state-change">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.5"></circle>
+                <path d="m10.5 10.5 3 3"></path>
+              </svg>
+              <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-secondary-text">⌘K</span>
+            </button>
+            <button type="button" class="px-sm py-xs rounded-DEFAULT bg-dark-panel border border-dark-border font-mono text-mono-xs text-dark-secondary-text hover:text-dark-on-sidebar transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="mono-xs">EN</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- + New session -->
+        <div class="p-md pb-sm">
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-between gap-sm px-md py-sm rounded-DEFAULT bg-dark-panel text-dark-on-panel border border-dark-border font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-dark-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="inline-flex items-center gap-sm">
+              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                <path d="M8 3v10M3 8h10"></path>
+              </svg>
+              <span data-design-text-token="label-md">New session</span>
+            </span>
+            <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-secondary-text">Ctrl N</span>
+          </button>
+        </div>
+
+        <!-- Needs you -->
+        <div class="px-sm py-xs">
+          <div class="px-sm py-xs flex items-center justify-between">
+            <span class="inline-flex items-center gap-xs font-label text-label-sm text-status-blocked">
+              <span class="w-1.5 h-1.5 rounded-full bg-status-blocked" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm">Needs you</span>
+            </span>
+            <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-status-blocked tabular-nums">1</span>
+          </div>
+          <div class="flex flex-col gap-xs mt-xs">
+            <div draggable="true" data-session-id="tax-rate" data-session-title="Tax rate migration" data-session-agent="Codex" data-session-status="Needs you" class="sidebar-session group w-full flex items-center justify-between gap-sm px-sm py-xs rounded-DEFAULT bg-dark-panel border border-dark-border cursor-grab active:cursor-grabbing text-left">
+              <span class="inline-flex items-center gap-sm min-w-0">
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-status-blocked shrink-0" aria-hidden="true">
+                  <rect x="2.5" y="2.5" width="11" height="11" rx="2.5"></rect>
+                  <path d="M5.5 6.5 7.5 8l-2 1.5M8.5 10h2"></path>
+                </svg>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface truncate">Tax rate migration</span>
+              </span>
+              <span class="inline-flex items-center gap-xs shrink-0">
+                <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-secondary-text tabular-nums">6m</span>
+                <span class="w-2 h-2 rounded-full bg-status-blocked" title="Needs permission" aria-hidden="true"></span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Projects -> Worktrees -> Sessions -->
+        <div class="px-sm py-sm flex flex-col gap-md">
+          <div class="flex flex-col gap-xs">
+            <div class="px-sm flex items-center justify-between">
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-dark-secondary-text">
+                <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5V4.5Z"></path>
+                </svg>
+                <span data-design-text-token="label-sm">webapp</span>
+              </span>
+              <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-secondary-text tabular-nums">4</span>
+            </div>
+
+            <div class="pl-sm flex flex-col gap-xs">
+              <div class="px-sm py-xs flex items-center gap-xs text-dark-secondary-text">
+                <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="5" cy="4" r="1.5"></circle>
+                  <circle cx="5" cy="12" r="1.5"></circle>
+                  <circle cx="11" cy="6" r="1.5"></circle>
+                  <path d="M5 5.5v5M5 8c3 0 6-.5 6-2"></path>
+                </svg>
+                <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-secondary-text">nayaka/claude-8a04</span>
+              </div>
+
+              <div draggable="true" data-session-id="invoice" data-session-title="Invoice numbering" data-session-agent="Claude Code" data-session-status="Working" class="sidebar-session group w-full flex items-center justify-between gap-sm px-sm py-xs rounded-DEFAULT bg-dark-panel border border-primary cursor-grab active:cursor-grabbing text-left">
+                <span class="inline-flex items-center gap-sm min-w-0">
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" class="text-status-blocked shrink-0" aria-hidden="true">
+                    <path d="M8 2v12M3.8 4.2l8.4 7.6M12.2 4.2l-8.4 7.6M2 8h12"></path>
+                  </svg>
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-panel truncate">Invoice numbering</span>
+                </span>
+                <span class="inline-flex items-center gap-xs shrink-0">
+                  <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-secondary-text tabular-nums">now</span>
+                  <span class="w-2 h-2 rounded-full bg-brick animate-brick-pulse" title="Working" aria-hidden="true"></span>
+                </span>
+              </div>
+
+              <div draggable="true" data-session-id="pdf-receipt" data-session-title="PDF receipt layout" data-session-agent="OpenCode" data-session-status="Done" class="sidebar-session group w-full flex items-center justify-between gap-sm px-sm py-xs rounded-DEFAULT bg-dark-panel border border-dark-border cursor-grab active:cursor-grabbing text-left">
+                <span class="inline-flex items-center gap-sm min-w-0">
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-dark-secondary-text shrink-0" aria-hidden="true">
+                    <path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"></path>
+                  </svg>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface truncate">PDF receipt layout</span>
+                </span>
+                <span class="inline-flex items-center gap-xs shrink-0">
+                  <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-secondary-text tabular-nums">18m</span>
+                  <span class="w-2 h-2 rounded-full bg-status-done" title="Done" aria-hidden="true"></span>
+                </span>
+              </div>
+            </div>
+
+            <div class="pl-sm flex flex-col gap-xs">
+              <div class="px-sm py-xs flex items-center gap-xs text-dark-secondary-text">
+                <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="5" cy="4" r="1.5"></circle>
+                  <circle cx="5" cy="12" r="1.5"></circle>
+                  <circle cx="11" cy="6" r="1.5"></circle>
+                  <path d="M5 5.5v5M5 8c3 0 6-.5 6-2"></path>
+                </svg>
+                <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-secondary-text">webapp/ag-41b2</span>
+              </div>
+
+              <div draggable="true" data-session-id="auth-cleanup" data-session-title="Auth session cleanup" data-session-agent="Antigravity CLI" data-session-status="Idle" class="sidebar-session group w-full flex items-center justify-between gap-sm px-sm py-xs rounded-DEFAULT bg-dark-panel border border-dark-border cursor-grab active:cursor-grabbing text-left">
+                <span class="inline-flex items-center gap-sm min-w-0">
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-dark-secondary-text shrink-0" aria-hidden="true">
+                    <path d="M8 2.5 13 13H3L8 2.5Z"></path>
+                  </svg>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface truncate">Auth session cleanup</span>
+                </span>
+                <span class="inline-flex items-center gap-xs shrink-0">
+                  <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-secondary-text tabular-nums">2h</span>
+                  <span class="w-2 h-2 rounded-full border border-status-idle" title="Idle" aria-hidden="true"></span>
+                </span>
+              </div>
+
+              <div draggable="true" data-session-id="webhook-retry" data-session-title="Webhook retry queue" data-session-agent="Claude Code" data-session-status="Done" class="sidebar-session group w-full flex items-center justify-between gap-sm px-sm py-xs rounded-DEFAULT hover:bg-dark-panel border border-transparent cursor-grab active:cursor-grabbing text-left transition-colors duration-state-change ease-state-change">
+                <span class="inline-flex items-center gap-sm min-w-0">
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" class="text-dark-secondary-text shrink-0" aria-hidden="true">
+                    <path d="M8 2v12M3.8 4.2l8.4 7.6M12.2 4.2l-8.4 7.6M2 8h12"></path>
+                  </svg>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-secondary-text truncate">Webhook retry queue</span>
+                </span>
+                <span class="inline-flex items-center gap-xs shrink-0">
+                  <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-secondary-text tabular-nums">3h</span>
+                  <span class="w-2 h-2 rounded-full bg-status-done" title="Done" aria-hidden="true"></span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Utility Bar -->
+      <div class="px-md py-sm border-t border-dark-border flex items-center justify-between gap-xs">
+        <button type="button" title="Usage &amp; cost" class="inline-flex items-center gap-xs px-sm py-xs rounded-DEFAULT text-dark-secondary-text hover:text-dark-on-sidebar hover:bg-dark-panel transition-colors duration-state-change ease-state-change">
+          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="3.5" width="12" height="9" rx="1.5"></rect>
+            <path d="M2 6.5h12M5 9.5h2"></path>
+          </svg>
+          <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-secondary-text tabular-nums">$1.42 today</span>
+        </button>
+
+        <div class="flex items-center gap-xs">
+          <button type="button" title="Schedules" aria-label="Schedules" class="w-7 h-7 inline-flex items-center justify-center rounded-DEFAULT text-dark-secondary-text hover:text-dark-on-sidebar hover:bg-dark-panel transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2.5" y="3.5" width="11" height="10" rx="1.5"></rect>
+              <path d="M2.5 6.5h11M5.5 2v2.5M10.5 2v2.5"></path>
+            </svg>
+          </button>
+          <button type="button" title="Plugins" aria-label="Plugins" class="w-7 h-7 inline-flex items-center justify-center rounded-DEFAULT text-dark-secondary-text hover:text-dark-on-sidebar hover:bg-dark-panel transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 2v3M10 2v3M4.5 5h7v2.5a3.5 3.5 0 0 1-7 0V5ZM8 11v3"></path>
+            </svg>
+          </button>
+          <button type="button" title="Settings" aria-label="Settings" class="w-7 h-7 inline-flex items-center justify-center rounded-DEFAULT text-dark-secondary-text hover:text-dark-on-sidebar hover:bg-dark-panel transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="8" cy="8" r="2.2"></circle>
+              <path d="M8 1.8v1.5M8 12.7v1.5M1.8 8h1.5M12.7 8h1.5M3.6 3.6l1 1M11.4 11.4l1 1M3.6 12.4l1-1M11.4 4.6l1-1"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RESIZE HANDLE LEFT -->
+    <div class="w-px bg-dark-border shrink-0" role="separator" aria-orientation="vertical" aria-label="Resize sidebar"></div>
+
+    <!-- CENTER SPLIT WORKSPACE -->
+    <main class="flex-1 min-w-0 min-h-[1024px] flex flex-col bg-dark-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Header with Layout Switcher -->
+      <header class="h-12 px-md border-b border-dark-border flex items-center justify-between gap-md shrink-0">
+        <div class="flex items-center gap-sm min-w-0">
+          <h1 data-design-text-token="title-sm" class="font-title text-title-sm text-dark-on-surface shrink-0">Split view</h1>
+          <span data-design-text-token="mono-xs" class="px-sm py-xs rounded-DEFAULT bg-dark-panel border border-dark-border font-mono text-mono-xs text-dark-secondary-text shrink-0">4 active panes</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-secondary-text truncate">Drag a session from the sidebar onto any pane to place it</span>
+        </div>
+
+        <!-- Layout Switcher: Single, 2 columns, 2 rows, 2x2 grid -->
+        <div role="group" aria-label="Split layout switcher" class="inline-flex items-center gap-xs p-xs rounded-DEFAULT bg-dark-sidebar border border-dark-border shrink-0">
+          <button type="button" data-layout="single" class="layout-btn inline-flex items-center gap-xs px-sm py-xs rounded-sm font-label text-label-sm text-dark-secondary-text hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 14 14" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+              <rect x="2" y="2" width="10" height="10" rx="1.5"></rect>
+            </svg>
+            <span data-design-text-token="label-sm">Single</span>
+          </button>
+          <button type="button" data-layout="2cols" class="layout-btn inline-flex items-center gap-xs px-sm py-xs rounded-sm font-label text-label-sm text-dark-secondary-text hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 14 14" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+              <rect x="2" y="2" width="4" height="10" rx="1"></rect>
+              <rect x="8" y="2" width="4" height="10" rx="1"></rect>
+            </svg>
+            <span data-design-text-token="label-sm">2 columns</span>
+          </button>
+          <button type="button" data-layout="2rows" class="layout-btn inline-flex items-center gap-xs px-sm py-xs rounded-sm font-label text-label-sm text-dark-secondary-text hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 14 14" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+              <rect x="2" y="2" width="10" height="4" rx="1"></rect>
+              <rect x="2" y="8" width="10" height="4" rx="1"></rect>
+            </svg>
+            <span data-design-text-token="label-sm">2 rows</span>
+          </button>
+          <button type="button" data-layout="2x2" class="layout-btn inline-flex items-center gap-xs px-sm py-xs rounded-sm bg-dark-raised border border-dark-border-strong font-label text-label-sm text-dark-on-raised transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 14 14" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+              <rect x="2" y="2" width="4" height="4" rx="1"></rect>
+              <rect x="8" y="2" width="4" height="4" rx="1"></rect>
+              <rect x="2" y="8" width="4" height="4" rx="1"></rect>
+              <rect x="8" y="8" width="4" height="4" rx="1"></rect>
+            </svg>
+            <span data-design-text-token="label-sm">2×2 grid</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- 2x2 Split Grid of Mini Sessions -->
+      <div id="split-grid" class="flex-1 min-h-0 p-sm grid grid-cols-2 grid-rows-2 gap-sm">
+
+        <!-- PANE 1 (FOCUSED — BRICK OUTLINE) -->
+        <section data-pane="1" class="split-pane rounded-md bg-dark-panel border-2 border-primary flex flex-col justify-between min-h-0 overflow-hidden">
+          <!-- Mini Session Header -->
+          <div class="h-10 px-md border-b border-dark-border flex items-center justify-between gap-sm shrink-0 bg-dark-sidebar">
+            <div class="flex items-center gap-xs min-w-0">
+              <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" class="text-status-blocked shrink-0" aria-hidden="true">
+                <path d="M8 2v12M3.8 4.2l8.4 7.6M12.2 4.2l-8.4 7.6M2 8h12"></path>
+              </svg>
+              <span data-design-text-token="title-sm" class="pane-title font-title text-title-sm text-dark-on-surface truncate">Invoice numbering</span>
+              <span data-design-text-token="mono-xs" class="pane-agent px-xs py-xs rounded-sm bg-dark-panel border border-dark-border font-mono text-mono-xs text-dark-secondary-text shrink-0">Claude Code</span>
+            </div>
+            <div class="flex items-center gap-xs shrink-0">
+              <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-dark-brick-tint border border-primary font-label text-label-sm text-dark-on-surface">
+                <span class="w-1.5 h-1.5 rounded-full bg-brick animate-brick-pulse" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm" class="pane-status">Working</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Mini Conversation -->
+          <div class="flex-1 overflow-y-auto p-md flex flex-col gap-sm">
+            <div class="flex justify-end">
+              <div class="max-w-[85%] rounded-DEFAULT bg-dark-raised border border-dark-border px-sm py-xs">
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-raised">Reset invoice counters per UTC month and serialize inserts.</p>
+              </div>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-panel">
+                Updated <span class="font-mono text-mono-xs text-dark-on-surface">invoiceSequence.ts</span> with serializable monthly locking.
+              </p>
+              <div class="inline-flex items-center gap-xs px-sm py-xs rounded-DEFAULT bg-dark-surface border border-dark-border w-fit">
+                <span class="w-1.5 h-1.5 rounded-full bg-brick animate-brick-pulse" aria-hidden="true"></span>
+                <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-secondary-text">npm test -- invoiceSequence.test.ts</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compact Composer -->
+          <div class="p-sm border-t border-dark-border bg-dark-surface shrink-0">
+            <div class="flex items-center gap-xs rounded-DEFAULT bg-dark-panel border border-dark-border px-sm py-xs">
+              <input type="text" placeholder="Message Claude Code…" class="flex-1 bg-transparent border-0 p-0 text-body-sm font-body text-dark-on-panel placeholder:text-dark-secondary-text focus:ring-0">
+              <button type="button" aria-label="Send message to Invoice numbering" class="w-7 h-7 rounded-full bg-primary text-on-primary inline-flex items-center justify-center shrink-0 hover:opacity-90 transition-colors duration-state-change ease-state-change">
+                <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5V3.5M4 7.5 8 3.5l4 4"></path></svg>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- PANE 2 -->
+        <section data-pane="2" class="split-pane rounded-md bg-dark-panel border border-dark-border flex flex-col justify-between min-h-0 overflow-hidden">
+          <div class="h-10 px-md border-b border-dark-border flex items-center justify-between gap-sm shrink-0 bg-dark-sidebar">
+            <div class="flex items-center gap-xs min-w-0">
+              <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-status-blocked shrink-0" aria-hidden="true">
+                <rect x="2.5" y="2.5" width="11" height="11" rx="2.5"></rect>
+                <path d="M5.5 6.5 7.5 8l-2 1.5M8.5 10h2"></path>
+              </svg>
+              <span data-design-text-token="title-sm" class="pane-title font-title text-title-sm text-dark-on-surface truncate">Tax rate migration</span>
+              <span data-design-text-token="mono-xs" class="pane-agent px-xs py-xs rounded-sm bg-dark-panel border border-dark-border font-mono text-mono-xs text-dark-secondary-text shrink-0">Codex</span>
+            </div>
+            <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-dark-blocked-tint border border-status-blocked font-label text-label-sm text-status-blocked shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-status-blocked" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm" class="pane-status">Needs you</span>
+            </span>
+          </div>
+
+          <div class="flex-1 overflow-y-auto p-md flex flex-col gap-sm">
+            <div class="flex justify-end">
+              <div class="max-w-[85%] rounded-DEFAULT bg-dark-raised border border-dark-border px-sm py-xs">
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-raised">Add effective_from column to tax_rates and backfill defaults.</p>
+              </div>
+            </div>
+            <div class="rounded-DEFAULT bg-dark-blocked-tint border border-status-blocked p-sm flex items-center justify-between gap-sm">
+              <div class="flex flex-col min-w-0">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-status-blocked">Run database migration</span>
+                <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-on-surface truncate">npx drizzle-kit migrate</span>
+              </div>
+              <div class="flex items-center gap-xs shrink-0">
+                <button type="button" class="px-sm py-xs rounded-DEFAULT bg-dark-panel border border-dark-border font-label text-label-sm text-dark-on-panel hover:bg-dark-raised">Deny</button>
+                <button type="button" class="px-sm py-xs rounded-DEFAULT bg-primary text-on-primary font-label text-label-sm hover:opacity-90">Allow</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-sm border-t border-dark-border bg-dark-surface shrink-0">
+            <div class="flex items-center gap-xs rounded-DEFAULT bg-dark-panel border border-dark-border px-sm py-xs">
+              <input type="text" placeholder="Message Codex…" class="flex-1 bg-transparent border-0 p-0 text-body-sm font-body text-dark-on-panel placeholder:text-dark-secondary-text focus:ring-0">
+              <button type="button" aria-label="Send message to Tax rate migration" class="w-7 h-7 rounded-full bg-primary text-on-primary inline-flex items-center justify-center shrink-0 hover:opacity-90 transition-colors duration-state-change ease-state-change">
+                <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5V3.5M4 7.5 8 3.5l4 4"></path></svg>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- PANE 3 -->
+        <section data-pane="3" class="split-pane rounded-md bg-dark-panel border border-dark-border flex flex-col justify-between min-h-0 overflow-hidden">
+          <div class="h-10 px-md border-b border-dark-border flex items-center justify-between gap-sm shrink-0 bg-dark-sidebar">
+            <div class="flex items-center gap-xs min-w-0">
+              <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-status-done shrink-0" aria-hidden="true">
+                <path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"></path>
+              </svg>
+              <span data-design-text-token="title-sm" class="pane-title font-title text-title-sm text-dark-on-surface truncate">PDF receipt layout</span>
+              <span data-design-text-token="mono-xs" class="pane-agent px-xs py-xs rounded-sm bg-dark-panel border border-dark-border font-mono text-mono-xs text-dark-secondary-text shrink-0">OpenCode</span>
+            </div>
+            <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-dark-done-tint border border-status-done font-label text-label-sm text-status-done shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-status-done" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm" class="pane-status">Done</span>
+            </span>
+          </div>
+
+          <div class="flex-1 overflow-y-auto p-md flex flex-col gap-sm">
+            <div class="flex justify-end">
+              <div class="max-w-[85%] rounded-DEFAULT bg-dark-raised border border-dark-border px-sm py-xs">
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-raised">Align tax subtotal column and add page numbers to footer.</p>
+              </div>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-panel">
+                Aligned currency columns with tabular figures and added footer pagination across 2 files.
+              </p>
+              <span data-design-text-token="mono-xs" class="px-sm py-xs rounded-DEFAULT bg-dark-surface border border-dark-border font-mono text-mono-xs text-status-done w-fit tabular-nums">+42 −11</span>
+            </div>
+          </div>
+
+          <div class="p-sm border-t border-dark-border bg-dark-surface shrink-0">
+            <div class="flex items-center gap-xs rounded-DEFAULT bg-dark-panel border border-dark-border px-sm py-xs">
+              <input type="text" placeholder="Message OpenCode…" class="flex-1 bg-transparent border-0 p-0 text-body-sm font-body text-dark-on-panel placeholder:text-dark-secondary-text focus:ring-0">
+              <button type="button" aria-label="Send message to PDF receipt layout" class="w-7 h-7 rounded-full bg-primary text-on-primary inline-flex items-center justify-center shrink-0 hover:opacity-90 transition-colors duration-state-change ease-state-change">
+                <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5V3.5M4 7.5 8 3.5l4 4"></path></svg>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- PANE 4 -->
+        <section data-pane="4" class="split-pane rounded-md bg-dark-panel border border-dark-border flex flex-col justify-between min-h-0 overflow-hidden">
+          <div class="h-10 px-md border-b border-dark-border flex items-center justify-between gap-sm shrink-0 bg-dark-sidebar">
+            <div class="flex items-center gap-xs min-w-0">
+              <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-dark-secondary-text shrink-0" aria-hidden="true">
+                <path d="M8 2.5 13 13H3L8 2.5Z"></path>
+              </svg>
+              <span data-design-text-token="title-sm" class="pane-title font-title text-title-sm text-dark-on-surface truncate">Auth session cleanup</span>
+              <span data-design-text-token="mono-xs" class="pane-agent px-xs py-xs rounded-sm bg-dark-panel border border-dark-border font-mono text-mono-xs text-dark-secondary-text shrink-0">Antigravity CLI</span>
+            </div>
+            <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-dark-surface border border-dark-border font-label text-label-sm text-dark-secondary-text shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full border border-status-idle" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm" class="pane-status">Idle</span>
+            </span>
+          </div>
+
+          <div class="flex-1 overflow-y-auto p-md flex flex-col gap-sm">
+            <div class="flex justify-end">
+              <div class="max-w-[85%] rounded-DEFAULT bg-dark-raised border border-dark-border px-sm py-xs">
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-raised">Prune expired refresh tokens older than 30 days on login.</p>
+              </div>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-panel">
+              Ready when you are. Should I add a nightly cron job or keep cleanup inline during token rotation?
+            </p>
+          </div>
+
+          <div class="p-sm border-t border-dark-border bg-dark-surface shrink-0">
+            <div class="flex items-center gap-xs rounded-DEFAULT bg-dark-panel border border-dark-border px-sm py-xs">
+              <input type="text" placeholder="Message Antigravity CLI…" class="flex-1 bg-transparent border-0 p-0 text-body-sm font-body text-dark-on-panel placeholder:text-dark-secondary-text focus:ring-0">
+              <button type="button" aria-label="Send message to Auth session cleanup" class="w-7 h-7 rounded-full bg-primary text-on-primary inline-flex items-center justify-center shrink-0 hover:opacity-90 transition-colors duration-state-change ease-state-change">
+                <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5V3.5M4 7.5 8 3.5l4 4"></path></svg>
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const grid = document.getElementById('split-grid');
+      const panes = Array.from(document.querySelectorAll('.split-pane'));
+      const layoutButtons = Array.from(document.querySelectorAll('.layout-btn'));
+      let draggedSession = null;
+
+      function focusPane(target) {
+        panes.forEach(function (pane) {
+          pane.classList.remove('border-2', 'border-primary');
+          pane.classList.add('border', 'border-dark-border');
+        });
+        target.classList.remove('border', 'border-dark-border');
+        target.classList.add('border-2', 'border-primary');
+      }
+
+      panes.forEach(function (pane) {
+        pane.addEventListener('click', function () {
+          focusPane(pane);
+        });
+
+        pane.addEventListener('dragover', function (e) {
+          e.preventDefault();
+          pane.classList.add('border-2', 'border-primary');
+        });
+
+        pane.addEventListener('dragleave', function () {
+          if (!pane.dataset.focused) {
+            pane.classList.remove('border-2', 'border-primary');
+            pane.classList.add('border', 'border-dark-border');
+          }
+        });
+
+        pane.addEventListener('drop', function (e) {
+          e.preventDefault();
+          if (!draggedSession) return;
+          const titleEl = pane.querySelector('.pane-title');
+          const agentEl = pane.querySelector('.pane-agent');
+          const statusEl = pane.querySelector('.pane-status');
+          if (titleEl) titleEl.textContent = draggedSession.title;
+          if (agentEl) agentEl.textContent = draggedSession.agent;
+          if (statusEl) statusEl.textContent = draggedSession.status;
+          focusPane(pane);
+          draggedSession = null;
+        });
+      });
+
+      document.querySelectorAll('.sidebar-session').forEach(function (item) {
+        item.addEventListener('dragstart', function () {
+          draggedSession = {
+            title: item.getAttribute('data-session-title'),
+            agent: item.getAttribute('data-session-agent'),
+            status: item.getAttribute('data-session-status')
+          };
+        });
+      });
+
+      layoutButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const layout = btn.getAttribute('data-layout');
+          layoutButtons.forEach(function (other) {
+            other.classList.remove('bg-dark-raised', 'border', 'border-dark-border-strong', 'text-dark-on-raised');
+            other.classList.add('text-dark-secondary-text');
+          });
+          btn.classList.add('bg-dark-raised', 'border', 'border-dark-border-strong', 'text-dark-on-raised');
+          btn.classList.remove('text-dark-secondary-text');
+
+          grid.classList.remove('grid-cols-1', 'grid-cols-2', 'grid-rows-1', 'grid-rows-2');
+          if (layout === 'single') {
+            grid.classList.add('grid-cols-1', 'grid-rows-1');
+            panes.forEach(function (p, i) { p.hidden = i > 0; });
+          } else if (layout === '2cols') {
+            grid.classList.add('grid-cols-2', 'grid-rows-1');
+            panes.forEach(function (p, i) { p.hidden = i > 1; });
+          } else if (layout === '2rows') {
+            grid.classList.add('grid-cols-1', 'grid-rows-2');
+            panes.forEach(function (p, i) { p.hidden = i > 1; });
+          } else {
+            grid.classList.add('grid-cols-2', 'grid-rows-2');
+            panes.forEach(function (p) { p.hidden = false; });
+          }
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

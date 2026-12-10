@@ -1,0 +1,428 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nayaka — One desk for all your coding agents.</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#C24A2E',
+        'on-primary': '#F9F6F4',
+        'brick': '#C24A2E',
+        'status-done': '#6FBF8E',
+        'status-blocked': '#D4AD62',
+        'status-error': '#E5736B',
+        'status-idle': '#7D8391',
+        'light-surface': '#F7F4F2',
+        'light-on-surface': '#1F2A44',
+        'light-sidebar': '#EFEAE7',
+        'light-on-sidebar': '#1F2A44',
+        'light-panel': '#FFFFFF',
+        'light-on-panel': '#1F2A44',
+        'light-raised': '#E8E2DE',
+        'light-on-raised': '#1F2A44',
+        'light-secondary-text': '#4A5468',
+        'light-muted-text': '#687080',
+        'light-border': '#DFD9D5',
+        'light-border-strong': '#CCC4BE',
+        'light-done-tint': '#E8F4ED',
+        'light-blocked-tint': '#F7EFE0',
+        'light-error-tint': '#F9E7E5',
+        'light-brick-tint': '#F8E8E4',
+        'dark-surface': '#161A24',
+        'dark-on-surface': '#F4EEEC',
+        'dark-sidebar': '#12151E',
+        'dark-on-sidebar': '#F4EEEC',
+        'dark-panel': '#1C2233',
+        'dark-on-panel': '#F4EEEC',
+        'dark-raised': '#242B3F',
+        'dark-on-raised': '#F4EEEC',
+        'dark-secondary-text': '#A8ADB8',
+        'dark-muted-text': '#7D8391',
+        'dark-border': '#282E3D',
+        'dark-border-strong': '#353D50',
+        'dark-done-tint': '#1B2E28',
+        'dark-blocked-tint': '#2C271E',
+        'dark-error-tint': '#312024',
+        'dark-brick-tint': '#2B1F23',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'composer': '18px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'brand': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'meta': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'brand': ['16px', { lineHeight: '20px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'meta-xs': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xs': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'panel-slide': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@600&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(244, 238, 236, 0.12); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] w-full flex flex-col bg-dark-surface text-dark-on-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Site Nav -->
+    <header class="h-14 px-2xl border-b border-dark-border bg-dark-sidebar flex items-center justify-between">
+      <div class="flex items-center gap-sm">
+        <svg viewBox="0 0 100 100" width="22" height="22" class="text-dark-on-sidebar shrink-0" aria-hidden="true">
+          <path d="M12 88V30L34 10V88Z" fill="currentColor"></path>
+          <path d="M88 12V70L66 90V12Z" fill="currentColor"></path>
+          <path d="M34 10H52L66 64V90H50L34 34Z" fill="#C24A2E"></path>
+        </svg>
+        <span class="font-brand text-brand text-dark-on-sidebar">nayaka</span>
+      </div>
+
+      <nav class="hidden md:flex items-center gap-xl font-label text-label-md text-dark-secondary-text">
+        <a href="#features" class="hover:text-dark-on-surface">Features</a>
+        <a href="#agents" class="hover:text-dark-on-surface">Agents</a>
+        <a href="#download" class="hover:text-dark-on-surface">Download</a>
+      </nav>
+
+      <a href="#download" class="px-md py-xs rounded-DEFAULT bg-primary text-on-primary font-label text-label-sm hover:opacity-90">
+        Download for Windows
+      </a>
+    </header>
+
+    <!-- HERO SECTION -->
+    <section id="download" class="px-2xl pt-3xl pb-2xl border-b border-dark-border bg-dark-surface">
+      <div class="max-w-[1120px] mx-auto flex flex-col items-center text-center gap-xl">
+
+        <!-- Hero Logo + Copy -->
+        <div class="flex flex-col items-center gap-md max-w-[680px]">
+          <div class="w-12 h-12 rounded-md bg-dark-panel border border-dark-border flex items-center justify-center">
+            <svg viewBox="0 0 100 100" width="26" height="26" class="text-dark-on-panel" aria-hidden="true">
+              <path d="M12 88V30L34 10V88Z" fill="currentColor"></path>
+              <path d="M88 12V70L66 90V12Z" fill="currentColor"></path>
+              <path d="M34 10H52L66 64V90H50L34 34Z" fill="#C24A2E"></path>
+            </svg>
+          </div>
+
+          <h1 class="font-headline text-headline-lg text-dark-on-surface text-balance">
+            One desk for all your coding agents.
+          </h1>
+
+          <p class="font-body text-body-md text-dark-secondary-text text-pretty">
+            Run Claude Code, Codex, Antigravity CLI, and OpenCode side by side in isolated git worktrees—with live diffs, permission controls, and local Tailscale phone access.
+          </p>
+
+          <div class="flex items-center gap-md pt-xs flex-wrap justify-center">
+            <button type="button" class="px-xl py-sm rounded-DEFAULT bg-primary text-on-primary font-label text-label-md hover:opacity-90">
+              Download for Windows
+            </button>
+            <span class="px-md py-sm rounded-DEFAULT bg-dark-panel border border-dark-border font-mono text-mono-xs text-dark-secondary-text">
+              v1.4.2 · Windows 11 x64
+            </span>
+          </div>
+        </div>
+
+        <!-- LARGE SCREENSHOT OF SCREEN 2 (Active Session) -->
+        <div class="w-full rounded-lg bg-dark-sidebar border border-dark-border-strong overflow-hidden text-left">
+          <!-- Window Title Bar -->
+          <div class="h-9 px-md border-b border-dark-border bg-dark-sidebar flex items-center justify-between">
+            <div class="flex items-center gap-xs">
+              <span class="w-2.5 h-2.5 rounded-full bg-dark-raised border border-dark-border"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-dark-raised border border-dark-border"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-dark-raised border border-dark-border"></span>
+            </div>
+            <span class="font-mono text-mono-xs text-dark-secondary-text">nayaka — webapp (nayaka/claude-8a04)</span>
+            <span class="w-10"></span>
+          </div>
+
+          <!-- 3-Column App Preview -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[460px]">
+            <!-- Sidebar -->
+            <div class="lg:col-span-3 bg-dark-sidebar border-r border-dark-border p-md flex flex-col justify-between gap-md">
+              <div class="flex flex-col gap-sm">
+                <div class="flex items-center justify-between">
+                  <span class="font-brand text-brand text-dark-on-sidebar">nayaka</span>
+                  <span class="font-mono text-mono-xs text-dark-secondary-text">⌘K</span>
+                </div>
+                <div class="px-sm py-xs rounded-DEFAULT bg-dark-blocked-tint border border-status-blocked flex items-center justify-between">
+                  <span class="font-label text-label-sm text-dark-on-surface truncate">Invoice numbering</span>
+                  <span class="w-2 h-2 rounded-full bg-status-blocked shrink-0"></span>
+                </div>
+                <div class="px-sm py-xs rounded-DEFAULT bg-dark-panel flex items-center justify-between">
+                  <span class="font-body text-body-sm text-dark-secondary-text truncate">PDF receipt layout</span>
+                  <span class="w-2 h-2 rounded-full bg-status-done shrink-0"></span>
+                </div>
+              </div>
+              <div class="pt-sm border-t border-dark-border font-mono text-mono-xs text-dark-secondary-text tabular-nums">$1.42 today</div>
+            </div>
+
+            <!-- Center Conversation -->
+            <div class="lg:col-span-6 bg-dark-surface p-lg flex flex-col gap-md">
+              <div class="flex items-center justify-between pb-sm border-b border-dark-border">
+                <span class="font-title text-title-sm text-dark-on-surface">Invoice numbering</span>
+                <span class="font-mono text-mono-xs text-dark-secondary-text">nayaka/claude-8a04</span>
+              </div>
+
+              <div class="self-end rounded-lg bg-dark-raised border border-dark-border px-md py-sm font-body text-body-sm text-dark-on-surface">
+                Add automatic invoice numbers <span class="font-mono text-mono-xs">INV/2026/12/0001</span>
+              </div>
+
+              <div class="rounded-md bg-dark-panel border border-dark-border p-sm font-mono text-mono-xs text-dark-on-panel">
+                <div>export function formatInvoiceNumber(date: Date, seq: number) {</div>
+                <div class="pl-md">return `INV/${year}/${month}/${counter}`;</div>
+                <div>}</div>
+              </div>
+
+              <div class="rounded-md bg-dark-blocked-tint border border-status-blocked p-md flex flex-col gap-sm">
+                <div class="flex items-center justify-between">
+                  <span class="font-title text-title-sm text-dark-on-surface">Edit src/lib/numbering.ts?</span>
+                  <span class="font-label text-label-sm text-status-blocked">Needs you</span>
+                </div>
+                <div class="flex items-center gap-sm">
+                  <span class="px-md py-xs rounded-DEFAULT bg-primary text-on-primary font-label text-label-sm">Allow once</span>
+                  <span class="px-md py-xs rounded-DEFAULT bg-dark-raised border border-dark-border font-label text-label-sm text-dark-on-raised">Deny</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Inspector -->
+            <div class="lg:col-span-3 bg-dark-panel border-l border-dark-border p-md flex flex-col gap-md">
+              <div class="flex items-center gap-md pb-sm border-b border-dark-border font-label text-label-sm">
+                <span class="text-dark-on-panel border-b-2 border-primary pb-xs">Work</span>
+                <span class="text-dark-secondary-text pb-xs">Changes</span>
+                <span class="text-dark-secondary-text pb-xs">Log</span>
+              </div>
+
+              <div class="flex flex-col gap-xs font-body text-body-sm">
+                <div class="text-dark-secondary-text">✓ Inspect repository</div>
+                <div class="text-dark-secondary-text">✓ Add formatter</div>
+                <div class="text-dark-on-panel">• Verify sequence tests</div>
+              </div>
+
+              <div class="rounded-DEFAULT bg-dark-brick-tint border border-brick p-sm flex items-center justify-between font-mono text-mono-xs text-dark-on-surface">
+                <span>Run npm test</span>
+                <span>Running</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- SUPPORTED AGENTS LOGO STRIP -->
+    <section id="agents" class="px-2xl py-xl border-b border-dark-border bg-dark-sidebar">
+      <div class="max-w-[1120px] mx-auto flex flex-col md:flex-row items-center justify-between gap-lg">
+        <span class="font-label text-label-sm text-dark-secondary-text">Supported coding agents</span>
+        <div class="flex items-center gap-xl flex-wrap justify-center">
+          <div class="inline-flex items-center gap-sm">
+            <div class="w-7 h-7 rounded-DEFAULT bg-dark-panel border border-dark-border flex items-center justify-center text-brick">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 2v12M3.8 4.2l8.4 7.6M12.2 4.2l-8.4 7.6M2 8h12"></path></svg>
+            </div>
+            <span class="font-label text-label-md text-dark-on-surface">Claude Code</span>
+          </div>
+
+          <div class="inline-flex items-center gap-sm">
+            <div class="w-7 h-7 rounded-DEFAULT bg-dark-panel border border-dark-border flex items-center justify-center text-dark-on-panel">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"></path></svg>
+            </div>
+            <span class="font-label text-label-md text-dark-on-surface">Codex</span>
+          </div>
+
+          <div class="inline-flex items-center gap-sm">
+            <div class="w-7 h-7 rounded-DEFAULT bg-dark-panel border border-dark-border flex items-center justify-center text-dark-on-panel">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 2.5 13 13H3L8 2.5Z"></path></svg>
+            </div>
+            <span class="font-label text-label-md text-dark-on-surface">Antigravity CLI</span>
+          </div>
+
+          <div class="inline-flex items-center gap-sm">
+            <div class="w-7 h-7 rounded-DEFAULT bg-dark-panel border border-dark-border flex items-center justify-center text-dark-on-panel">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="3" y="3" width="10" height="10" rx="2"></rect></svg>
+            </div>
+            <span class="font-label text-label-md text-dark-on-surface">OpenCode</span>
+          </div>
+
+          <div class="inline-flex items-center gap-sm">
+            <div class="w-7 h-7 rounded-DEFAULT bg-dark-panel border border-dark-border flex items-center justify-center text-dark-secondary-text">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="5"></circle></svg>
+            </div>
+            <span class="font-label text-label-md text-dark-secondary-text">Custom ACP</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURE ROWS -->
+    <section id="features" class="px-2xl py-3xl bg-dark-surface">
+      <div class="max-w-[1120px] mx-auto flex flex-col gap-2xl">
+
+        <!-- Row 1: Parallel worktrees -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl items-center pb-2xl border-b border-dark-border">
+          <div class="lg:col-span-5 flex flex-col gap-sm">
+            <h2 class="font-headline text-headline-lg text-dark-on-surface">Parallel worktrees</h2>
+            <p class="font-body text-body-md text-dark-secondary-text text-pretty">
+              Dispatch the same prompt to Claude Code, Codex, and OpenCode in isolated git worktrees. Compare file diffs side by side and merge the cleanest result.
+            </p>
+          </div>
+          <div class="lg:col-span-7 rounded-md bg-dark-panel border border-dark-border p-lg grid grid-cols-3 gap-sm font-mono text-mono-xs">
+            <div class="rounded-DEFAULT bg-dark-surface border border-dark-border p-sm flex flex-col gap-xs">
+              <span class="font-label text-label-sm text-dark-on-surface">Claude Code</span>
+              <span class="text-status-done">+48 −12 · 5 files</span>
+            </div>
+            <div class="rounded-DEFAULT bg-dark-surface border border-dark-border p-sm flex flex-col gap-xs">
+              <span class="font-label text-label-sm text-dark-on-surface">Codex</span>
+              <span class="text-status-done">+34 −8 · 4 files</span>
+            </div>
+            <div class="rounded-DEFAULT bg-dark-surface border border-dark-border p-sm flex flex-col gap-xs">
+              <span class="font-label text-label-sm text-dark-on-surface">OpenCode</span>
+              <span class="text-status-done">+51 −19 · 6 files</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: Design Mode -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl items-center pb-2xl border-b border-dark-border">
+          <div class="lg:col-span-5 flex flex-col gap-sm">
+            <h2 class="font-headline text-headline-lg text-dark-on-surface">Design Mode</h2>
+            <p class="font-body text-body-md text-dark-secondary-text text-pretty">
+              Inspect your running localhost app in the built-in preview window. Click any element to attach its selector and dimensions directly to your next prompt.
+            </p>
+          </div>
+          <div class="lg:col-span-7 rounded-md bg-dark-panel border border-dark-border p-lg flex items-center justify-between gap-md">
+            <div class="px-md py-sm rounded-DEFAULT bg-primary text-on-primary font-label text-label-sm border border-brick">
+              Save invoice
+            </div>
+            <span class="px-sm py-xs rounded-sm bg-dark-brick-tint border border-brick font-mono text-mono-xs text-dark-on-surface">
+              button.btn-primary 120×40
+            </span>
+          </div>
+        </div>
+
+        <!-- Row 3: GitHub & CI -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl items-center pb-2xl border-b border-dark-border">
+          <div class="lg:col-span-5 flex flex-col gap-sm">
+            <h2 class="font-headline text-headline-lg text-dark-on-surface">GitHub &amp; CI</h2>
+            <p class="font-body text-body-md text-dark-secondary-text text-pretty">
+              Review open pull requests, watch failing CI checks, and assign an agent to fix a broken build or resolve an issue in one click.
+            </p>
+          </div>
+          <div class="lg:col-span-7 rounded-md bg-dark-panel border border-dark-border p-lg flex items-center justify-between gap-md">
+            <div class="flex flex-col gap-xs">
+              <span class="font-title text-title-sm text-dark-on-panel">PR #142 · Monthly invoice sequence</span>
+              <span class="font-mono text-mono-xs text-status-error">CI failing · 1 test</span>
+            </div>
+            <span class="px-md py-xs rounded-DEFAULT bg-primary text-on-primary font-label text-label-sm">Fix CI</span>
+          </div>
+        </div>
+
+        <!-- Row 4: Phone access -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl items-center pb-2xl border-b border-dark-border">
+          <div class="lg:col-span-5 flex flex-col gap-sm">
+            <h2 class="font-headline text-headline-lg text-dark-on-surface">Phone access</h2>
+            <p class="font-body text-body-md text-dark-secondary-text text-pretty">
+              Approve tool permissions and reply to blocked agents from your phone over your private Tailscale network—zero cloud relay required.
+            </p>
+          </div>
+          <div class="lg:col-span-7 rounded-md bg-dark-panel border border-dark-border p-lg flex items-center justify-between gap-md">
+            <div class="flex flex-col gap-xs">
+              <span class="font-label text-label-md text-dark-on-panel">Nayaka · Connected to ZAVIER-PC</span>
+              <span class="font-mono text-mono-xs text-status-done">Tailscale private network · Local token</span>
+            </div>
+            <span class="px-sm py-xs rounded-full bg-dark-blocked-tint border border-status-blocked font-label text-label-sm text-status-blocked">Allow / Deny</span>
+          </div>
+        </div>
+
+        <!-- Row 5: Plugins -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl items-center">
+          <div class="lg:col-span-5 flex flex-col gap-sm">
+            <h2 class="font-headline text-headline-lg text-dark-on-surface">Plugins</h2>
+            <p class="font-body text-body-md text-dark-secondary-text text-pretty">
+              Install skills, MCP servers, and issue connectors once, then toggle them per coding agent across every project on your machine.
+            </p>
+          </div>
+          <div class="lg:col-span-7 rounded-md bg-dark-panel border border-dark-border p-lg flex items-center justify-between gap-md">
+            <div class="flex flex-col gap-xs">
+              <span class="font-title text-title-sm text-dark-on-panel">GitHub MCP · Postgres Inspector · Playwright</span>
+              <span class="font-mono text-mono-xs text-dark-secondary-text">Shared across Claude Code, Codex, OpenCode</span>
+            </div>
+            <span class="px-sm py-xs rounded-DEFAULT bg-dark-done-tint font-label text-label-sm text-status-done">Installed ✓</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="px-2xl py-xl border-t border-dark-border bg-dark-sidebar">
+      <div class="max-w-[1120px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-md">
+        <div class="flex items-center gap-sm">
+          <svg viewBox="0 0 100 100" width="18" height="18" class="text-dark-on-sidebar shrink-0" aria-hidden="true">
+            <path d="M12 88V30L34 10V88Z" fill="currentColor"></path>
+            <path d="M88 12V70L66 90V12Z" fill="currentColor"></path>
+            <path d="M34 10H52L66 64V90H50L34 34Z" fill="#C24A2E"></path>
+          </svg>
+          <span class="font-brand text-brand text-dark-on-sidebar">nayaka</span>
+          <span class="font-body text-body-sm text-dark-secondary-text">by Aruniklabs</span>
+        </div>
+
+        <div class="flex items-center gap-lg font-label text-label-sm text-dark-secondary-text">
+          <a href="#features" class="hover:text-dark-on-surface">Changelog</a>
+          <a href="#agents" class="hover:text-dark-on-surface">GitHub</a>
+          <a href="#download" class="hover:text-dark-on-surface">Privacy</a>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+
+</body></html>

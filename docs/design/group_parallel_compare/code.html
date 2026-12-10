@@ -1,0 +1,487 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nayaka — Group / Parallel Compare</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#C24A2E',
+        'on-primary': '#F9F6F4',
+        'brick': '#C24A2E',
+        'status-done': '#6FBF8E',
+        'status-blocked': '#D4AD62',
+        'status-error': '#E5736B',
+        'status-idle': '#7D8391',
+        'light-surface': '#F7F4F2',
+        'light-on-surface': '#1F2A44',
+        'light-sidebar': '#EFEAE7',
+        'light-on-sidebar': '#1F2A44',
+        'light-panel': '#FFFFFF',
+        'light-on-panel': '#1F2A44',
+        'light-raised': '#E8E2DE',
+        'light-on-raised': '#1F2A44',
+        'light-secondary-text': '#4A5468',
+        'light-muted-text': '#687080',
+        'light-border': '#DFD9D5',
+        'light-border-strong': '#CCC4BE',
+        'light-done-tint': '#E8F4ED',
+        'light-blocked-tint': '#F7EFE0',
+        'light-error-tint': '#F9E7E5',
+        'light-brick-tint': '#F8E8E4',
+        'dark-surface': '#161A24',
+        'dark-on-surface': '#F4EEEC',
+        'dark-sidebar': '#12151E',
+        'dark-on-sidebar': '#F4EEEC',
+        'dark-panel': '#1C2233',
+        'dark-on-panel': '#F4EEEC',
+        'dark-raised': '#242B3F',
+        'dark-on-raised': '#F4EEEC',
+        'dark-secondary-text': '#A8ADB8',
+        'dark-muted-text': '#7D8391',
+        'dark-border': '#282E3D',
+        'dark-border-strong': '#353D50',
+        'dark-done-tint': '#1B2E28',
+        'dark-blocked-tint': '#2C271E',
+        'dark-error-tint': '#312024',
+        'dark-brick-tint': '#2B1F23',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'composer': '18px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'brand': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'meta': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'brand': ['16px', { lineHeight: '20px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'meta-xs': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xs': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'panel-slide': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@600&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(244, 238, 236, 0.12); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div id="app-shell" class="min-h-[1024px] w-full flex bg-dark-surface text-dark-on-surface overflow-x-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- LEFT SIDEBAR (264px) -->
+    <aside class="w-[264px] shrink-0 min-h-[1024px] bg-dark-sidebar border-r border-dark-border flex flex-col justify-between select-none" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <div class="h-12 px-md flex items-center justify-between border-b border-dark-border">
+          <div class="flex items-center gap-sm">
+            <svg viewBox="0 0 100 100" width="20" height="20" class="text-dark-on-sidebar shrink-0" aria-hidden="true">
+              <path d="M12 88V30L34 10V88Z" fill="currentColor"></path>
+              <path d="M88 12V70L66 90V12Z" fill="currentColor"></path>
+              <path d="M34 10H52L66 64V90H50L34 34Z" fill="#C24A2E"></path>
+            </svg>
+            <span class="font-brand text-brand text-dark-on-sidebar">nayaka</span>
+          </div>
+          <div class="flex items-center gap-xs">
+            <button type="button" title="Search sessions (⌘K)" aria-label="Search sessions" class="inline-flex items-center gap-xs px-sm py-xs rounded-DEFAULT text-dark-secondary-text hover:text-dark-on-sidebar hover:bg-dark-raised transition-colors duration-state-change ease-state-change">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.5"></circle>
+                <path d="m10.5 10.5 3 3"></path>
+              </svg>
+              <span class="font-mono text-mono-xs text-dark-secondary-text">⌘K</span>
+            </button>
+            <button type="button" class="px-sm py-xs rounded-DEFAULT bg-dark-panel border border-dark-border font-mono text-mono-xs text-dark-secondary-text hover:text-dark-on-sidebar transition-colors duration-state-change ease-state-change">
+              EN
+            </button>
+          </div>
+        </div>
+
+        <div class="p-md pb-sm">
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-between gap-sm px-md py-sm rounded-DEFAULT bg-dark-panel text-dark-on-panel border border-dark-border font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-dark-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="inline-flex items-center gap-sm">
+              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                <path d="M8 3v10M3 8h10"></path>
+              </svg>
+              <span data-design-text-token="label-md">New session</span>
+            </span>
+            <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-secondary-text">Ctrl N</span>
+          </button>
+        </div>
+
+        <!-- Projects -> Worktrees -> Group Session -->
+        <div class="px-sm py-sm flex flex-col gap-md">
+          <div class="flex flex-col gap-xs">
+            <div class="px-sm flex items-center justify-between">
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-dark-secondary-text">
+                <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5V4.5Z"></path>
+                </svg>
+                webapp
+              </span>
+              <span class="font-mono text-mono-xs text-dark-muted-text tabular-nums">3</span>
+            </div>
+
+            <!-- Active Group Session -->
+            <div class="pl-sm flex flex-col gap-xs">
+              <button type="button" class="w-full flex items-center justify-between gap-sm px-sm py-xs rounded-DEFAULT bg-dark-panel border border-dark-border text-left">
+                <span class="inline-flex items-center gap-sm min-w-0">
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-primary shrink-0" aria-hidden="true">
+                    <circle cx="5.5" cy="5.5" r="2"></circle>
+                    <circle cx="10.5" cy="5.5" r="2"></circle>
+                    <path d="M2 12.5c.5-2 2-3 3.5-3s3 1 3.5 3M7.5 12.5c.4-1.7 1.6-2.7 3-2.7s2.6 1 3 2.7"></path>
+                  </svg>
+                  <span class="font-label text-label-md text-dark-on-panel truncate">Rate limiter (3)</span>
+                </span>
+                <span class="inline-flex items-center gap-xs shrink-0">
+                  <span class="font-mono text-mono-xs text-dark-secondary-text tabular-nums">now</span>
+                  <span class="w-2 h-2 rounded-full bg-status-done" title="Done" aria-hidden="true"></span>
+                </span>
+              </button>
+
+              <!-- 3 Worktrees under the group -->
+              <div class="pl-md flex flex-col gap-xs">
+                <div class="px-sm py-xs flex items-center justify-between text-dark-secondary-text">
+                  <span class="font-mono text-mono-xs">nayaka/claude-91f2</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-status-done"></span>
+                </div>
+                <div class="px-sm py-xs flex items-center justify-between text-dark-secondary-text">
+                  <span class="font-mono text-mono-xs">nayaka/codex-4e08</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-status-done"></span>
+                </div>
+                <div class="px-sm py-xs flex items-center justify-between text-dark-secondary-text">
+                  <span class="font-mono text-mono-xs">nayaka/opencode-2b71</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-status-done"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Utility Bar -->
+      <div class="px-md py-sm border-t border-dark-border flex items-center justify-between gap-xs">
+        <button type="button" title="Usage &amp; cost" class="inline-flex items-center gap-xs px-sm py-xs rounded-DEFAULT text-dark-secondary-text hover:text-dark-on-sidebar hover:bg-dark-panel transition-colors duration-state-change ease-state-change">
+          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="3.5" width="12" height="9" rx="1.5"></rect>
+            <path d="M2 6.5h12M5 9.5h2"></path>
+          </svg>
+          <span class="font-mono text-mono-xs text-dark-secondary-text tabular-nums">$1.42 today</span>
+        </button>
+
+        <div class="flex items-center gap-xs">
+          <button type="button" title="Schedules" aria-label="Schedules" class="w-7 h-7 inline-flex items-center justify-center rounded-DEFAULT text-dark-secondary-text hover:text-dark-on-sidebar hover:bg-dark-panel transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2.5" y="3.5" width="11" height="10" rx="1.5"></rect>
+              <path d="M2.5 6.5h11M5.5 2v2.5M10.5 2v2.5"></path>
+            </svg>
+          </button>
+          <button type="button" title="Plugins" aria-label="Plugins" class="w-7 h-7 inline-flex items-center justify-center rounded-DEFAULT text-dark-secondary-text hover:text-dark-on-sidebar hover:bg-dark-panel transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 2v3M10 2v3M4.5 5h7v2.5a3.5 3.5 0 0 1-7 0V5ZM8 11v3"></path>
+            </svg>
+          </button>
+          <button type="button" title="Settings" aria-label="Settings" class="w-7 h-7 inline-flex items-center justify-center rounded-DEFAULT text-dark-secondary-text hover:text-dark-on-sidebar hover:bg-dark-panel transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="8" cy="8" r="2.2"></circle>
+              <path d="M8 1.8v1.5M8 12.7v1.5M1.8 8h1.5M12.7 8h1.5M3.6 3.6l1 1M11.4 11.4l1 1M3.6 12.4l1-1M11.4 4.6l1-1"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RESIZE HANDLE -->
+    <div class="w-px bg-dark-border shrink-0" role="separator" aria-orientation="vertical" aria-label="Resize sidebar"></div>
+
+    <!-- MAIN COMPARE AREA -->
+    <main class="flex-1 min-w-0 min-h-[1024px] flex flex-col bg-dark-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Top Bar with Group Mode Chips -->
+      <header class="h-12 px-lg border-b border-dark-border flex items-center justify-between gap-md shrink-0">
+        <div class="flex items-center gap-sm min-w-0">
+          <h1 class="font-title text-title-sm text-dark-on-surface shrink-0">Rate limiter middleware</h1>
+          <span class="font-mono text-mono-xs text-dark-muted-text hidden xl:inline shrink-0">~/dev/webapp</span>
+          <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-dark-done-tint border border-dark-border font-label text-label-sm text-status-done shrink-0">
+            <span class="w-2 h-2 rounded-full bg-status-done" aria-hidden="true"></span>
+            <span>3 finished</span>
+          </span>
+        </div>
+
+        <!-- Group Mode Chips: Parallel, Discuss, Auto (router) -->
+        <div class="flex items-center gap-sm shrink-0">
+          <div role="radiogroup" aria-label="Group mode" class="inline-flex items-center p-xs rounded-DEFAULT bg-dark-sidebar border border-dark-border gap-xs">
+            <button type="button" role="radio" aria-checked="true" data-group-mode="parallel" class="group-mode-chip px-sm py-xs rounded-sm bg-dark-raised text-dark-on-raised font-label text-label-sm transition-colors duration-state-change ease-state-change">
+              Parallel
+            </button>
+            <button type="button" role="radio" aria-checked="false" data-group-mode="discuss" class="group-mode-chip px-sm py-xs rounded-sm text-dark-secondary-text hover:text-dark-on-surface font-label text-label-sm transition-colors duration-state-change ease-state-change">
+              Discuss
+            </button>
+            <button type="button" role="radio" aria-checked="false" data-group-mode="auto" class="group-mode-chip px-sm py-xs rounded-sm text-dark-secondary-text hover:text-dark-on-surface font-label text-label-sm transition-colors duration-state-change ease-state-change">
+              Auto (router)
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Compare Agent Results Content -->
+      <div class="flex-1 overflow-y-auto p-2xl flex flex-col gap-xl">
+        <!-- Section Header -->
+        <div class="flex items-end justify-between gap-lg">
+          <div class="flex flex-col gap-xs">
+            <h2 class="font-headline text-headline-lg text-dark-on-surface">Compare agent results</h2>
+            <p class="font-body text-body-sm text-dark-secondary-text">
+              Prompt: <span class="text-dark-on-surface">Add sliding-window rate limiter for <span class="font-mono text-mono-xs">/api/webhooks</span> with Redis fallback</span>
+            </p>
+          </div>
+          <div class="flex items-center gap-xs shrink-0">
+            <span class="w-3 h-0.5 bg-status-blocked inline-block" aria-hidden="true"></span>
+            <span class="font-label text-label-sm text-dark-secondary-text">Amber underline = touched by multiple agents</span>
+          </div>
+        </div>
+
+        <!-- 3 Equal Columns -->
+        <div class="grid grid-cols-3 gap-lg items-stretch flex-1">
+
+          <!-- COLUMN 1: CLAUDE CODE -->
+          <article class="rounded-md bg-dark-panel border border-dark-border p-lg flex flex-col justify-between gap-lg">
+            <div class="flex flex-col gap-md">
+              <header class="flex items-center justify-between gap-sm pb-md border-b border-dark-border">
+                <div class="flex items-center gap-sm">
+                  <div class="w-7 h-7 rounded-DEFAULT bg-dark-surface border border-dark-border flex items-center justify-center shrink-0">
+                    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" class="text-primary" aria-hidden="true">
+                      <path d="M8 2v12M3.8 4.2l8.4 7.6M12.2 4.2l-8.4 7.6M2 8h12"></path>
+                    </svg>
+                  </div>
+                  <div>
+                    <h3 class="font-title text-title-sm text-dark-on-panel">Claude Code</h3>
+                    <span class="font-mono text-mono-xs text-dark-secondary-text">nayaka/claude-91f2</span>
+                  </div>
+                </div>
+                <span class="font-label text-label-sm text-status-done">Done</span>
+              </header>
+
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-mono-sm text-dark-on-panel tabular-nums">+48 −12 · 5 files</span>
+                <span class="font-mono text-mono-xs text-status-done tabular-nums">18/18 tests</span>
+              </div>
+
+              <ul class="flex flex-col gap-xs">
+                <li class="px-sm py-xs rounded-DEFAULT bg-dark-surface border border-dark-border flex items-center justify-between gap-xs">
+                  <span title="Also changed by another agent" class="font-mono text-mono-xs text-dark-on-surface underline decoration-status-blocked decoration-2 underline-offset-4 cursor-help">src/middleware/rateLimit.ts</span>
+                  <span class="font-mono text-mono-xs text-status-done tabular-nums">+22 −4</span>
+                </li>
+                <li class="px-sm py-xs rounded-DEFAULT bg-dark-surface border border-dark-border flex items-center justify-between gap-xs">
+                  <span title="Also changed by another agent" class="font-mono text-mono-xs text-dark-on-surface underline decoration-status-blocked decoration-2 underline-offset-4 cursor-help">src/lib/redis.ts</span>
+                  <span class="font-mono text-mono-xs text-status-done tabular-nums">+11 −3</span>
+                </li>
+                <li class="px-sm py-xs rounded-DEFAULT bg-dark-surface border border-dark-border flex items-center justify-between gap-xs">
+                  <span title="Also changed by another agent" class="font-mono text-mono-xs text-dark-on-surface underline decoration-status-blocked decoration-2 underline-offset-4 cursor-help">src/routes/webhooks.ts</span>
+                  <span class="font-mono text-mono-xs text-status-done tabular-nums">+6 −5</span>
+                </li>
+                <li class="px-sm py-xs rounded-DEFAULT bg-dark-surface border border-dark-border flex items-center justify-between gap-xs">
+                  <span class="font-mono text-mono-xs text-dark-secondary-text">src/middleware/rateLimit.spec.ts</span>
+                  <span class="font-mono text-mono-xs text-status-done tabular-nums">+7 −0</span>
+                </li>
+                <li class="px-sm py-xs rounded-DEFAULT bg-dark-surface border border-dark-border flex items-center justify-between gap-xs">
+                  <span class="font-mono text-mono-xs text-dark-secondary-text">src/types/rateLimit.ts</span>
+                  <span class="font-mono text-mono-xs text-status-done tabular-nums">+2 −0</span>
+                </li>
+              </ul>
+
+              <p class="font-body text-body-sm text-dark-secondary-text text-pretty">
+                Uses a Lua sliding-window script in Redis with an in-memory LRU fallback when Redis is unreachable.
+              </p>
+            </div>
+
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-sm px-md py-sm rounded-DEFAULT bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change ease-state-change hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span data-design-text-token="label-md">Merge this result</span>
+            </button>
+          </article>
+
+          <!-- COLUMN 2: CODEX -->
+          <article class="rounded-md bg-dark-panel border border-dark-border p-lg flex flex-col justify-between gap-lg">
+            <div class="flex flex-col gap-md">
+              <header class="flex items-center justify-between gap-sm pb-md border-b border-dark-border">
+                <div class="flex items-center gap-sm">
+                  <div class="w-7 h-7 rounded-DEFAULT bg-dark-surface border border-dark-border flex items-center justify-center shrink-0">
+                    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-dark-on-panel" aria-hidden="true">
+                      <rect x="2.5" y="2.5" width="11" height="11" rx="2.5"></rect>
+                      <path d="M5.5 6.5 7.5 8l-2 1.5M8.5 10h2"></path>
+                    </svg>
+                  </div>
+                  <div>
+                    <h3 class="font-title text-title-sm text-dark-on-panel">Codex</h3>
+                    <span class="font-mono text-mono-xs text-dark-secondary-text">nayaka/codex-4e08</span>
+                  </div>
+                </div>
+                <span class="font-label text-label-sm text-status-done">Done</span>
+              </header>
+
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-mono-sm text-dark-on-panel tabular-nums">+48 −12 · 5 files</span>
+                <span class="font-mono text-mono-xs text-status-done tabular-nums">16/16 tests</span>
+              </div>
+
+              <ul class="flex flex-col gap-xs">
+                <li class="flex flex-col gap-xs">
+                  <div class="px-sm py-xs rounded-DEFAULT bg-dark-surface border border-status-blocked flex items-center justify-between gap-xs">
+                    <span title="Also changed by another agent" class="font-mono text-mono-xs text-dark-on-surface underline decoration-status-blocked decoration-2 underline-offset-4 cursor-help">src/middleware/rateLimit.ts</span>
+                    <span class="font-mono text-mono-xs text-status-done tabular-nums">+24 −6</span>
+                  </div>
+                  <div role="tooltip" class="self-start px-sm py-xs rounded-DEFAULT bg-dark-raised border border-status-blocked font-label text-label-sm text-status-blocked">
+                    Also changed by another agent
+                  </div>
+                </li>
+                <li class="px-sm py-xs rounded-DEFAULT bg-dark-surface border border-dark-border flex items-center justify-between gap-xs">
+                  <span title="Also changed by another agent" class="font-mono text-mono-xs text-dark-on-surface underline decoration-status-blocked decoration-2 underline-offset-4 cursor-help">src/routes/webhooks.ts</span>
+                  <span class="font-mono text-mono-xs text-status-done tabular-nums">+8 −4</span>
+                </li>
+                <li class="px-sm py-xs rounded-DEFAULT bg-dark-surface border border-dark-border flex items-center justify-between gap-xs">
+                  <span class="font-mono text-mono-xs text-dark-secondary-text">src/lib/tokenBucket.ts</span>
+                  <span class="font-mono text-mono-xs text-status-done tabular-nums">+9 −0</span>
+                </li>
+                <li class="px-sm py-xs rounded-DEFAULT bg-dark-surface border border-dark-border flex items-center justify-between gap-xs">
+                  <span class="font-mono text-mono-xs text-dark-secondary-text">src/middleware/rateLimit.spec.ts</span>
+                  <span class="font-mono text-mono-xs text-status-done tabular-nums">+5 −2</span>
+                </li>
+                <li class="px-sm py-xs rounded-DEFAULT bg-dark-surface border border-dark-border flex items-center justify-between gap-xs">
+                  <span class="font-mono text-mono-xs text-dark-secondary-text">src/config/limits.ts</span>
+                  <span class="font-mono text-mono-xs text-status-done tabular-nums">+2 −0</span>
+                </li>
+              </ul>
+
+              <p class="font-body text-body-sm text-dark-secondary-text text-pretty">
+                Implements a token-bucket counter with per-tenant headers and automatic retry-after calculation.
+              </p>
+            </div>
+
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-sm px-md py-sm rounded-DEFAULT bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change ease-state-change hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span data-design-text-token="label-md">Merge this result</span>
+            </button>
+          </article>
+
+          <!-- COLUMN 3: OPENCODE -->
+          <article class="rounded-md bg-dark-panel border border-dark-border p-lg flex flex-col justify-between gap-lg">
+            <div class="flex flex-col gap-md">
+              <header class="flex items-center justify-between gap-sm pb-md border-b border-dark-border">
+                <div class="flex items-center gap-sm">
+                  <div class="w-7 h-7 rounded-DEFAULT bg-dark-surface border border-dark-border flex items-center justify-center shrink-0">
+                    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-dark-on-panel" aria-hidden="true">
+                      <path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"></path>
+                    </svg>
+                  </div>
+                  <div>
+                    <h3 class="font-title text-title-sm text-dark-on-panel">OpenCode</h3>
+                    <span class="font-mono text-mono-xs text-dark-secondary-text">nayaka/opencode-2b71</span>
+                  </div>
+                </div>
+                <span class="font-label text-label-sm text-status-done">Done</span>
+              </header>
+
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-mono-sm text-dark-on-panel tabular-nums">+48 −12 · 5 files</span>
+                <span class="font-mono text-mono-xs text-status-done tabular-nums">14/14 tests</span>
+              </div>
+
+              <ul class="flex flex-col gap-xs">
+                <li class="px-sm py-xs rounded-DEFAULT bg-dark-surface border border-dark-border flex items-center justify-between gap-xs">
+                  <span title="Also changed by another agent" class="font-mono text-mono-xs text-dark-on-surface underline decoration-status-blocked decoration-2 underline-offset-4 cursor-help">src/middleware/rateLimit.ts</span>
+                  <span class="font-mono text-mono-xs text-status-done tabular-nums">+19 −5</span>
+                </li>
+                <li class="px-sm py-xs rounded-DEFAULT bg-dark-surface border border-dark-border flex items-center justify-between gap-xs">
+                  <span title="Also changed by another agent" class="font-mono text-mono-xs text-dark-on-surface underline decoration-status-blocked decoration-2 underline-offset-4 cursor-help">src/lib/redis.ts</span>
+                  <span class="font-mono text-mono-xs text-status-done tabular-nums">+14 −4</span>
+                </li>
+                <li class="px-sm py-xs rounded-DEFAULT bg-dark-surface border border-dark-border flex items-center justify-between gap-xs">
+                  <span class="font-mono text-mono-xs text-dark-secondary-text">src/lib/memoryStore.ts</span>
+                  <span class="font-mono text-mono-xs text-status-done tabular-nums">+8 −0</span>
+                </li>
+                <li class="px-sm py-xs rounded-DEFAULT bg-dark-surface border border-dark-border flex items-center justify-between gap-xs">
+                  <span class="font-mono text-mono-xs text-dark-secondary-text">src/routes/health.ts</span>
+                  <span class="font-mono text-mono-xs text-status-done tabular-nums">+4 −3</span>
+                </li>
+                <li class="px-sm py-xs rounded-DEFAULT bg-dark-surface border border-dark-border flex items-center justify-between gap-xs">
+                  <span class="font-mono text-mono-xs text-dark-secondary-text">tests/rateLimit.test.ts</span>
+                  <span class="font-mono text-mono-xs text-status-done tabular-nums">+3 −0</span>
+                </li>
+              </ul>
+
+              <p class="font-body text-body-sm text-dark-secondary-text text-pretty">
+                Splits Redis and local ring-buffer stores behind a unified rate-limit adapter interface.
+              </p>
+            </div>
+
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-sm px-md py-sm rounded-DEFAULT bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change ease-state-change hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span data-design-text-token="label-md">Merge this result</span>
+            </button>
+          </article>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const chips = document.querySelectorAll('.group-mode-chip');
+      chips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          chips.forEach((c) => {
+            const active = c === chip;
+            c.setAttribute('aria-checked', String(active));
+            c.classList.toggle('bg-dark-raised', active);
+            c.classList.toggle('text-dark-on-raised', active);
+            c.classList.toggle('text-dark-secondary-text', !active);
+          });
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

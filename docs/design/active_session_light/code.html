@@ -1,0 +1,699 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nayaka — Active Session (Light)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#C24A2E',
+        'on-primary': '#F9F6F4',
+        'brick': '#C24A2E',
+        'status-done': '#6FBF8E',
+        'status-blocked': '#D4AD62',
+        'status-error': '#E5736B',
+        'status-idle': '#7D8391',
+        'light-surface': '#F7F4F2',
+        'light-on-surface': '#1F2A44',
+        'light-sidebar': '#EFEAE7',
+        'light-on-sidebar': '#1F2A44',
+        'light-panel': '#FFFFFF',
+        'light-on-panel': '#1F2A44',
+        'light-raised': '#E8E2DE',
+        'light-on-raised': '#1F2A44',
+        'light-secondary-text': '#4A5468',
+        'light-muted-text': '#687080',
+        'light-border': '#DFD9D5',
+        'light-border-strong': '#CCC4BE',
+        'light-done-tint': '#E8F4ED',
+        'light-blocked-tint': '#F7EFE0',
+        'light-error-tint': '#F9E7E5',
+        'light-brick-tint': '#F8E8E4',
+        'dark-surface': '#161A24',
+        'dark-on-surface': '#F4EEEC',
+        'dark-sidebar': '#12151E',
+        'dark-on-sidebar': '#F4EEEC',
+        'dark-panel': '#1C2233',
+        'dark-on-panel': '#F4EEEC',
+        'dark-raised': '#242B3F',
+        'dark-on-raised': '#F4EEEC',
+        'dark-secondary-text': '#A8ADB8',
+        'dark-muted-text': '#7D8391',
+        'dark-border': '#282E3D',
+        'dark-border-strong': '#353D50',
+        'dark-done-tint': '#1B2E28',
+        'dark-blocked-tint': '#2C271E',
+        'dark-error-tint': '#312024',
+        'dark-brick-tint': '#2B1F23',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'composer': '18px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'brand': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'meta': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'brand': ['16px', { lineHeight: '20px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'meta-xs': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xs': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'panel-slide': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@600&amp;display=swap" rel="stylesheet">
+  <style>
+    @keyframes brickPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .animate-brick-pulse {
+      animation: brickPulse 1.6s ease-in-out infinite;
+    }
+    [hidden] { display: none !important; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(31, 42, 68, 0.16); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div id="app-shell" class="min-h-[1024px] w-full flex bg-light-surface text-light-on-surface overflow-x-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- LEFT SIDEBAR (264px) -->
+    <aside class="w-[264px] shrink-0 min-h-[1024px] bg-light-sidebar border-r border-light-border flex flex-col justify-between select-none" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <!-- Brand Header -->
+        <div class="h-12 px-md flex items-center justify-between border-b border-light-border">
+          <div class="flex items-center gap-sm">
+            <svg viewBox="0 0 100 100" width="20" height="20" class="text-light-on-sidebar shrink-0" aria-hidden="true">
+              <path d="M12 88V30L34 10V88Z" fill="currentColor"></path>
+              <path d="M88 12V70L66 90V12Z" fill="currentColor"></path>
+              <path d="M34 10H52L66 64V90H50L34 34Z" fill="#C24A2E"></path>
+            </svg>
+            <span class="font-brand text-brand text-light-on-sidebar">nayaka</span>
+          </div>
+          <div class="flex items-center gap-xs">
+            <button type="button" title="Search sessions (⌘K)" aria-label="Search sessions" class="inline-flex items-center gap-xs px-sm py-xs rounded-DEFAULT text-light-secondary-text hover:text-light-on-sidebar hover:bg-light-raised transition-colors duration-state-change ease-state-change">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.5"></circle>
+                <path d="m10.5 10.5 3 3"></path>
+              </svg>
+              <span class="font-mono text-mono-xs text-light-secondary-text">⌘K</span>
+            </button>
+            <button type="button" class="px-sm py-xs rounded-DEFAULT bg-light-panel border border-light-border font-mono text-mono-xs text-light-secondary-text hover:text-light-on-sidebar transition-colors duration-state-change ease-state-change">
+              EN
+            </button>
+          </div>
+        </div>
+
+        <!-- + New session -->
+        <div class="p-md pb-sm">
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-between gap-sm px-md py-sm rounded-DEFAULT bg-light-panel text-light-on-panel border border-light-border font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="inline-flex items-center gap-sm">
+              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                <path d="M8 3v10M3 8h10"></path>
+              </svg>
+              <span data-design-text-token="label-md">New session</span>
+            </span>
+            <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-light-secondary-text">Ctrl N</span>
+          </button>
+        </div>
+
+        <!-- Needs you (Pinned Amber Group) -->
+        <div class="px-sm py-xs">
+          <div class="px-sm py-xs flex items-center justify-between">
+            <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface">
+              <span class="w-1.5 h-1.5 rounded-full bg-status-blocked" aria-hidden="true"></span>
+              Needs you
+            </span>
+            <span class="font-mono text-mono-xs text-light-secondary-text tabular-nums">2</span>
+          </div>
+          <div class="flex flex-col gap-xs mt-xs">
+            <button type="button" class="group w-full flex items-center justify-between gap-sm px-sm py-xs rounded-DEFAULT bg-light-blocked-tint border border-status-blocked text-left">
+              <span class="inline-flex items-center gap-sm min-w-0">
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" class="text-light-on-surface shrink-0" aria-hidden="true">
+                  <path d="M8 2v12M3.8 4.2l8.4 7.6M12.2 4.2l-8.4 7.6M2 8h12"></path>
+                </svg>
+                <span class="font-label text-label-md text-light-on-surface truncate">Invoice numbering</span>
+              </span>
+              <span class="inline-flex items-center gap-xs shrink-0">
+                <span class="font-mono text-mono-xs text-light-secondary-text tabular-nums">now</span>
+                <span class="w-2 h-2 rounded-full bg-status-blocked" title="Needs permission" aria-hidden="true"></span>
+              </span>
+            </button>
+
+            <button type="button" class="group w-full flex items-center justify-between gap-sm px-sm py-xs rounded-DEFAULT hover:bg-light-panel border border-transparent text-left transition-colors duration-state-change ease-state-change">
+              <span class="inline-flex items-center gap-sm min-w-0">
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-light-on-surface shrink-0" aria-hidden="true">
+                  <rect x="2.5" y="2.5" width="11" height="11" rx="2.5"></rect>
+                  <path d="M5.5 6.5 7.5 8l-2 1.5M8.5 10h2"></path>
+                </svg>
+                <span class="font-body text-body-sm text-light-on-surface truncate">Tax rate migration</span>
+              </span>
+              <span class="inline-flex items-center gap-xs shrink-0">
+                <span class="font-mono text-mono-xs text-light-secondary-text tabular-nums">6m</span>
+                <span class="w-2 h-2 rounded-full bg-status-blocked" title="Needs permission" aria-hidden="true"></span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Projects -> Worktrees -> Sessions -->
+        <div class="px-sm py-sm flex flex-col gap-md">
+          <div class="flex flex-col gap-xs">
+            <div class="px-sm flex items-center justify-between">
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-secondary-text">
+                <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5V4.5Z"></path>
+                </svg>
+                webapp
+              </span>
+              <span class="font-mono text-mono-xs text-light-secondary-text tabular-nums">3</span>
+            </div>
+
+            <div class="pl-sm flex flex-col gap-xs">
+              <div class="px-sm py-xs flex items-center gap-xs text-light-secondary-text">
+                <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="5" cy="4" r="1.5"></circle>
+                  <circle cx="5" cy="12" r="1.5"></circle>
+                  <circle cx="11" cy="6" r="1.5"></circle>
+                  <path d="M5 5.5v5M5 8c3 0 6-.5 6-2"></path>
+                </svg>
+                <span class="font-mono text-mono-xs text-light-secondary-text">nayaka/claude-8a04</span>
+              </div>
+
+              <button type="button" class="group w-full flex items-center justify-between gap-sm px-sm py-xs rounded-DEFAULT bg-light-panel border border-light-border text-left">
+                <span class="inline-flex items-center gap-sm min-w-0">
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" class="text-light-on-panel shrink-0" aria-hidden="true">
+                    <path d="M8 2v12M3.8 4.2l8.4 7.6M12.2 4.2l-8.4 7.6M2 8h12"></path>
+                  </svg>
+                  <span class="font-label text-label-md text-light-on-panel truncate">Invoice numbering</span>
+                </span>
+                <span class="inline-flex items-center gap-xs shrink-0">
+                  <span class="font-mono text-mono-xs text-light-secondary-text tabular-nums">now</span>
+                  <span class="w-2 h-2 rounded-full bg-brick animate-brick-pulse" title="Working" aria-hidden="true"></span>
+                </span>
+              </button>
+
+              <button type="button" class="group w-full flex items-center justify-between gap-sm px-sm py-xs rounded-DEFAULT hover:bg-light-panel text-left transition-colors duration-state-change ease-state-change">
+                <span class="inline-flex items-center gap-sm min-w-0">
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-light-secondary-text shrink-0" aria-hidden="true">
+                    <path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"></path>
+                  </svg>
+                  <span class="font-body text-body-sm text-light-secondary-text truncate">PDF receipt layout</span>
+                </span>
+                <span class="inline-flex items-center gap-xs shrink-0">
+                  <span class="font-mono text-mono-xs text-light-secondary-text tabular-nums">18m</span>
+                  <span class="w-2 h-2 rounded-full bg-status-done" title="Done" aria-hidden="true"></span>
+                </span>
+              </button>
+            </div>
+
+            <div class="pl-sm flex flex-col gap-xs">
+              <div class="px-sm py-xs flex items-center gap-xs text-light-secondary-text">
+                <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="5" cy="4" r="1.5"></circle>
+                  <circle cx="5" cy="12" r="1.5"></circle>
+                  <circle cx="11" cy="6" r="1.5"></circle>
+                  <path d="M5 5.5v5M5 8c3 0 6-.5 6-2"></path>
+                </svg>
+                <span class="font-mono text-mono-xs text-light-secondary-text">webapp/ag-41b2</span>
+              </div>
+
+              <button type="button" class="group w-full flex items-center justify-between gap-sm px-sm py-xs rounded-DEFAULT hover:bg-light-panel text-left transition-colors duration-state-change ease-state-change">
+                <span class="inline-flex items-center gap-sm min-w-0">
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-light-secondary-text shrink-0" aria-hidden="true">
+                    <path d="M8 2.5 13 13H3L8 2.5Z"></path>
+                  </svg>
+                  <span class="font-body text-body-sm text-light-secondary-text truncate">Auth session cleanup</span>
+                </span>
+                <span class="inline-flex items-center gap-xs shrink-0">
+                  <span class="font-mono text-mono-xs text-light-secondary-text tabular-nums">2h</span>
+                  <span class="w-2 h-2 rounded-full border border-status-idle" title="Idle" aria-hidden="true"></span>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Utility Bar -->
+      <div class="px-md py-sm border-t border-light-border flex items-center justify-between gap-xs">
+        <button type="button" title="Usage &amp; cost" class="inline-flex items-center gap-xs px-sm py-xs rounded-DEFAULT text-light-secondary-text hover:text-light-on-sidebar hover:bg-light-panel transition-colors duration-state-change ease-state-change">
+          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="3.5" width="12" height="9" rx="1.5"></rect>
+            <path d="M2 6.5h12M5 9.5h2"></path>
+          </svg>
+          <span class="font-mono text-mono-xs text-light-secondary-text tabular-nums">$1.42 today</span>
+        </button>
+
+        <div class="flex items-center gap-xs">
+          <button type="button" title="Schedules" aria-label="Schedules" class="w-7 h-7 inline-flex items-center justify-center rounded-DEFAULT text-light-secondary-text hover:text-light-on-sidebar hover:bg-light-panel transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2.5" y="3.5" width="11" height="10" rx="1.5"></rect>
+              <path d="M2.5 6.5h11M5.5 2v2.5M10.5 2v2.5"></path>
+            </svg>
+          </button>
+          <button type="button" title="Plugins" aria-label="Plugins" class="w-7 h-7 inline-flex items-center justify-center rounded-DEFAULT text-light-secondary-text hover:text-light-on-sidebar hover:bg-light-panel transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 2v3M10 2v3M4.5 5h7v2.5a3.5 3.5 0 0 1-7 0V5ZM8 11v3"></path>
+            </svg>
+          </button>
+          <button type="button" title="Settings" aria-label="Settings" class="w-7 h-7 inline-flex items-center justify-center rounded-DEFAULT text-light-secondary-text hover:text-light-on-sidebar hover:bg-light-panel transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="8" cy="8" r="2.2"></circle>
+              <path d="M8 1.8v1.5M8 12.7v1.5M1.8 8h1.5M12.7 8h1.5M3.6 3.6l1 1M11.4 11.4l1 1M3.6 12.4l1-1M11.4 4.6l1-1"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RESIZE HANDLE LEFT -->
+    <div class="w-px bg-light-border hover:bg-primary cursor-col-resize shrink-0" role="separator" aria-orientation="vertical" aria-label="Resize sidebar"></div>
+
+    <!-- CENTER WORKSPACE -->
+    <main class="flex-1 min-w-0 min-h-[1024px] flex flex-col bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Slim 48px Session Header -->
+      <header class="h-12 px-md border-b border-light-border flex items-center justify-between gap-sm shrink-0">
+        <div class="flex items-center gap-xs min-w-0">
+          <div class="w-7 h-7 rounded-DEFAULT bg-light-panel border border-light-border flex items-center justify-center shrink-0">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" class="text-light-on-panel" aria-hidden="true">
+              <path d="M8 2v12M3.8 4.2l8.4 7.6M12.2 4.2l-8.4 7.6M2 8h12"></path>
+            </svg>
+          </div>
+          <h1 class="font-title text-title-sm text-light-on-surface shrink-0">Invoice numbering</h1>
+          <span class="px-sm py-xs rounded-DEFAULT bg-light-panel border border-light-border font-mono text-mono-xs text-light-secondary-text shrink-0">nayaka/claude-8a04</span>
+          <span class="font-mono text-mono-xs text-light-secondary-text hidden 2xl:inline shrink-0">~/dev/webapp</span>
+          <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-light-blocked-tint border border-status-blocked font-label text-label-sm text-light-on-surface shrink-0">
+            <span class="w-2 h-2 rounded-full bg-status-blocked" aria-hidden="true"></span>
+            <span>Needs you</span>
+          </span>
+        </div>
+
+        <div class="flex items-center gap-xs shrink-0">
+          <button type="button" title="Preview browser" aria-label="Preview browser" class="w-7 h-7 inline-flex items-center justify-center rounded-DEFAULT text-light-secondary-text hover:text-light-on-surface hover:bg-light-raised transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="8" cy="8" r="6"></circle>
+              <path d="M2 8h12M8 2c1.7 1.7 2.5 3.7 2.5 6S9.7 12.3 8 14C6.3 12.3 5.5 10.3 5.5 8S6.3 3.7 8 2Z"></path>
+            </svg>
+          </button>
+          <button type="button" title="Run script" aria-label="Run script" class="w-7 h-7 inline-flex items-center justify-center rounded-DEFAULT text-light-secondary-text hover:text-light-on-surface hover:bg-light-raised transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 3.5v9l7-4.5-7-4.5Z"></path>
+            </svg>
+          </button>
+          <button type="button" title="Add agent to group" aria-label="Add agent to group" class="w-7 h-7 inline-flex items-center justify-center rounded-DEFAULT text-light-secondary-text hover:text-light-on-surface hover:bg-light-raised transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="6.5" cy="5.5" r="2.5"></circle>
+              <path d="M2 13c.6-2.3 2.4-3.5 4.5-3.5S10.4 10.7 11 13M12.5 5v4M10.5 7h4"></path>
+            </svg>
+          </button>
+          <button type="button" title="Toggle right panel" aria-label="Toggle right panel" class="w-7 h-7 inline-flex items-center justify-center rounded-DEFAULT bg-light-raised text-light-on-surface transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="3" width="12" height="10" rx="2"></rect>
+              <path d="M10 3v10"></path>
+            </svg>
+          </button>
+          <span class="w-px h-4 bg-light-border mx-xs" aria-hidden="true"></span>
+          <button type="button" title="Stop agent" aria-label="Stop agent" class="w-7 h-7 inline-flex items-center justify-center rounded-DEFAULT text-light-secondary-text hover:text-light-on-surface hover:bg-light-raised transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="4" width="8" height="8" rx="1"></rect>
+            </svg>
+          </button>
+          <button type="button" title="Close session" aria-label="Close session" class="w-7 h-7 inline-flex items-center justify-center rounded-DEFAULT text-light-secondary-text hover:text-light-on-surface hover:bg-light-raised transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 4l8 8M12 4l-8 8"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Conversation Stream + Floating Composer -->
+      <div class="flex-1 min-h-0 flex flex-col justify-between overflow-y-auto px-2xl pt-2xl pb-lg">
+        <div class="w-full max-w-[760px] mx-auto flex flex-col gap-xl pb-xl">
+
+          <!-- User Message Bubble -->
+          <div class="flex justify-end">
+            <div class="max-w-[560px] rounded-lg bg-light-raised border border-light-border px-lg py-md">
+              <p class="font-body text-body-md text-light-on-surface text-pretty">
+                Add automatic invoice numbers <span class="font-mono text-mono-sm text-light-on-surface">INV/2026/12/0001</span>
+              </p>
+            </div>
+          </div>
+
+          <!-- Agent Reply -->
+          <div class="flex flex-col gap-md">
+            <!-- Collapsible Thinking Block -->
+            <details class="rounded-md bg-light-panel border border-light-border">
+              <summary class="px-md py-sm flex items-center justify-between cursor-pointer list-none select-none">
+                <span class="inline-flex items-center gap-sm font-label text-label-sm text-light-secondary-text">
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M6 4l4 4-4 4"></path>
+                  </svg>
+                  Thinking
+                </span>
+                <span class="font-mono text-mono-xs text-light-secondary-text tabular-nums">3.4s</span>
+              </summary>
+              <div class="px-md pb-md pt-xs border-t border-light-border">
+                <p class="font-body text-body-sm text-light-secondary-text text-pretty">
+                  Inspected <span class="font-mono text-mono-xs">src/db/invoices.ts</span> and <span class="font-mono text-mono-xs">src/lib/numbering.ts</span>. Sequence should reset per year/month prefix and pad to 4 digits.
+                </p>
+              </div>
+            </details>
+
+            <!-- Compact Step Summary -->
+            <button type="button" class="self-start inline-flex items-center gap-sm px-md py-xs rounded-DEFAULT bg-light-panel border border-light-border hover:border-light-border-strong transition-colors duration-state-change ease-state-change">
+              <span class="w-2 h-2 rounded-full bg-status-done" aria-hidden="true"></span>
+              <span class="font-label text-label-sm text-light-secondary-text">2 steps</span>
+              <span class="text-light-secondary-text">·</span>
+              <span class="font-label text-label-sm text-light-on-surface">View in panel</span>
+            </button>
+
+            <!-- Prose + TypeScript Code Block -->
+            <div class="flex flex-col gap-md font-body text-body-md text-light-on-surface">
+              <p class="text-pretty">
+                I added a monthly sequence formatter in <span class="font-mono text-mono-sm">src/lib/numbering.ts</span> that generates <span class="font-mono text-mono-sm">INV/YYYY/MM/NNNN</span> keys from the latest sequence counter:
+              </p>
+
+              <div class="rounded-md bg-light-panel border border-light-border overflow-hidden">
+                <div class="px-md py-xs border-b border-light-border flex items-center justify-between">
+                  <span class="font-mono text-mono-xs text-light-secondary-text">src/lib/numbering.ts · TypeScript</span>
+                  <button type="button" class="inline-flex items-center gap-xs px-sm py-xs rounded-sm text-light-secondary-text hover:text-light-on-surface hover:bg-light-raised font-label text-label-sm transition-colors duration-state-change ease-state-change">
+                    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="5.5" y="5.5" width="8" height="8" rx="1.5"></rect>
+                      <path d="M10.5 5.5V3.8A1.3 1.3 0 0 0 9.2 2.5H3.8A1.3 1.3 0 0 0 2.5 3.8v5.4a1.3 1.3 0 0 0 1.3 1.3h1.7"></path>
+                    </svg>
+                    Copy
+                  </button>
+                </div>
+                <pre class="p-md font-mono text-mono-sm text-light-on-panel overflow-x-auto leading-relaxed"><code>export function formatInvoiceNumber(date: Date, seq: number): string {
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, &#39;0&#39;);
+  const counter = String(seq).padStart(4, &#39;0&#39;);
+  return `INV/${year}/${month}/${counter}`;
+}</code></pre>
+              </div>
+            </div>
+
+            <!-- Inline Amber Permission Card -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-md bg-light-blocked-tint border border-status-blocked p-lg flex flex-col gap-md">
+              <header class="flex items-center justify-between gap-sm">
+                <div class="flex items-center gap-sm">
+                  <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-light-on-surface shrink-0" aria-hidden="true">
+                    <path d="M8 2.5 14 13H2L8 2.5Z"></path>
+                    <path d="M8 6.5v3M8 11.2h.01"></path>
+                  </svg>
+                  <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Edit src/lib/numbering.ts?</h3>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Needs you</span>
+              </header>
+              <div class="px-md py-sm rounded-DEFAULT bg-light-panel border border-light-border font-mono text-mono-xs leading-relaxed">
+                <div class="bg-light-error-tint text-light-on-surface px-xs">- return `INV-${seq}`;</div>
+                <div class="bg-light-done-tint text-light-on-surface px-xs">+ return formatInvoiceNumber(issuedAt, nextSeq);</div>
+              </div>
+              <footer class="flex items-center gap-sm">
+                <button type="button" class="px-md py-xs rounded-DEFAULT bg-primary text-on-primary font-label text-label-sm hover:opacity-90 transition-colors duration-state-change ease-state-change">
+                  <span data-design-text-token="label-sm">Allow once</span>
+                </button>
+                <button type="button" class="px-md py-xs rounded-DEFAULT bg-light-panel text-light-on-panel border border-light-border hover:border-light-border-strong font-label text-label-sm transition-colors duration-state-change ease-state-change">
+                  <span data-design-text-token="label-sm">Always allow</span>
+                </button>
+                <button type="button" class="px-md py-xs rounded-DEFAULT text-light-secondary-text hover:text-light-on-surface font-label text-label-sm transition-colors duration-state-change ease-state-change">
+                  <span data-design-text-token="label-sm">Deny</span>
+                </button>
+              </footer>
+            </article>
+
+            <!-- File-change Footer Per Turn -->
+            <div class="flex items-center justify-between pt-xs border-t border-light-border">
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-secondary-text">
+                This message changed 1 file
+              </span>
+              <button type="button" class="font-label text-label-sm text-light-secondary-text hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+                Revert to before this message
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Floating Card Composer (rounded 18px) -->
+        <div class="w-full max-w-[760px] mx-auto shrink-0">
+          <div class="rounded-composer bg-light-panel border border-light-border p-md flex flex-col gap-sm">
+            <div class="flex flex-wrap items-center gap-xs">
+              <span data-component-id="chip-input" data-component-type="chip" data-component-variant="input" class="inline-flex items-center gap-xs px-sm py-xs rounded-DEFAULT bg-light-raised border border-light-border font-mono text-mono-xs text-light-on-raised">
+                <span data-design-text-token="mono-xs">src/lib/numbering.ts</span>
+                <button type="button" aria-label="Remove file" class="text-light-secondary-text hover:text-light-on-surface">×</button>
+              </span>
+            </div>
+
+            <textarea rows="2" aria-label="Message Claude Code" placeholder="Ask Claude Code… @ for files, / for commands" class="w-full bg-transparent border-0 p-xs font-body text-body-md text-light-on-surface placeholder:text-light-secondary-text focus:ring-0 resize-none"></textarea>
+
+            <div class="flex items-center justify-between gap-sm pt-xs">
+              <div class="flex items-center gap-xs">
+                <button type="button" title="Attach file, image, or UI element" aria-label="Attach" class="w-8 h-8 inline-flex items-center justify-center rounded-DEFAULT text-light-secondary-text hover:text-light-on-surface hover:bg-light-raised transition-colors duration-state-change ease-state-change">
+                  <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                    <path d="M8 3v10M3 8h10"></path>
+                  </svg>
+                </button>
+                <button type="button" class="inline-flex items-center gap-xs px-sm py-xs rounded-DEFAULT bg-light-raised border border-light-border font-label text-label-sm text-light-on-raised hover:border-light-border-strong transition-colors duration-state-change ease-state-change">
+                  <span>Claude Sonnet 4.5</span>
+                  <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg>
+                </button>
+                <button type="button" class="inline-flex items-center gap-xs px-sm py-xs rounded-DEFAULT bg-light-raised border border-light-border font-label text-label-sm text-light-secondary-text hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+                  <span>Ask</span>
+                  <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg>
+                </button>
+              </div>
+
+              <div class="flex items-center gap-sm">
+                <div class="inline-flex items-center gap-xs" title="Context window: 34% used">
+                  <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+                    <circle cx="10" cy="10" r="7" fill="none" stroke="#DFD9D5" stroke-width="2.4"></circle>
+                    <circle cx="10" cy="10" r="7" fill="none" stroke="#4A5468" stroke-width="2.4" stroke-dasharray="44" stroke-dashoffset="29" stroke-linecap="round" transform="rotate(-90 10 10)"></circle>
+                  </svg>
+                  <span class="font-mono text-mono-xs text-light-secondary-text tabular-nums">34%</span>
+                </div>
+
+                <button type="button" aria-label="Send message" class="w-8 h-8 rounded-full bg-primary text-on-primary inline-flex items-center justify-center hover:opacity-90 transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M8 12.5V3.5M4 7.5 8 3.5l4 4"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- RESIZE HANDLE RIGHT -->
+    <div class="w-px bg-light-border hover:bg-primary cursor-col-resize shrink-0" role="separator" aria-orientation="vertical" aria-label="Resize inspector panel"></div>
+
+    <!-- RIGHT INSPECTOR PANEL (360px, Work tab active) -->
+    <aside id="right-panel" class="w-[360px] shrink-0 min-h-[1024px] bg-light-panel border-l border-light-border flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Tabs Header -->
+      <div class="h-12 px-md border-b border-light-border flex items-center justify-between shrink-0">
+        <div role="tablist" aria-label="Inspector sections" class="flex items-center gap-md h-full">
+          <button type="button" role="tab" data-tab="work" aria-selected="true" class="h-full border-b-2 border-primary text-light-on-panel font-label text-label-md inline-flex items-center gap-xs">
+            <span>Work</span>
+          </button>
+          <button type="button" role="tab" data-tab="changes" aria-selected="false" class="h-full border-b-2 border-transparent text-light-secondary-text hover:text-light-on-panel font-label text-label-md inline-flex items-center gap-xs">
+            <span>Changes</span>
+            <span class="font-mono text-mono-xs text-light-secondary-text tabular-nums">1</span>
+          </button>
+          <button type="button" role="tab" data-tab="log" aria-selected="false" class="h-full border-b-2 border-transparent text-light-secondary-text hover:text-light-on-panel font-label text-label-md inline-flex items-center gap-xs">
+            <span>Log</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-xs">
+          <button type="button" title="Expand panel full screen" aria-label="Expand panel" class="w-7 h-7 inline-flex items-center justify-center rounded-DEFAULT text-light-secondary-text hover:text-light-on-panel hover:bg-light-raised transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"></path>
+            </svg>
+          </button>
+          <button type="button" title="Close panel" aria-label="Close panel" class="w-7 h-7 inline-flex items-center justify-center rounded-DEFAULT text-light-secondary-text hover:text-light-on-panel hover:bg-light-raised transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 4l8 8M12 4l-8 8"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: WORK -->
+      <div id="pane-work" role="tabpanel" class="flex-1 overflow-y-auto p-lg flex flex-col gap-xl">
+        <section class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="font-label text-label-sm text-light-secondary-text uppercase tracking-wider">Plan</h2>
+            <span class="font-mono text-mono-xs text-light-secondary-text tabular-nums">2/3</span>
+          </div>
+          <ul class="flex flex-col gap-sm">
+            <li class="flex items-start gap-sm">
+              <span class="w-4 h-4 mt-xs rounded-sm bg-light-done-tint border border-status-done text-light-on-surface inline-flex items-center justify-center shrink-0">
+                <svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg>
+              </span>
+              <span class="font-body text-body-sm text-light-secondary-text line-through">Inspect invoice sequence repository</span>
+            </li>
+            <li class="flex items-start gap-sm">
+              <span class="w-4 h-4 mt-xs rounded-sm bg-light-done-tint border border-status-done text-light-on-surface inline-flex items-center justify-center shrink-0">
+                <svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg>
+              </span>
+              <span class="font-body text-body-sm text-light-secondary-text line-through">Add INV/YYYY/MM/NNNN formatter</span>
+            </li>
+            <li class="flex items-start gap-sm">
+              <span class="w-4 h-4 mt-xs rounded-sm bg-light-brick-tint border border-brick inline-flex items-center justify-center shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-brick animate-brick-pulse"></span>
+              </span>
+              <span class="font-body text-body-sm text-light-on-panel">Verify monthly sequence rollover tests</span>
+            </li>
+          </ul>
+        </section>
+
+        <section class="flex flex-col gap-sm">
+          <h2 class="font-label text-label-sm text-light-secondary-text uppercase tracking-wider">Tool calls</h2>
+          <div class="flex flex-col gap-sm">
+            <div class="rounded-DEFAULT bg-light-surface border border-light-border p-md flex items-center justify-between gap-sm">
+              <div class="flex items-center gap-sm min-w-0">
+                <span class="w-2 h-2 rounded-full bg-status-done shrink-0"></span>
+                <span class="font-label text-label-sm text-light-on-surface">Read</span>
+                <span class="font-mono text-mono-xs text-light-secondary-text truncate">src/db/invoices.ts</span>
+              </div>
+              <span class="font-mono text-mono-xs text-light-secondary-text tabular-nums shrink-0">38ms</span>
+            </div>
+
+            <div class="rounded-DEFAULT bg-light-blocked-tint border border-status-blocked p-md flex items-center justify-between gap-sm">
+              <div class="flex items-center gap-sm min-w-0">
+                <span class="w-2 h-2 rounded-full bg-status-blocked shrink-0"></span>
+                <span class="font-label text-label-sm text-light-on-surface">Edit</span>
+                <span class="font-mono text-mono-xs text-light-on-surface truncate">src/lib/numbering.ts</span>
+              </div>
+              <span class="font-label text-label-sm text-light-on-surface shrink-0">Waiting</span>
+            </div>
+
+            <div class="rounded-DEFAULT bg-light-brick-tint border border-brick p-md flex items-center justify-between gap-sm">
+              <div class="flex items-center gap-sm min-w-0">
+                <span class="w-2 h-2 rounded-full bg-brick animate-brick-pulse shrink-0"></span>
+                <span class="font-label text-label-sm text-light-on-surface">Run</span>
+                <span class="font-mono text-mono-xs text-light-on-surface truncate">npm test</span>
+              </div>
+              <span class="font-label text-label-sm text-light-on-surface shrink-0">Running</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB 2: CHANGES (Hidden by default) -->
+      <div id="pane-changes" role="tabpanel" class="flex-1 flex flex-col min-h-0" hidden>
+        <div class="p-md border-b border-light-border flex items-center justify-between">
+          <span class="font-label text-label-sm text-light-secondary-text">1 file changed</span>
+          <div class="inline-flex rounded-DEFAULT bg-light-surface border border-light-border p-xs gap-xs">
+            <button type="button" class="px-sm py-xs rounded-sm bg-light-panel font-label text-label-sm text-light-on-panel">Unified</button>
+            <button type="button" class="px-sm py-xs rounded-sm font-label text-label-sm text-light-secondary-text">Split</button>
+          </div>
+        </div>
+        <div class="p-md border-b border-light-border flex flex-col gap-xs">
+          <button type="button" class="w-full px-sm py-xs rounded-DEFAULT bg-light-raised flex items-center justify-between">
+            <span class="font-mono text-mono-xs text-light-on-surface">src/lib/numbering.ts</span>
+            <span class="font-mono text-mono-xs text-light-on-surface tabular-nums">+6 −1</span>
+          </button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-md font-mono text-mono-xs leading-relaxed">
+          <div class="text-light-secondary-text mb-xs">@@ -1,4 +1,9 @@</div>
+          <div class="bg-light-done-tint text-light-on-surface px-xs">+ export function formatInvoiceNumber(date: Date, seq: number): string {</div>
+          <div class="bg-light-done-tint text-light-on-surface px-xs">+   const year = date.getUTCFullYear();</div>
+          <div class="bg-light-done-tint text-light-on-surface px-xs">+   const month = String(date.getUTCMonth() + 1).padStart(2, &#39;0&#39;);</div>
+          <div class="bg-light-done-tint text-light-on-surface px-xs">+   const counter = String(seq).padStart(4, &#39;0&#39;);</div>
+          <div class="bg-light-done-tint text-light-on-surface px-xs">+   return `INV/${year}/${month}/${counter}`;</div>
+          <div class="bg-light-done-tint text-light-on-surface px-xs">+ }</div>
+        </div>
+        <div class="p-md border-t border-light-border flex items-center justify-end gap-sm">
+          <button type="button" class="px-md py-sm rounded-DEFAULT bg-light-error-tint text-light-on-surface border border-status-error font-label text-label-sm">Discard</button>
+          <button type="button" class="px-md py-sm rounded-DEFAULT bg-primary text-on-primary font-label text-label-sm">Merge into main</button>
+        </div>
+      </div>
+
+      <!-- TAB 3: LOG (Hidden by default) -->
+      <div id="pane-log" role="tabpanel" class="flex-1 overflow-y-auto p-md font-mono text-mono-xs text-light-secondary-text leading-relaxed" hidden>
+        <div>[22:17:04.210] acp.spawn claude --worktree nayaka/claude-8a04</div>
+        <div>[22:17:05.018] tool.read src/db/invoices.ts (38ms)</div>
+        <div class="bg-light-blocked-tint text-light-on-surface px-xs">[22:17:08.442] perm.request edit src/lib/numbering.ts</div>
+        <div>[22:17:09.105] tool.exec npm test (running)</div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    (function () {
+      const tabs = document.querySelectorAll('#right-panel [role="tab"]');
+      const panes = {
+        work: document.getElementById('pane-work'),
+        changes: document.getElementById('pane-changes'),
+        log: document.getElementById('pane-log')
+      };
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const target = tab.dataset.tab;
+          tabs.forEach((t) => {
+            const active = t === tab;
+            t.setAttribute('aria-selected', String(active));
+            t.classList.toggle('border-primary', active);
+            t.classList.toggle('text-light-on-panel', active);
+            t.classList.toggle('border-transparent', !active);
+            t.classList.toggle('text-light-secondary-text', !active);
+          });
+          Object.entries(panes).forEach(([key, pane]) => {
+            if (key === target) pane.removeAttribute('hidden');
+            else pane.setAttribute('hidden', '');
+          });
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

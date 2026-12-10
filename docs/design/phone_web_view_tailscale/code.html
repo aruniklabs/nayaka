@@ -1,0 +1,223 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nayaka — Connected to ZAVIER-PC</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#C24A2E',
+        'on-primary': '#F9F6F4',
+        'brick': '#C24A2E',
+        'status-done': '#6FBF8E',
+        'status-blocked': '#D4AD62',
+        'status-error': '#E5736B',
+        'status-idle': '#7D8391',
+        'light-surface': '#F7F4F2',
+        'light-on-surface': '#1F2A44',
+        'light-sidebar': '#EFEAE7',
+        'light-on-sidebar': '#1F2A44',
+        'light-panel': '#FFFFFF',
+        'light-on-panel': '#1F2A44',
+        'light-raised': '#E8E2DE',
+        'light-on-raised': '#1F2A44',
+        'light-secondary-text': '#4A5468',
+        'light-muted-text': '#687080',
+        'light-border': '#DFD9D5',
+        'light-border-strong': '#CCC4BE',
+        'light-done-tint': '#E8F4ED',
+        'light-blocked-tint': '#F7EFE0',
+        'light-error-tint': '#F9E7E5',
+        'light-brick-tint': '#F8E8E4',
+        'dark-surface': '#161A24',
+        'dark-on-surface': '#F4EEEC',
+        'dark-sidebar': '#12151E',
+        'dark-on-sidebar': '#F4EEEC',
+        'dark-panel': '#1C2233',
+        'dark-on-panel': '#F4EEEC',
+        'dark-raised': '#242B3F',
+        'dark-on-raised': '#F4EEEC',
+        'dark-secondary-text': '#A8ADB8',
+        'dark-muted-text': '#7D8391',
+        'dark-border': '#282E3D',
+        'dark-border-strong': '#353D50',
+        'dark-done-tint': '#1B2E28',
+        'dark-blocked-tint': '#2C271E',
+        'dark-error-tint': '#312024',
+        'dark-brick-tint': '#2B1F23',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'composer': '18px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'brand': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'meta': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'brand': ['16px', { lineHeight: '20px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'meta-xs': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xs': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'panel-slide': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@600&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(244, 238, 236, 0.12); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto flex flex-col justify-between bg-dark-surface text-dark-on-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Minimal Web Header (No native chrome) -->
+    <div class="flex flex-col">
+      <header class="px-lg py-md border-b border-dark-border bg-dark-sidebar flex items-center justify-between gap-sm">
+        <div class="flex items-center gap-sm min-w-0">
+          <svg viewBox="0 0 100 100" width="18" height="18" class="text-dark-on-sidebar shrink-0" aria-hidden="true">
+            <path d="M12 88V30L34 10V88Z" fill="currentColor"></path>
+            <path d="M88 12V70L66 90V12Z" fill="currentColor"></path>
+            <path d="M34 10H52L66 64V90H50L34 34Z" fill="#C24A2E"></path>
+          </svg>
+          <span class="font-label text-label-md text-dark-on-sidebar truncate">Nayaka · Connected to ZAVIER-PC</span>
+        </div>
+        <span class="w-2 h-2 rounded-full bg-status-done shrink-0" title="Connected over Tailscale" aria-hidden="true"></span>
+      </header>
+
+      <!-- Session List with Status -->
+      <section aria-label="Sessions on ZAVIER-PC" class="px-lg py-sm border-b border-dark-border bg-dark-sidebar flex flex-col gap-xs">
+        <button type="button" class="w-full px-sm py-xs rounded-DEFAULT bg-dark-panel border border-primary flex items-center justify-between gap-sm text-left">
+          <span class="font-label text-label-sm text-dark-on-panel truncate">Invoice numbering · Claude Code</span>
+          <span class="inline-flex items-center gap-xs shrink-0 font-mono text-mono-xs text-status-blocked">
+            <span class="w-2 h-2 rounded-full bg-status-blocked"></span>
+            Needs you
+          </span>
+        </button>
+
+        <button type="button" class="w-full px-sm py-xs rounded-DEFAULT hover:bg-dark-panel flex items-center justify-between gap-sm text-left">
+          <span class="font-body text-body-sm text-dark-secondary-text truncate">API cache layer · Codex</span>
+          <span class="inline-flex items-center gap-xs shrink-0 font-mono text-mono-xs text-dark-secondary-text">
+            <span class="w-2 h-2 rounded-full bg-brick animate-brick-pulse"></span>
+            Working
+          </span>
+        </button>
+
+        <button type="button" class="w-full px-sm py-xs rounded-DEFAULT hover:bg-dark-panel flex items-center justify-between gap-sm text-left">
+          <span class="font-body text-body-sm text-dark-secondary-text truncate">Rate limiter · OpenCode</span>
+          <span class="inline-flex items-center gap-xs shrink-0 font-mono text-mono-xs text-status-done">
+            <span class="w-2 h-2 rounded-full bg-status-done"></span>
+            Done
+          </span>
+        </button>
+      </section>
+    </div>
+
+    <!-- Session View: Last Messages + Amber Permission Card -->
+    <main class="flex-1 overflow-y-auto p-lg flex flex-col gap-md">
+      <!-- User last message -->
+      <div class="flex justify-end">
+        <div class="max-w-[85%] rounded-lg bg-dark-raised border border-dark-border px-md py-sm">
+          <p class="font-body text-body-sm text-dark-on-surface">
+            Add automatic invoice numbers <span class="font-mono text-mono-xs">INV/2026/12/0001</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Agent last reply -->
+      <div class="flex flex-col gap-sm">
+        <p class="font-body text-body-sm text-dark-on-surface text-pretty">
+          Added <span class="font-mono text-mono-xs text-dark-on-panel">formatInvoiceNumber()</span> in <span class="font-mono text-mono-xs text-dark-on-panel">src/lib/numbering.ts</span>. Ready to apply the sequence update.
+        </p>
+
+        <div class="rounded-DEFAULT bg-dark-panel border border-dark-border p-sm font-mono text-mono-xs text-dark-on-panel overflow-x-auto">
+          <code>return `INV/${year}/${month}/${counter}`;</code>
+        </div>
+      </div>
+
+      <!-- Amber Permission Card (Allow / Deny) -->
+      <article class="rounded-md bg-dark-blocked-tint border border-status-blocked p-md flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <span class="font-title text-title-sm text-dark-on-surface">Edit src/lib/numbering.ts?</span>
+          <span class="font-label text-label-sm text-status-blocked shrink-0">Needs you</span>
+        </div>
+        <div class="px-sm py-xs rounded-sm bg-dark-sidebar border border-dark-border font-mono text-mono-xs leading-relaxed">
+          <div class="text-status-error">- return `INV-${seq}`;</div>
+          <div class="text-status-done">+ return formatInvoiceNumber(date, seq);</div>
+        </div>
+        <div class="grid grid-cols-2 gap-sm pt-xs">
+          <button type="button" class="px-md py-xs rounded-DEFAULT bg-primary text-on-primary font-label text-label-sm hover:opacity-90">
+            Allow
+          </button>
+          <button type="button" class="px-md py-xs rounded-DEFAULT bg-dark-raised border border-dark-border font-label text-label-sm text-dark-on-raised">
+            Deny
+          </button>
+        </div>
+      </article>
+    </main>
+
+    <!-- Bottom Bar: Stop Button + Simple Text Box with Send -->
+    <footer class="p-md border-t border-dark-border bg-dark-sidebar flex flex-col gap-sm shrink-0">
+      <div class="flex items-center justify-between gap-sm">
+        <span class="font-mono text-mono-xs text-dark-secondary-text">webapp · nayaka/claude-8a04</span>
+        <button type="button" class="px-md py-xs rounded-DEFAULT bg-dark-error-tint border border-status-error font-label text-label-sm text-status-error">
+          Stop
+        </button>
+      </div>
+      <form class="flex items-center gap-sm" onsubmit="return false;">
+        <input type="text" aria-label="Reply to agent" placeholder="Message Claude Code…" class="flex-1 min-w-0 h-9 rounded-DEFAULT bg-dark-panel border border-dark-border px-sm font-body text-body-sm text-dark-on-panel placeholder:text-dark-secondary-text focus:border-primary focus:ring-1 focus:ring-primary">
+        <button type="submit" class="h-9 px-md rounded-DEFAULT bg-primary text-on-primary font-label text-label-sm shrink-0 hover:opacity-90">
+          Send
+        </button>
+      </form>
+    </footer>
+
+  </div>
+
+
+</body></html>

@@ -1,0 +1,411 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nayaka — Integrations &amp; Desktop Extras</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#C24A2E',
+        'on-primary': '#F9F6F4',
+        'brick': '#C24A2E',
+        'status-done': '#6FBF8E',
+        'status-blocked': '#D4AD62',
+        'status-error': '#E5736B',
+        'status-idle': '#7D8391',
+        'light-surface': '#F7F4F2',
+        'light-on-surface': '#1F2A44',
+        'light-sidebar': '#EFEAE7',
+        'light-on-sidebar': '#1F2A44',
+        'light-panel': '#FFFFFF',
+        'light-on-panel': '#1F2A44',
+        'light-raised': '#E8E2DE',
+        'light-on-raised': '#1F2A44',
+        'light-secondary-text': '#4A5468',
+        'light-muted-text': '#687080',
+        'light-border': '#DFD9D5',
+        'light-border-strong': '#CCC4BE',
+        'light-done-tint': '#E8F4ED',
+        'light-blocked-tint': '#F7EFE0',
+        'light-error-tint': '#F9E7E5',
+        'light-brick-tint': '#F8E8E4',
+        'dark-surface': '#161A24',
+        'dark-on-surface': '#F4EEEC',
+        'dark-sidebar': '#12151E',
+        'dark-on-sidebar': '#F4EEEC',
+        'dark-panel': '#1C2233',
+        'dark-on-panel': '#F4EEEC',
+        'dark-raised': '#242B3F',
+        'dark-on-raised': '#F4EEEC',
+        'dark-secondary-text': '#A8ADB8',
+        'dark-muted-text': '#7D8391',
+        'dark-border': '#282E3D',
+        'dark-border-strong': '#353D50',
+        'dark-done-tint': '#1B2E28',
+        'dark-blocked-tint': '#2C271E',
+        'dark-error-tint': '#312024',
+        'dark-brick-tint': '#2B1F23',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'composer': '18px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'brand': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'meta': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'brand': ['16px', { lineHeight: '20px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'meta-xs': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xs': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'panel-slide': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@600&amp;display=swap" rel="stylesheet">
+  <style>
+    @keyframes brickPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .animate-brick-pulse {
+      animation: brickPulse 1.6s ease-in-out infinite;
+    }
+    [hidden] { display: none !important; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(244, 238, 236, 0.12); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div id="app-shell" class="min-h-[1024px] w-full flex flex-col bg-dark-surface text-dark-on-surface overflow-x-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Showcase Bar (48px) -->
+    <header class="h-12 px-lg bg-dark-sidebar border-b border-dark-border flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-md">
+        <div class="flex items-center gap-sm">
+          <svg viewBox="0 0 100 100" width="20" height="20" class="text-dark-on-sidebar shrink-0" aria-hidden="true">
+            <path d="M12 88V30L34 10V88Z" fill="currentColor"></path>
+            <path d="M88 12V70L66 90V12Z" fill="currentColor"></path>
+            <path d="M34 10H52L66 64V90H50L34 34Z" fill="#C24A2E"></path>
+          </svg>
+          <span data-design-text-token="brand" class="font-brand text-brand text-dark-on-sidebar">nayaka</span>
+        </div>
+        <span class="w-px h-4 bg-dark-border" aria-hidden="true"></span>
+        <h1 data-design-text-token="title-sm" class="font-title text-title-sm text-dark-on-surface">Integrations &amp; desktop extras</h1>
+      </div>
+      <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-secondary-text">Voice composer · Integrations · Android emulator</span>
+    </header>
+
+    <!-- 3-Column Showcase Grid -->
+    <div class="flex-1 min-h-0 p-lg grid grid-cols-12 gap-lg items-stretch">
+
+      <!-- (a) VOICE COMPOSER (4 cols) -->
+      <section class="col-span-4 rounded-md bg-dark-panel border border-dark-border flex flex-col justify-between overflow-hidden">
+        <!-- Mini Session Header -->
+        <div class="h-12 px-md border-b border-dark-border bg-dark-sidebar flex items-center justify-between gap-sm shrink-0">
+          <div class="flex items-center gap-xs min-w-0">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" class="text-dark-on-surface shrink-0" aria-hidden="true">
+              <path d="M8 2v12M3.8 4.2l8.4 7.6M12.2 4.2l-8.4 7.6M2 8h12"></path>
+            </svg>
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-dark-on-surface truncate">Webhook retries</span>
+          </div>
+          <span data-design-text-token="mono-xs" class="px-sm py-xs rounded-DEFAULT bg-dark-panel border border-dark-border font-mono text-mono-xs text-dark-secondary-text shrink-0">Claude Code</span>
+        </div>
+
+        <!-- Conversation Snippet -->
+        <div class="flex-1 p-md flex flex-col gap-md overflow-y-auto bg-dark-surface">
+          <div class="flex justify-end">
+            <div class="max-w-[85%] rounded-md bg-dark-panel border border-dark-border px-md py-sm">
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-panel">
+                Inspect how Stripe webhook failures are currently handled.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-secondary-text">Claude Code</span>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface text-pretty">
+              Currently <span class="font-mono text-mono-xs bg-dark-panel px-xs rounded-sm border border-dark-border">webhooks/stripe.ts</span> returns <span class="font-mono text-mono-xs">500</span> immediately without queuing a retry or reporting to Sentry.
+            </p>
+          </div>
+        </div>
+
+        <!-- Composer with Active Microphone, Live Waveform & Transcript -->
+        <div class="p-md border-t border-dark-border bg-dark-surface shrink-0">
+          <div class="rounded-composer bg-dark-panel border border-primary p-md flex flex-col gap-md">
+            <!-- Live Transcript appearing in the input -->
+            <textarea rows="3" aria-label="Voice transcript input" class="w-full bg-transparent border-0 p-0 text-body-md font-body text-dark-on-panel focus:ring-0 resize-none">Add exponential retry backoff to the Stripe webhook handler and log failed attempts to Sentry.</textarea>
+
+            <!-- Live Waveform Strip -->
+            <div class="px-sm py-xs rounded-DEFAULT bg-dark-surface border border-dark-border flex items-center justify-between gap-sm">
+              <div class="flex items-center gap-xs shrink-0">
+                <span class="w-2 h-2 rounded-full bg-brick animate-brick-pulse" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Listening</span>
+              </div>
+
+              <!-- Waveform Bars -->
+              <div class="flex items-center gap-xs h-5" aria-hidden="true">
+                <span class="w-1 h-2 rounded-full bg-primary"></span>
+                <span class="w-1 h-3.5 rounded-full bg-primary"></span>
+                <span class="w-1 h-5 rounded-full bg-primary"></span>
+                <span class="w-1 h-2.5 rounded-full bg-primary"></span>
+                <span class="w-1 h-4 rounded-full bg-primary"></span>
+                <span class="w-1 h-3 rounded-full bg-primary"></span>
+                <span class="w-1 h-5 rounded-full bg-primary"></span>
+                <span class="w-1 h-2 rounded-full bg-primary"></span>
+                <span class="w-1 h-4 rounded-full bg-primary"></span>
+                <span class="w-1 h-3 rounded-full bg-primary"></span>
+                <span class="w-1 h-2 rounded-full bg-dark-secondary-text"></span>
+                <span class="w-1 h-3.5 rounded-full bg-dark-secondary-text"></span>
+                <span class="w-1 h-2 rounded-full bg-dark-secondary-text"></span>
+              </div>
+
+              <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-secondary-text tabular-nums shrink-0">00:08</span>
+            </div>
+
+            <!-- Composer Controls with Active Mic Button -->
+            <div class="flex items-center justify-between gap-sm">
+              <div class="flex items-center gap-xs">
+                <button type="button" aria-label="Attach file" class="w-8 h-8 rounded-DEFAULT bg-dark-raised border border-dark-border text-dark-secondary-text hover:text-dark-on-raised inline-flex items-center justify-center">
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"></path></svg>
+                </button>
+                <button type="button" aria-label="Stop voice input" aria-pressed="true" class="w-8 h-8 rounded-DEFAULT bg-primary text-on-primary inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="6" y="2" width="4" height="7" rx="2"></rect>
+                    <path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.5M6 14.5h4"></path>
+                  </svg>
+                </button>
+                <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-secondary-text">Whisper local</span>
+              </div>
+
+              <button type="button" aria-label="Send message" class="w-8 h-8 rounded-full bg-primary text-on-primary inline-flex items-center justify-center hover:opacity-90">
+                <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5V3.5M4 7.5 8 3.5l4 4"></path></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- (b) INTEGRATIONS SETTINGS PAGE (4 cols) -->
+      <section class="col-span-4 rounded-md bg-dark-panel border border-dark-border flex flex-col overflow-hidden">
+        <div class="h-12 px-md border-b border-dark-border bg-dark-sidebar flex items-center justify-between gap-sm shrink-0">
+          <span data-design-text-token="title-sm" class="font-title text-title-sm text-dark-on-surface">Settings · Integrations</span>
+          <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-secondary-text">1 connected</span>
+        </div>
+
+        <div class="flex-1 p-lg flex flex-col gap-md overflow-y-auto bg-dark-surface">
+          <div class="flex flex-col gap-xs">
+            <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Integrations</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-secondary-text text-pretty">
+              Link repositories, issue trackers, and chat triggers to launch agents from anywhere.
+            </p>
+          </div>
+
+          <!-- GitHub Card (Connected) -->
+          <article class="rounded-md bg-dark-panel border border-dark-border p-md flex flex-col gap-md">
+            <div class="flex items-start justify-between gap-sm">
+              <div class="flex items-center gap-sm min-w-0">
+                <div class="w-9 h-9 rounded-DEFAULT bg-dark-surface border border-dark-border flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 16 16" width="17" height="17" fill="currentColor" class="text-dark-on-surface" aria-hidden="true">
+                    <path d="M8 1.5a6.5 6.5 0 0 0-2.05 12.67c.32.06.44-.14.44-.31v-1.1c-1.8.39-2.18-.87-2.18-.87-.29-.75-.72-.95-.72-.95-.59-.4.04-.39.04-.39.65.05 1 .67 1 .67.58 1 1.52.71 1.89.54.06-.42.23-.71.41-.87-1.44-.16-2.95-.72-2.95-3.2 0-.71.25-1.29.67-1.74-.07-.16-.29-.82.06-1.72 0 0 .55-.17 1.79.67a6.2 6.2 0 0 1 3.26 0c1.24-.84 1.79-.67 1.79-.67.35.9.13 1.56.06 1.72.42.45.67 1.03.67 1.74 0 2.49-1.52 3.04-2.96 3.2.23.2.44.6.44 1.21v1.8c0 .17.12.37.44.31A6.5 6.5 0 0 0 8 1.5Z"></path>
+                  </svg>
+                </div>
+                <div class="flex flex-col min-w-0">
+                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-dark-on-panel">GitHub</span>
+                  <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-secondary-text truncate">aruniklabs/webapp</span>
+                </div>
+              </div>
+
+              <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-dark-done-tint border border-status-done font-label text-label-sm text-status-done shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-status-done" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm">Connected</span>
+              </span>
+            </div>
+
+            <div class="flex items-center justify-between gap-sm pt-xs border-t border-dark-border">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-secondary-text">PRs, checks &amp; review comments</span>
+              <button type="button" class="px-sm py-xs rounded-DEFAULT bg-dark-raised border border-dark-border font-label text-label-sm text-dark-on-raised hover:border-dark-border-strong shrink-0">
+                <span data-design-text-token="label-sm">Configure</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Linear Card -->
+          <article class="rounded-md bg-dark-panel border border-dark-border p-md flex flex-col gap-md">
+            <div class="flex items-start justify-between gap-sm">
+              <div class="flex items-center gap-sm min-w-0">
+                <div class="w-9 h-9 rounded-DEFAULT bg-dark-surface border border-dark-border flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" class="text-dark-on-surface" aria-hidden="true">
+                    <circle cx="8" cy="8" r="5.5"></circle>
+                    <path d="M3.5 10.5 10.5 3.5M5.5 12.5 12.5 5.5"></path>
+                  </svg>
+                </div>
+                <div class="flex flex-col min-w-0">
+                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-dark-on-panel">Linear</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-secondary-text">Pull issues and auto-name worktrees</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-sm pt-xs border-t border-dark-border">
+              <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-secondary-text">OAuth 2.0</span>
+              <button type="button" class="px-md py-xs rounded-DEFAULT bg-primary text-on-primary font-label text-label-sm hover:opacity-90 shrink-0">
+                <span data-design-text-token="label-sm">Connect</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Slack Bot Card -->
+          <article class="rounded-md bg-dark-panel border border-dark-border p-md flex flex-col gap-md">
+            <div class="flex items-start justify-between gap-sm">
+              <div class="flex items-center gap-sm min-w-0">
+                <div class="w-9 h-9 rounded-DEFAULT bg-dark-surface border border-dark-border flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" class="text-dark-on-surface" aria-hidden="true">
+                    <path d="M5.5 2.5v11M10.5 2.5v11M2.5 5.5h11M2.5 10.5h11"></path>
+                  </svg>
+                </div>
+                <div class="flex flex-col min-w-0">
+                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-dark-on-panel">Slack bot</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-secondary-text text-pretty">Mention @nayaka in a channel to start an agent</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-sm pt-xs border-t border-dark-border">
+              <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-secondary-text">Socket mode</span>
+              <button type="button" class="px-md py-xs rounded-DEFAULT bg-primary text-on-primary font-label text-label-sm hover:opacity-90 shrink-0">
+                <span data-design-text-token="label-sm">Connect</span>
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- (c) ANDROID EMULATOR RIGHT PANEL (4 cols) -->
+      <section class="col-span-4 rounded-md bg-dark-panel border border-dark-border flex flex-col overflow-hidden">
+        <!-- Right Panel Tabs Header -->
+        <div class="h-12 px-md border-b border-dark-border bg-dark-sidebar flex items-center justify-between gap-sm shrink-0">
+          <div class="flex items-center gap-md h-full">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-dark-secondary-text">Work</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-dark-secondary-text">Changes</span>
+            <span data-design-text-token="label-md" class="h-full border-b-2 border-primary font-label text-label-md text-dark-on-surface inline-flex items-center">Emulator</span>
+          </div>
+          <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-secondary-text">Pixel 8 · API 35</span>
+        </div>
+
+        <!-- Emulator Action Bar -->
+        <div class="px-md py-sm border-b border-dark-border bg-dark-panel flex items-center justify-between gap-sm shrink-0">
+          <button type="button" class="inline-flex items-center gap-xs px-sm py-xs rounded-DEFAULT bg-dark-raised border border-dark-border font-label text-label-sm text-dark-on-raised hover:border-dark-border-strong">
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M13 8a5 5 0 1 1-1.3-3.4M13 2.5v2.8h-2.8"></path>
+            </svg>
+            <span data-design-text-token="label-sm">Reload app</span>
+          </button>
+
+          <button type="button" class="inline-flex items-center gap-xs px-md py-xs rounded-DEFAULT bg-primary text-on-primary font-label text-label-sm hover:opacity-90">
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="4" width="12" height="9" rx="1.5"></rect>
+              <circle cx="8" cy="8.5" r="2"></circle>
+              <path d="M5.5 4 6.5 2.5h3L10.5 4"></path>
+            </svg>
+            <span data-design-text-token="label-sm">Screenshot to prompt</span>
+          </button>
+        </div>
+
+        <!-- Android Emulator Device Frame -->
+        <div class="flex-1 p-md bg-dark-surface flex items-center justify-center overflow-hidden">
+          <div class="w-[276px] h-full max-h-[640px] rounded-3xl bg-dark-sidebar border-4 border-dark-border-strong p-sm flex flex-col justify-between">
+            <!-- Status Bar -->
+            <div class="px-sm py-xs flex items-center justify-between">
+              <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-on-sidebar tabular-nums">9:41</span>
+              <span class="w-3 h-3 rounded-full bg-dark-panel border border-dark-border" aria-hidden="true"></span>
+              <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-secondary-text">5G · 92%</span>
+            </div>
+
+            <!-- Simulated Android App Content -->
+            <div class="flex-1 rounded-lg bg-dark-panel border border-dark-border p-md flex flex-col justify-between gap-sm overflow-hidden">
+              <div class="flex flex-col gap-sm">
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-dark-on-panel">Invoices</span>
+                  <span data-design-text-token="mono-xs" class="px-xs py-xs rounded-sm bg-dark-done-tint text-status-done font-mono text-mono-xs">Synced</span>
+                </div>
+
+                <div class="rounded-DEFAULT bg-dark-surface border border-dark-border p-sm flex flex-col gap-xs">
+                  <div class="flex items-center justify-between">
+                    <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-on-surface">INV/2026/12/0042</span>
+                    <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-status-done tabular-nums">$1,240.00</span>
+                  </div>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-secondary-text">Aruniklabs · Paid</span>
+                </div>
+
+                <div class="rounded-DEFAULT bg-dark-surface border border-dark-border p-sm flex flex-col gap-xs">
+                  <div class="flex items-center justify-between">
+                    <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-on-surface">INV/2026/12/0041</span>
+                    <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-status-blocked tabular-nums">$860.00</span>
+                  </div>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-secondary-text">Kerta Studio · Pending</span>
+                </div>
+              </div>
+
+              <button type="button" class="w-full py-sm rounded-DEFAULT bg-primary text-on-primary font-label text-label-sm">
+                <span data-design-text-token="label-sm">New invoice</span>
+              </button>
+            </div>
+
+            <!-- Android Gesture Pill -->
+            <div class="pt-xs flex justify-center">
+              <span class="w-20 h-1 rounded-full bg-dark-border-strong" aria-hidden="true"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+
+</body></html>

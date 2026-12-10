@@ -1,0 +1,120 @@
+{
+  "name": "nayaka",
+  "productName": "Nayaka",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nayaka: satu aplikasi desktop untuk menjalankan Claude Code, Codex, Antigravity CLI, OpenCode, dan agent ACP lain lewat Agent Client Protocol (ACP).",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs && electron .",
+    "typecheck": "tsc --noEmit",
+    "test": "node build.mjs --test && node --test dist-test/map-update.test.js dist-test/agent-session.test.js dist-test/git.test.js dist-test/registry.test.js dist-test/importer.test.js dist-test/pty.test.js dist-test/group.test.js dist-test/costs-router.test.js dist-test/handoff.test.js dist-test/session-store.test.js dist-test/checkpoints.test.js dist-test/prompt-queue.test.js dist-test/automation.test.js dist-test/agents-accounts.test.js dist-test/webhooks.test.js dist-test/acp-registry.test.js dist-test/hide-windows.test.js dist-test/notify.test.js dist-test/quick-search.test.js dist-test/design-pick.test.js dist-test/forge.test.js dist-test/control.test.js dist-test/ssh.test.js dist-test/remote.test.js dist-test/coordinator-quota.test.js dist-test/agent-crash.test.js",
+    "dist": "node build.mjs && electron-builder --win --x64",
+    "dist:folder": "node build.mjs && electron-builder --win --x64 --dir",
+    "dist:linux": "node build.mjs && electron-builder --linux --x64",
+    "dist:linux:dir": "node build.mjs && electron-builder --linux --x64 --dir"
+  },
+  "dependencies": {
+    "@agentclientprotocol/claude-agent-acp": "0.115.1",
+    "@agentclientprotocol/codex-acp": "2.13.0",
+    "@agentclientprotocol/sdk": "2.13.0",
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
+    "@lydell/node-pty": "^1.2.0-beta.18",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "fflate": "^0.8.4",
+    "jsonc-parser": "^3.3.1",
+    "marked": "^18.4.1",
+    "opencode-ai": "1.19.6",
+    "smol-toml": "^1.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "electron": "45.6.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0"
+  },
+  "author": "Aruniklabs",
+  "build": {
+    "appId": "id.aruniklabs.nayaka",
+    "productName": "Nayaka",
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "dist/**/*",
+      "assets/**/*",
+      "package.json",
+      "!node_modules/opencode-windows-*/**",
+      "!node_modules/opencode-linux-*/**",
+      "!node_modules/opencode-darwin-*/**"
+    ],
+    "asar": false,
+    "npmRebuild": false,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "artifactName": "Nayaka-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Nayaka",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "installerLanguages": [
+        "id_ID",
+        "en_US"
+      ],
+      "language": "1057",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "uninstallDisplayName": "Nayaka",
+      "include": "assets/installer.nsh",
+      "artifactName": "Nayaka-Setup-${version}.${ext}"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "pacman",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "tar.gz",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "category": "Development",
+      "artifactName": "Nayaka-${version}-linux-${arch}.${ext}"
+    }
+  },
+  "bin": {
+    "nayaka": "dist/cli.js"
+  }
+}

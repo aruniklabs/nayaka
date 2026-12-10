@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://www.google.com https://*.gstatic.com https://github.com https://avatars.githubusercontent.com" />
+    <title>Nayaka</title>
+    <link rel="stylesheet" href="xterm.css" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <aside id="sidebar">
+      <div class="brand">
+        <span class="brand-mark"><svg viewBox="0 0 100 100" width="20" height="20" aria-hidden="true"><path d="M12 88V30L34 10V88Z" fill="currentColor"/><path d="M88 12V70L66 90V12Z" fill="currentColor"/><path d="M34 10H52L66 64V90H50L34 34Z" fill="#C24A2E"/></svg><span class="brand-name" data-no-i18n>Nayaka</span></span>
+        <button id="quick-search" type="button" class="icon-btn" title="Cari (Ctrl+K)" aria-label="Cari"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg></button>
+        <button id="lang-btn" type="button" class="lang-btn" data-no-i18n>ID</button>
+      </div>
+      <button id="new-toggle" type="button" class="new-toggle" aria-expanded="false" aria-controls="new-session-box"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg><span>Sesi baru</span><kbd data-no-i18n>Ctrl N</kbd></button>
+
+      <section id="new-session-box" class="new-session" aria-labelledby="new-title" hidden>
+        <h2 id="new-title" class="sr-only">Sesi baru</h2>
+        <button id="agents-toggle" type="button" class="group-toggle" aria-expanded="true" aria-controls="agent-group">
+          <span class="group-title">Agent</span>
+          <span class="group-current" id="agents-current"></span>
+          <svg class="group-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+        </button>
+        <div id="agent-group" class="agent-group">
+          <div class="mode-switch" role="radiogroup" aria-label="Jenis sesi">
+            <button id="mode-single" type="button" role="radio" aria-checked="true">Satu agent</button>
+            <button id="mode-group" type="button" role="radio" aria-checked="false">Grup</button>
+          </div>
+          <p id="group-hint" class="picker-hint" hidden>Pilih 2 sampai 4 agent. Mereka bergiliran sesuai urutan pilihan dan bekerja di folder yang sama.</p>
+          <div id="agent-picker" role="radiogroup" aria-label="Pilih agent"></div>
+          <form id="term-form" class="term-form" hidden>
+            <p class="term-kind-hint">Agent yang mendukung ACP tapi tidak ada di ACP Registry. Contoh Qwen Code: perintah qwen, argumen --acp.</p>
+            <label>Nama<input id="term-name" maxlength="40" placeholder="mis. Qwen Code" required /></label>
+            <label>Perintah<input id="term-command" spellcheck="false" placeholder="mis. qwen" required /></label>
+            <label>Argumen <span class="muted-inline">(opsional)</span><input id="term-args" spellcheck="false" placeholder="mis. --acp" /></label>
+            <div id="term-error" class="error-text" role="alert"></div>
+            <div class="form-row-end">
+              <button type="button" class="ghost small" id="term-cancel">Batal</button>
+              <button type="submit" class="primary small">Tambah</button>
+            </div>
+          </form>
+        </div>
+        <button id="pick-folder" type="button" class="folder-btn">
+          <span class="folder-name" id="folder-name">Pilih folder kerja</span>
+          <span class="folder-path" id="folder-path">Folder yang boleh dikerjakan agent</span>
+        </button>
+        <div id="wt-box" class="wt-box" hidden>
+          <label class="wt-check">
+            <input id="use-wt" type="checkbox" />
+            <span>
+              <span class="wt-title">Kerjakan di salinan terpisah</span>
+              <span class="wt-sub" id="wt-sub"></span>
+            </span>
+          </label>
+          <button id="init-git" type="button" class="small" hidden>Aktifkan Git di folder ini</button>
+        </div>
+        <label class="wt-check" id="separate-choice" hidden>
+          <input id="separate-wt" type="checkbox" />
+          <span>
+            <span class="wt-title">Tiap agent di salinan sendiri</span>
+            <span class="wt-sub" id="separate-sub">Untuk mode Paralel: semua agent mengerjakan tugas yang sama tanpa saling bentrok, lalu kamu pilih hasil terbaik.</span>
+          </span>
+        </label>
+        <label class="wt-check" id="memory-choice" hidden>
+          <input id="share-memory" type="checkbox" />
+          <span>
+            <span class="wt-title">Lanjutkan riwayat proyek</span>
+            <span class="wt-sub">Simpan percakapan sesi ini dan sertakan kutipan terbaru untuk agent yang dipilih.</span>
+          </span>
+        </label>
+        <button id="start" type="button" class="primary" disabled>Mulai sesi</button>
+        <div id="start-error" class="error-text" role="alert"></div>
+      </section>
+
+      <section class="sessions" aria-labelledby="sessions-title">
+        <div class="sessions-head">
+          <h2 id="sessions-title">Sesi</h2>
+          <button id="clear-closed" type="button" class="ghost small" hidden>Hapus yang selesai</button>
+        </div>
+        <input id="session-search" class="session-search" type="search" placeholder="Cari sesi" aria-label="Cari sesi" hidden />
+        <ul id="session-list"></ul>
+        <button id="show-archived" type="button" class="ghost small archived-toggle" aria-pressed="false" hidden>Arsip</button>
+      </section>
+
+      <nav class="nav-group" aria-label="Halaman">
+        <button id="open-cost" type="button" class="nav-btn" aria-pressed="false">
+          <svg class="i" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5h11v7h-11z"/><path d="M2.5 7h11"/><path d="M5 9.5h2"/></svg><span class="nav-label">Biaya &amp; router</span>
+          <span class="nav-sub" id="cost-summary"></span>
+        </button>
+        <button id="open-auto" type="button" class="nav-btn" aria-pressed="false">
+          <svg class="i" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></svg><span class="nav-label">Jadwal &amp; impor</span>
+          <span class="nav-sub" id="auto-summary"></span>
+        </button>
+        <button id="open-ext" type="button" class="nav-btn" aria-pressed="false">
+          <svg class="i" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v3M10 2v3M4.5 5h7v2.5a3.5 3.5 0 0 1-7 0V5ZM8 11v3"/></svg><span class="nav-label">Plugin</span>
+        </button>
+        <button id="open-settings" type="button" class="nav-btn" aria-pressed="false">
+          <svg class="i" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.5M8 12.7v1.5M1.8 8h1.5M12.7 8h1.5M3.6 3.6l1 1M11.4 11.4l1 1M3.6 12.4l1-1M11.4 4.6l1-1"/></svg><span class="nav-label">Pengaturan</span>
+        </button>
+      </nav>
+    </aside>
+
+    <div id="sidebar-resizer" class="resizer" role="separator" aria-orientation="vertical" aria-label="Ubah lebar panel kiri" tabindex="0" title="Geser untuk mengubah lebar · klik dua kali untuk ukuran awal"></div>
+    <main id="main">
+      <section id="auto-page" class="ext-page" hidden aria-labelledby="auto-title">
+        <div class="ext-inner">
+          <div class="ext-top">
+            <div>
+              <h1 id="auto-title">Jadwal &amp; impor</h1>
+              <p class="ext-lead">Minta agent mengerjakan sesuatu otomatis pada jam tertentu, dan lanjutkan sesi lama dari Claude Code atau Codex.</p>
+            </div>
+            <div class="ext-actions">
+              <button id="close-auto" type="button" class="ghost">Kembali</button>
+            </div>
+          </div>
+          <div id="auto-error" class="error-text" role="alert"></div>
+
+          <section class="ext-section" aria-labelledby="sched-title">
+            <div class="ext-head">
+              <div>
+                <h2 id="sched-title">Jadwal</h2>
+                <p>Pada jam dan hari yang dipilih, Nayaka membuka sesi baru dan mengirim perintahnya. Aplikasi harus sedang terbuka; jadwal yang terlewat lebih dari satu jam tidak dijalankan.</p>
+              </div>
+              <button id="add-schedule" type="button" class="primary small">Tambah jadwal</button>
+            </div>
+            <ul id="schedule-list" class="ext-list"></ul>
+          </section>
+
+          <section class="ext-section" aria-labelledby="hook-title">
+            <div class="ext-head">
+              <div>
+                <h2 id="hook-title">Webhook</h2>
+                <p>Webhook masuk menjalankan agent saat layanan lain mengirim permintaan (mis. GitHub saat ada issue baru). Webhook keluar memberi tahu layanan lain saat agent selesai.</p>
+              </div>
+              <button id="add-webhook" type="button" class="primary small">Tambah webhook masuk</button>
+            </div>
+            <div class="hook-server">
+              <label class="edit-revert"><input id="hook-enabled" type="checkbox" /> Server webhook</label>
+              <label class="hook-port">Port <input id="hook-port" type="number" min="1024" max="65535" /></label>
+              <label class="edit-revert"><input id="hook-public" type="checkbox" /> Terima dari jaringan lain (bukan hanya komputer ini)</label>
+              <span id="hook-status" class="hook-status"></span>
+            </div>
+            <p class="dialog-note" id="hook-public-note" hidden>Server menerima permintaan dari jaringan lain. Untuk menerima dari internet (mis. GitHub), pakai terowongan seperti Cloudflare Tunnel atau ngrok ke port ini, dan isi rahasia GitHub di tiap webhook.</p>
+            <ul id="webhook-list" class="ext-list"></ul>
+            <div class="hook-out">
+              <label class="dialog-field">Webhook keluar
+                <input id="hook-out-url" type="url" placeholder="https://contoh.com/nayaka" />
+              </label>
+              <p class="dialog-note">Alamat yang dikirimi pemberitahuan (POST JSON) saat agent selesai menjawab. Kosongkan untuk mematikan.</p>
+              <div class="ext-row-actions hook-out-actions">
+                <button id="hook-out-test" type="button" class="ghost small">Kirim tes</button>
+                <button id="hook-out-save" type="button" class="primary small">Simpan</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="ext-section" aria-labelledby="foreign-title">
+            <div class="ext-head">
+              <div>
+                <h2 id="foreign-title">Sesi lama Claude Code dan Codex</h2>
+                <p>Sesi yang pernah kamu jalankan langsung di terminal. Setelah diimpor, sesi muncul di daftar Sesi dan bisa dilanjutkan; agent menerima ringkasan percakapannya. File aslinya tidak diubah.</p>
+              </div>
+              <button id="reload-foreign" type="button" class="ghost small">Muat ulang</button>
+            </div>
+            <input id="foreign-search" class="foreign-search" type="search" placeholder="Cari judul atau folder" aria-label="Cari sesi lama" />
+            <ul id="foreign-list" class="ext-list"></ul>
+          </section>
+        </div>
+      </section>
+
+      <section id="settings-page" class="ext-page" hidden aria-labelledby="settings-title">
+        <div class="ext-inner">
+          <div class="ext-top">
+            <div>
+              <h1 id="settings-title">Pengaturan</h1>
+              <p class="ext-lead">Tampilan, perilaku aplikasi, akses dari HP, dan pembersihan.</p>
+            </div>
+            <div class="ext-actions">
+              <button id="close-settings" type="button" class="ghost">Kembali</button>
+            </div>
+          </div>
+
+          <section class="ext-section" aria-labelledby="look-title">
+            <div class="ext-head">
+              <div>
+                <h2 id="look-title">Tampilan</h2>
+                <p>Pilihan ini hanya tersimpan di komputer ini.</p>
+              </div>
+            </div>
+            <label class="set-row">Tema
+              <select id="set-theme">
+                <option value="dark">Gelap</option>
+                <option value="light">Terang</option>
+                <option value="system">Ikuti sistem</option>
+              </select>
+            </label>
+            <div class="set-row">Warna
+              <div id="palette-swatches" class="swatches" role="radiogroup" aria-label="Warna"></div>
+            </div>
+            <label class="set-row">Ukuran tampilan
+              <select id="set-zoom">
+                <option value="0.9">Kecil (90%)</option>
+                <option value="1">Normal (100%)</option>
+                <option value="1.1">Besar (110%)</option>
+                <option value="1.25">Sangat besar (125%)</option>
+              </select>
+            </label>
+            <label class="set-row">Format jam
+              <select id="set-time">
+                <option value="auto">Ikuti sistem</option>
+                <option value="24">24 jam (14:05)</option>
+                <option value="12">12 jam (2:05 PM)</option>
+              </select>
+            </label>
+            <label class="set-row">Tampilan diff
+              <select id="set-diff">
+                <option value="unified">Bertumpuk</option>
+                <option value="split">Berdampingan</option>
+              </select>
+            </label>
+            <label class="set-row">Urutan sesi di sidebar
+              <select id="set-sort">
+                <option value="activity">Kegiatan terakhir</option>
+                <option value="created">Waktu dibuat</option>
+                <option value="name">Nama</option>
+              </select>
+            </label>
+            <label class="set-row">Kelompokkan sesi
+              <select id="set-group">
+                <option value="project">Per folder proyek</option>
+                <option value="none">Tanpa kelompok</option>
+              </select>
+            </label>
+            <div class="set-row">Tema VS Code
+              <span class="set-actions"><span id="vs-theme-name" class="ext-desc"></span><button id="vs-theme-import" type="button" class="small">Impor…</button><button id="vs-theme-remove" type="button" class="ghost small" hidden>Hapus</button></span>
+            </div>
+            <div id="vs-theme-error" class="dialog-error" role="alert"></div>
+            <label class="set-row">Bahasa
+              <select id="set-lang">
+                <option value="id">Indonesia</option>
+                <option value="en">English</option>
+              </select>
+            </label>
+          </section>
+
+          <section class="ext-section" aria-labelledby="keys-title">
+            <div class="ext-head">
+              <div>
+                <h2 id="keys-title">Pintasan keyboard</h2>
+                <p>Klik pintasan lalu tekan kombinasi baru. Esc membatalkan. Ctrl+1 sampai Ctrl+9 selalu membuka sesi ke-1 sampai ke-9.</p>
+              </div>
+              <div class="ext-actions"><button id="keys-reset" type="button" class="ghost small">Kembalikan bawaan</button></div>
+            </div>
+            <div id="keys-list" class="keys-list"></div>
+          </section>
+
+          <section id="startup-section" class="ext-section" aria-labelledby="startup-title" hidden>
+            <div class="ext-head">
+              <div>
+                <h2 id="startup-title">Saat komputer menyala</h2>
+                <p>Berguna bersama tray: jadwal dan webhook langsung jalan tanpa Anda membuka aplikasi.</p>
+              </div>
+            </div>
+            <label class="edit-revert"><input id="login-on" type="checkbox" /> Jalankan Nayaka saat saya login ke komputer</label>
+            <label class="edit-revert"><input id="login-hidden" type="checkbox" /> Mulai di tray tanpa membuka jendela</label>
+          </section>
+
+          <section class="ext-section" aria-labelledby="deleg-title">
+            <div class="ext-head">
+              <div>
+                <h2 id="deleg-title">Pembagian tugas antar agent</h2>
+                <p>Agent mendapat alat untuk meminta agent lain mengerjakan sesuatu di folder yang sama, mis. Claude Code meminta Codex memeriksa perubahannya. Tiap tugas titipan memakai kuota agent penerimanya. Berlaku untuk sesi yang dibuka setelah diaktifkan.</p>
+              </div>
+            </div>
+            <label class="edit-revert"><input id="deleg-toggle" type="checkbox" /> Izinkan agent membagi tugas ke agent lain</label>
+          </section>
+
+          <section class="ext-section" aria-labelledby="remote-title">
+            <div class="ext-head">
+              <div>
+                <h2 id="remote-title">Akses dari HP</h2>
+                <p>Buka halaman kecil di HP untuk memantau sesi, mengirim perintah, menghentikan agent, dan menjawab permintaan izin. Mati secara bawaan. Alamatnya berisi token rahasia: jangan dibagikan. Tidak memakai HTTPS, jadi hanya pakai di jaringan rumah atau lewat VPN pribadi seperti Tailscale. Jangan membuka port ini ke internet.</p>
+              </div>
+            </div>
+            <label class="edit-revert"><input id="remote-on" type="checkbox" /> Aktifkan akses dari HP</label>
+            <label class="edit-revert"><input id="remote-lan" type="checkbox" /> Izinkan dari perangkat lain di jaringan yang sama</label>
+            <div id="remote-urls" class="dialog-note"></div>
+            <div class="edit-revert"><button id="remote-newtoken" type="button" class="ghost">Buat token baru</button></div>
+            <div id="remote-error" class="dialog-error" role="alert"></div>
+          </section>
+
+          <section class="ext-section" aria-labelledby="bg-title">
+            <div class="ext-head">
+              <div>
+                <h2 id="bg-title">Latar belakang dan notifikasi</h2>
+                <p>Saat jendela ditutup, Nayaka tetap berjalan di tray supaya agent, jadwal, dan webhook terus bekerja. Klik kanan ikon di tray untuk keluar. Notifikasi muncul saat agent selesai, minta izin, atau gagal, selama Anda tidak sedang melihat Nayaka.</p>
+              </div>
+            </div>
+            <label class="edit-revert"><input id="bg-tray" type="checkbox" /> Tetap berjalan di tray saat jendela ditutup</label>
+            <label class="edit-revert"><input id="bg-restore" type="checkbox" /> Lanjutkan sesi yang terbuka saat aplikasi dibuka lagi</label>
+            <label class="edit-revert"><input id="bg-notify" type="checkbox" /> Tampilkan notifikasi</label>
+            <label class="edit-revert"><input id="bg-notify-others" type="checkbox" /> Saat jendela terbuka, tetap beri tahu kejadian di sesi lain (sesi yang sedang dilihat tidak pernah diberitahukan)</label>
+          </section>
+
+          <section class="ext-section" aria-labelledby="cleanup-title">
+            <div class="ext-head">
+              <div>
+                <h2 id="cleanup-title">Salinan kerja</h2>
+                <p>Salinan kerja sesi yang diarsipkan, atau yang tidak dipakai lebih lama dari batas di bawah, dihapus otomatis saat aplikasi dibuka. Salinan yang masih berisi perubahan yang belum digabung tidak pernah dihapus. Percakapan sesinya tetap bisa dibaca.</p>
+              </div>
+            </div>
+            <form id="cleanup-form" class="budget-form">
+              <label for="cleanup-days">Hapus salinan sesi yang tidak dipakai lebih dari (hari, 0 = tidak otomatis)</label>
+              <div class="budget-row">
+                <input id="cleanup-days" type="number" min="0" max="365" step="1" inputmode="numeric" />
+                <button type="submit" class="primary small">Simpan</button>
+                <button type="button" id="cleanup-now" class="ghost small">Bersihkan sekarang</button>
+              </div>
+              <p id="cleanup-status" class="ext-desc" role="status"></p>
+            </form>
+          </section>
+
+          <section class="ext-section" aria-labelledby="about-title">
+            <div class="ext-head">
+              <div>
+                <h2 id="about-title">Tentang Nayaka</h2>
+              </div>
+              <div class="ext-actions"><button id="about-logs" type="button" class="ghost small">Buka folder log</button></div>
+            </div>
+            <div class="about-head">
+              <svg viewBox="0 0 100 100" width="32" height="32" aria-hidden="true"><path d="M12 88V30L34 10V88Z" fill="currentColor"/><path d="M88 12V70L66 90V12Z" fill="currentColor"/><path d="M34 10H52L66 64V90H50L34 34Z" fill="#C24A2E"/></svg>
+              <div><div class="about-name" data-no-i18n>nayaka</div><div class="ext-desc">oleh Aruniklabs</div></div>
+            </div>
+            <dl id="about-info" class="about-grid"></dl>
+            <details class="about-notes">
+              <summary>Catatan rilis</summary>
+              <div id="about-changelog" class="changelog prose"></div>
+            </details>
+          </section>
+        </div>
+      </section>
+
+      <section id="cost-page" class="ext-page" hidden aria-labelledby="cost-title">
+        <div class="ext-inner">
+          <div class="ext-top">
+            <div>
+              <h1 id="cost-title">Biaya &amp; router</h1>
+              <p class="ext-lead">Pemakaian tiap agent per hari, batas biaya harian, dan aturan untuk mode grup Otomatis.</p>
+            </div>
+            <div class="ext-actions">
+              <button id="close-cost" type="button" class="ghost">Kembali</button>
+            </div>
+          </div>
+          <div id="cost-error" class="error-text" role="alert"></div>
+
+          <section class="ext-section" aria-labelledby="today-title">
+            <div class="ext-head">
+              <div>
+                <h2 id="today-title">Hari ini</h2>
+                <p>Biaya diambil dari laporan tiap agent. Agent yang tidak melaporkan biaya hanya dihitung token dan jumlah pesannya.</p>
+              </div>
+            </div>
+            <div class="cost-stats" id="cost-stats"></div>
+            <form id="budget-form" class="budget-form">
+              <label for="budget-input">Batas biaya harian (US$)</label>
+              <div class="budget-row">
+                <input id="budget-input" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="tanpa batas" />
+                <button type="submit" class="primary small">Simpan</button>
+                <button type="button" id="budget-clear" class="ghost small">Hapus batas</button>
+              </div>
+              <p class="ext-desc">Kalau batas tercapai, Nayaka bertanya dulu sebelum mengirim pesan berikutnya. Pekerjaan yang sedang berjalan tidak dihentikan.</p>
+            </form>
+          </section>
+
+          <section class="ext-section" aria-labelledby="days-title">
+            <div class="ext-head">
+              <div>
+                <h2 id="days-title">14 hari terakhir</h2>
+              </div>
+            </div>
+            <div id="cost-days" class="cost-days"></div>
+          </section>
+
+          <section class="ext-section" aria-labelledby="usage-title">
+            <div class="ext-head">
+              <div>
+                <h2 id="usage-title">Pemakaian dari riwayat agent</h2>
+                <p>Token 14 hari terakhir menurut catatan Claude Code dan Codex di komputer ini, termasuk yang dipakai di luar Nayaka. Hanya token; harganya berbeda per model.</p>
+              </div>
+              <button id="load-usage" type="button" class="ghost small">Hitung</button>
+            </div>
+            <div id="agent-usage" class="cost-days"></div>
+          </section>
+
+          <section class="ext-section" aria-labelledby="accounts-title">
+            <div class="ext-head">
+              <div>
+                <h2 id="accounts-title">Akun agent</h2>
+                <p>Pakai lebih dari satu akun Claude Code atau Codex, mis. akun kantor dan pribadi. Akun yang dipilih dipakai untuk sesi baru. Tiap akun perlu login sekali.</p>
+              </div>
+            </div>
+            <div id="account-list" class="account-list"></div>
+          </section>
+
+          <section class="ext-section" aria-labelledby="router-title">
+            <div class="ext-head">
+              <div>
+                <h2 id="router-title">Router untuk mode Otomatis</h2>
+                <p>Di grup dengan cara kerja Otomatis, tiap pesan dikerjakan satu agent. Aturan dicek dari atas: aturan pertama yang kata kuncinya ada di pesan menang. Aturan untuk agent yang tidak ada di grup dilewati.</p>
+              </div>
+              <div class="ext-actions">
+                <button id="add-rule" type="button">Tambah aturan</button>
+              </div>
+            </div>
+            <ul id="rule-list" class="rule-list"></ul>
+            <label class="fallback-row">Kalau tidak ada aturan yang cocok
+              <select id="router-fallback">
+                <option value="cheapest">Agent dengan biaya paling kecil hari ini</option>
+                <option value="lead">Agent pertama di grup</option>
+                <option value="rotate">Bergantian</option>
+              </select>
+            </label>
+            <div class="form-row-end">
+              <span id="router-status" class="ext-desc" role="status"></span>
+              <button id="save-router" type="button" class="primary">Simpan aturan</button>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="ext-page" class="ext-page" hidden aria-labelledby="ext-title">
+        <div class="pl-inner">
+          <div class="pl-top">
+            <h1 id="ext-title">Plugin</h1>
+            <div class="pl-top-actions">
+              <button id="pl-more" type="button" class="ghost icon-only" aria-haspopup="menu" aria-expanded="false" title="Lainnya" aria-label="Lainnya"><svg class="i" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01"/></svg></button>
+              <button id="pl-add" type="button" class="pl-add" aria-haspopup="menu" aria-expanded="false">Tambahkan <svg class="i" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg></button>
+              <button id="close-ext" type="button" class="ghost icon-only" title="Tutup" aria-label="Tutup"><svg class="i" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>
+            </div>
+          </div>
+
+          <div class="pl-bar">
+            <label class="pl-search"><svg class="i" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><input id="pl-search" type="search" placeholder="Cari" aria-label="Cari plugin, konektor, atau skill" spellcheck="false" autocomplete="off" /></label>
+            <div class="pl-filter" role="group" aria-label="Jenis">
+              <button type="button" data-filter="all" aria-pressed="true">Semua</button>
+              <button type="button" data-filter="mcp" aria-pressed="false">Konektor</button>
+              <button type="button" data-filter="skill" aria-pressed="false">Skill</button>
+            </div>
+          </div>
+
+          <p id="inventory-status" class="ext-note" role="status"></p>
+          <div id="ext-error" class="error-text" role="alert"></div>
+          <p id="secrets-warning" class="ext-warning" hidden>Penyimpanan terenkripsi tidak tersedia di sistem ini, jadi token dan kunci server MCP disimpan tanpa enkripsi di folder data aplikasi.</p>
+
+          <div class="pl-forms">
+            <form id="import-url-form" class="ext-form" hidden>
+              <label for="import-url">Alamat repo Git (https)</label>
+              <input id="import-url" type="url" spellcheck="false" placeholder="https://github.com/pemilik/repo atau .../tree/main/skills/nama" />
+              <div class="form-row-end">
+                <button type="button" class="ghost" id="import-url-cancel">Batal</button>
+                <button type="submit" class="primary" id="import-url-go">Unduh dan tinjau</button>
+              </div>
+            </form>
+            <div id="import-preview" class="import-preview" hidden></div>
+            <p id="import-status" class="ext-desc" role="status"></p>
+            <form id="json-form" class="ext-form" hidden>
+              <label for="json-text">Tempel konfigurasi dari dokumentasi server MCP</label>
+              <textarea id="json-text" rows="7" spellcheck="false" placeholder='{"mcpServers": {"nama": {"command": "npx", "args": ["-y", "nama-paket"]}}}'></textarea>
+              <div class="form-row-end">
+                <button type="button" class="ghost" data-cancel>Batal</button>
+                <button type="submit" class="primary">Impor</button>
+              </div>
+            </form>
+            <form id="mcp-form" class="ext-form" hidden>
+              <div class="grid2">
+                <label>Nama<input id="mcp-name" required placeholder="mis. github" /></label>
+                <label>Jenis
+                  <select id="mcp-transport">
+                    <option value="stdio">Perintah di komputer ini</option>
+                    <option value="http">URL (HTTP)</option>
+                    <option value="sse">URL (SSE, lama)</option>
+                  </select>
+                </label>
+              </div>
+              <div data-for="stdio">
+                <label>Perintah<input id="mcp-command" placeholder="mis. npx atau uvx" /></label>
+                <label>Argumen <span class="muted-inline">(satu per baris)</span><textarea id="mcp-args" rows="3" spellcheck="false" placeholder="-y&#10;@modelcontextprotocol/server-github"></textarea></label>
+                <label>Variabel lingkungan <span class="muted-inline">(KUNCI=nilai, satu per baris, disimpan terenkripsi)</span><textarea id="mcp-env" rows="2" spellcheck="false" placeholder="GITHUB_TOKEN=..."></textarea></label>
+              </div>
+              <div data-for="url" hidden>
+                <label>URL<input id="mcp-url" placeholder="https://contoh.com/mcp" /></label>
+                <label>Header <span class="muted-inline">(Nama: nilai, satu per baris, disimpan terenkripsi)</span><textarea id="mcp-headers" rows="2" spellcheck="false" placeholder="Authorization: Bearer ..."></textarea></label>
+              </div>
+              <div class="form-row-end">
+                <button type="button" class="ghost" data-cancel>Batal</button>
+                <button type="submit" class="primary">Simpan server</button>
+              </div>
+            </form>
+          </div>
+
+          <section class="pl-section" aria-labelledby="pl-mine-title">
+            <div class="pl-head">
+              <h2 id="pl-mine-title">Plugin Anda</h2>
+            </div>
+            <ul id="pl-mine" class="pl-list"></ul>
+            <p id="pl-mine-empty" class="ext-empty" hidden>Belum ada. Pilih dari daftar di bawah, atau klik Tambahkan.</p>
+          </section>
+
+          <section class="pl-section" aria-labelledby="pl-detected-title">
+            <div class="pl-head">
+              <h2 id="pl-detected-title">Terdeteksi dari agent</h2>
+              <button id="pl-detected-more" type="button" class="pl-link" hidden>Tampilkan semua <svg class="i" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
+            </div>
+            <p class="pl-sub">Dipasang langsung di konfigurasi Claude Code, Codex, Antigravity CLI, atau OpenCode. Klik untuk melihat rinciannya.</p>
+            <ul id="pl-detected" class="pl-list"></ul>
+            <p id="pl-detected-empty" class="ext-empty" hidden>Tidak ada.</p>
+          </section>
+
+          <div id="pl-featured"></div>
+          <div id="pl-catalog" class="pl-catalog"></div>
+          <p id="pl-none" class="ext-empty" hidden>Tidak ada yang cocok dengan pencarian.</p>
+        </div>
+      </section>
+
+      <header id="session-header" hidden>
+        <div class="who">
+          <span class="badge" id="header-badge"></span>
+          <div>
+            <div class="who-name" id="session-title" data-no-i18n></div>
+            <div class="who-path" id="session-path"></div>
+          </div>
+          <span class="state-pill" id="session-state"></span>
+        </div>
+        <div class="actions">
+          <button id="preview-btn" type="button" class="ghost icon-only" aria-haspopup="menu" aria-expanded="false" title="Pratinjau" aria-label="Pratinjau" hidden><svg class="i" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c1.7 1.7 2.5 3.7 2.5 6S9.7 12.3 8 14C6.3 12.3 5.5 10.3 5.5 8S6.3 3.7 8 2Z"/></svg></button>
+          <button id="actions-btn" type="button" class="ghost icon-only" aria-haspopup="menu" aria-expanded="false" title="Aksi" aria-label="Aksi" hidden><svg class="i" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5v9l7-4.5-7-4.5Z"/></svg></button>
+          <button id="invite" type="button" class="ghost icon-only" aria-haspopup="menu" aria-expanded="false" title="Ajak agent" aria-label="Ajak agent" hidden><svg class="i" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.5" cy="5.5" r="2.5"/><path d="M2 13c.6-2.3 2.4-3.5 4.5-3.5S10.4 10.7 11 13M12.5 5v4M10.5 7h4"/></svg></button>
+          <button id="toggle-side" type="button" class="ghost icon-only" aria-expanded="false" aria-controls="side" title="Panel" aria-label="Panel"><svg class="i" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M10 3v10"/></svg></button>
+          <span class="actions-sep" aria-hidden="true"></span>
+          <button id="cancel" type="button" class="ghost" disabled>Hentikan</button>
+          <button id="close" type="button" class="ghost" disabled>Tutup sesi</button>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <div class="chat">
+          <div id="scroller">
+            <div id="empty" class="empty">
+              <svg class="empty-mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M12 88V30L34 10V88Z" fill="currentColor"/><path d="M88 12V70L66 90V12Z" fill="currentColor"/><path d="M34 10H52L66 64V90H50L34 34Z" fill="#C24A2E"/></svg>
+              <p class="empty-title">Belum ada sesi</p>
+              <p class="empty-text">Klik Sesi baru di kiri, pilih agent dan folder kerja, lalu klik Mulai sesi. Kamu bisa membuka beberapa sesi sekaligus.</p>
+              <div class="empty-badges" aria-hidden="true">
+                <span class="badge"><span class="logo" data-agent="claude"></span></span>
+                <span class="badge"><span class="logo" data-agent="codex"></span></span>
+                <span class="badge"><span class="logo" data-agent="antigravity"></span></span>
+                <span class="badge"><span class="logo" data-agent="opencode"></span></span>
+              </div>
+            </div>
+            <div id="transcripts"></div>
+          </div>
+
+          <button id="cite-btn" type="button" class="cite-btn" hidden>Kutip</button>
+          <form id="composer" hidden>
+            <div id="queue-box" class="queue-box" hidden aria-label="Antrean pesan"></div>
+            <div id="edit-banner" class="edit-banner" hidden></div>
+            <div id="review-chip" class="review-chip" hidden></div>
+            <div class="composer-box" id="composer-box">
+              <ul id="attach-list" class="attach-list" aria-label="Lampiran" hidden></ul>
+              <ul id="slash-menu" class="slash-menu" role="listbox" aria-label="Perintah agent" hidden></ul>
+              <textarea id="prompt" rows="2" placeholder="Tulis perintah untuk agent" disabled></textarea>
+              <div class="composer-row">
+                <button id="attach-btn" type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" title="Lampirkan file atau folder (Ctrl+U)" aria-label="Lampirkan">
+                  <svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>
+                </button>
+                <button id="stash-btn" type="button" class="ghost small stash-btn" aria-haspopup="menu" aria-expanded="false" title="Draf tersimpan (Ctrl+S menyimpan isi kotak tulis)" hidden>Draf</button>
+                <div class="composer-right">
+                  <div class="controls" id="controls" aria-label="Pengaturan sesi"></div>
+                  <button id="usage-btn" type="button" class="usage-ring" aria-haspopup="dialog" aria-expanded="false" hidden>
+                    <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+                      <circle class="ring-bg" cx="10" cy="10" r="7.5" fill="none" stroke-width="2.4"/>
+                      <circle id="usage-arc" class="ring-arc" cx="10" cy="10" r="7.5" fill="none" stroke-width="2.4" stroke-linecap="round" transform="rotate(-90 10 10)"/>
+                    </svg>
+                  </button>
+                  <button id="send" type="submit" class="send-btn" disabled title="Kirim (Enter) · Shift+Enter untuk baris baru" aria-label="Kirim">
+                    <svg viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3.5M3.8 7.6 8 3.4l4.2 4.2"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+        <section id="split-pane" class="split-pane" hidden aria-label="Panel terbagi">
+          <header class="split-head">
+            <span id="split-title" class="split-title"></span>
+            <span id="split-state" class="state-pill"></span>
+            <button id="split-main" type="button" class="ghost small" title="Tampilkan sebagai sesi utama">Jadikan utama</button>
+            <button id="split-close" type="button" class="icon-btn" aria-label="Tutup panel terbagi" title="Tutup panel terbagi"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+          </header>
+          <div id="split-scroller" class="split-scroller"></div>
+          <form id="split-form" class="split-form">
+            <textarea id="split-prompt" rows="2" placeholder="Tulis perintah untuk sesi ini"></textarea>
+            <button type="submit" class="primary small">Kirim</button>
+          </form>
+        </section>
+        <div id="side-resizer" class="resizer" role="separator" aria-orientation="vertical" aria-label="Ubah lebar panel" tabindex="0" title="Geser untuk mengubah lebar · klik dua kali untuk ukuran awal"></div>
+        <aside id="side" class="side" hidden aria-label="Panel sesi">
+          <div class="side-tabs" role="tablist" aria-label="Isi panel">
+            <button id="tab-work" type="button" role="tab" data-tab="work" aria-controls="work-pane">Pengerjaan <span class="count" id="work-count"></span></button>
+            <button id="tab-changes" type="button" role="tab" data-tab="changes" aria-controls="changes-pane">Perubahan <span class="count" id="changes-count">0</span></button>
+            <button id="tab-log" type="button" role="tab" data-tab="log" aria-controls="log-pane">Log <span class="count" id="log-count"></span></button>
+            <button id="full-side" type="button" class="icon-btn" title="Layar penuh (Esc untuk keluar)" aria-label="Layar penuh" aria-pressed="false">
+              <svg class="full-on" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg>
+              <svg class="full-off" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 6.5h-4v-4M9.5 6.5l4.5-4.5M2.5 9.5h4v4M6.5 9.5 2 14"/></svg>
+            </button>
+            <button id="close-side" type="button" class="icon-btn" title="Tutup panel" aria-label="Tutup panel">
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>
+            </button>
+          </div>
+          <section id="work-pane" class="side-pane" role="tabpanel" aria-labelledby="tab-work">
+            <div id="work-views"></div>
+          </section>
+          <section id="changes-pane" class="side-pane changes" role="tabpanel" aria-labelledby="tab-changes" hidden>
+            <div class="changes-head">
+              <div class="changes-sub" id="changes-sub"></div>
+              <button id="refresh-changes" type="button" class="ghost small">Muat ulang</button>
+            </div>
+            <div class="changes-tools">
+              <label class="diff-source-label">Tampilkan
+                <select id="diff-source" aria-label="Sumber perubahan"></select>
+              </label>
+              <button id="open-file" type="button" class="ghost small" title="Buka dan ubah file yang dipilih">Buka file</button>
+            </div>
+            <ul id="file-list" class="file-list" role="listbox" aria-label="File yang berubah"></ul>
+            <div id="diff-view" class="diff-view"></div>
+            <div class="changes-foot">
+              <div id="merge-result" class="merge-result" role="status"></div>
+              <div class="changes-actions">
+                <button id="git-menu" type="button" class="ghost" aria-haspopup="menu" aria-expanded="false" title="Commit, push, dan pull request">Git</button>
+                <button id="discard" type="button" class="reject">Buang perubahan</button>
+                <button id="merge" type="button" class="primary">Gabungkan</button>
+              </div>
+            </div>
+          </section>
+          <section id="log-pane" class="side-pane" role="tabpanel" aria-labelledby="tab-log" hidden>
+            <div id="log-views"></div>
+          </section>
+        </aside>
+      </div>
+    </main>
+    <div id="popover" class="popover-layer" hidden></div>
+    <script src="renderer.js"></script>
+  </body>
+</html>

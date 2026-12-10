@@ -1,0 +1,206 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nayaka Mobile — Session</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#C24A2E',
+        'on-primary': '#F9F6F4',
+        'brick': '#C24A2E',
+        'status-done': '#6FBF8E',
+        'status-blocked': '#D4AD62',
+        'status-error': '#E5736B',
+        'status-idle': '#7D8391',
+        'light-surface': '#F7F4F2',
+        'light-on-surface': '#1F2A44',
+        'light-sidebar': '#EFEAE7',
+        'light-on-sidebar': '#1F2A44',
+        'light-panel': '#FFFFFF',
+        'light-on-panel': '#1F2A44',
+        'light-raised': '#E8E2DE',
+        'light-on-raised': '#1F2A44',
+        'light-secondary-text': '#4A5468',
+        'light-muted-text': '#687080',
+        'light-border': '#DFD9D5',
+        'light-border-strong': '#CCC4BE',
+        'light-done-tint': '#E8F4ED',
+        'light-blocked-tint': '#F7EFE0',
+        'light-error-tint': '#F9E7E5',
+        'light-brick-tint': '#F8E8E4',
+        'dark-surface': '#161A24',
+        'dark-on-surface': '#F4EEEC',
+        'dark-sidebar': '#12151E',
+        'dark-on-sidebar': '#F4EEEC',
+        'dark-panel': '#1C2233',
+        'dark-on-panel': '#F4EEEC',
+        'dark-raised': '#242B3F',
+        'dark-on-raised': '#F4EEEC',
+        'dark-secondary-text': '#A8ADB8',
+        'dark-muted-text': '#7D8391',
+        'dark-border': '#282E3D',
+        'dark-border-strong': '#353D50',
+        'dark-done-tint': '#1B2E28',
+        'dark-blocked-tint': '#2C271E',
+        'dark-error-tint': '#312024',
+        'dark-brick-tint': '#2B1F23',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'composer': '18px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'brand': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'meta': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'brand': ['16px', { lineHeight: '20px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'meta-xs': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xs': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'panel-slide': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@600&amp;display=swap" rel="stylesheet">
+  <style>
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-thumb { background: rgba(244, 238, 236, 0.14); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[884px] w-full flex flex-col justify-between bg-dark-surface text-dark-on-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Mobile Session Header with Back + Stop -->
+    <header class="px-md py-sm bg-dark-sidebar border-b border-dark-border flex items-center justify-between gap-sm shrink-0">
+      <div class="flex items-center gap-sm min-w-0">
+        <button type="button" aria-label="Back to inbox" class="w-8 h-8 rounded-DEFAULT text-dark-secondary-text hover:text-dark-on-sidebar inline-flex items-center justify-center shrink-0">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 3.5 5.5 8 10 12.5"></path>
+          </svg>
+        </button>
+        <div class="flex flex-col min-w-0">
+          <span class="font-title text-title-sm text-dark-on-sidebar truncate">Invoice numbering</span>
+          <span class="font-mono text-mono-xs text-dark-secondary-text truncate">MacBook Pro · claude-8a04</span>
+        </div>
+      </div>
+
+      <button type="button" class="px-md py-xs rounded-DEFAULT bg-dark-error-tint border border-dark-border font-label text-label-sm text-status-error shrink-0">
+        Stop
+      </button>
+    </header>
+
+    <!-- Conversation Stream -->
+    <main class="flex-1 overflow-y-auto p-lg flex flex-col gap-lg">
+      <!-- User Bubble -->
+      <div class="flex justify-end">
+        <div class="max-w-[300px] rounded-lg bg-dark-raised border border-dark-border px-md py-sm">
+          <p class="font-body text-body-sm text-dark-on-surface text-pretty">
+            Add automatic invoice numbers <span class="font-mono text-mono-xs">INV/2026/12/0001</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Agent Reply -->
+      <div class="flex flex-col gap-sm">
+        <p class="font-body text-body-sm text-dark-on-surface text-pretty">
+          Added <span class="font-mono text-mono-xs">formatInvoiceNumber</span> to <span class="font-mono text-mono-xs">src/lib/numbering.ts</span> with 4-digit zero padding.
+        </p>
+
+        <!-- Inline Permission Card (Allow / Deny) -->
+        <article class="rounded-md bg-dark-blocked-tint border border-status-blocked p-md flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-title text-title-sm text-dark-on-surface">Edit src/lib/numbering.ts?</span>
+            <span class="font-label text-label-sm text-status-blocked">Needs you</span>
+          </div>
+          <div class="px-sm py-xs rounded-DEFAULT bg-dark-sidebar border border-dark-border font-mono text-mono-xs text-status-done">
+            + return formatInvoiceNumber(date, seq);
+          </div>
+          <div class="grid grid-cols-2 gap-sm pt-xs">
+            <button type="button" class="py-sm rounded-DEFAULT bg-primary text-on-primary font-label text-label-sm">
+              Allow
+            </button>
+            <button type="button" class="py-sm rounded-DEFAULT bg-dark-raised border border-dark-border font-label text-label-sm text-dark-on-raised">
+              Deny
+            </button>
+          </div>
+        </article>
+      </div>
+    </main>
+
+    <!-- Mobile Composer + Key Bar + Dictation -->
+    <footer class="p-sm bg-dark-sidebar border-t border-dark-border flex flex-col gap-sm shrink-0">
+      <!-- Key Bar -->
+      <div class="flex items-center justify-between gap-xs overflow-x-auto" aria-label="Terminal key bar">
+        <button type="button" class="px-sm py-xs rounded-sm bg-dark-panel border border-dark-border font-mono text-mono-xs text-dark-on-panel">Esc</button>
+        <button type="button" class="px-sm py-xs rounded-sm bg-dark-panel border border-dark-border font-mono text-mono-xs text-dark-on-panel">Ctrl</button>
+        <button type="button" class="px-sm py-xs rounded-sm bg-dark-panel border border-dark-border font-mono text-mono-xs text-dark-on-panel">Tab</button>
+        <button type="button" aria-label="Left arrow" class="px-sm py-xs rounded-sm bg-dark-panel border border-dark-border font-mono text-mono-xs text-dark-on-panel">←</button>
+        <button type="button" aria-label="Up arrow" class="px-sm py-xs rounded-sm bg-dark-panel border border-dark-border font-mono text-mono-xs text-dark-on-panel">↑</button>
+        <button type="button" aria-label="Down arrow" class="px-sm py-xs rounded-sm bg-dark-panel border border-dark-border font-mono text-mono-xs text-dark-on-panel">↓</button>
+        <button type="button" aria-label="Right arrow" class="px-sm py-xs rounded-sm bg-dark-panel border border-dark-border font-mono text-mono-xs text-dark-on-panel">→</button>
+      </div>
+
+      <!-- Composer Row -->
+      <div class="rounded-composer bg-dark-panel border border-dark-border px-md py-xs flex items-center gap-sm">
+        <input type="text" aria-label="Message Claude Code" placeholder="Message Claude Code…" class="flex-1 bg-transparent border-0 p-0 font-body text-body-sm text-dark-on-surface placeholder:text-dark-secondary-text focus:ring-0">
+        <button type="button" title="Dictate" aria-label="Dictate" class="w-8 h-8 rounded-full bg-dark-raised border border-dark-border text-dark-on-raised inline-flex items-center justify-center shrink-0">
+          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="6" y="2.5" width="4" height="7" rx="2"></rect>
+            <path d="M3.5 8a4.5 4.5 0 0 0 9 0M8 12.5v2"></path>
+          </svg>
+        </button>
+        <button type="button" title="Send" aria-label="Send" class="w-8 h-8 rounded-full bg-primary text-on-primary inline-flex items-center justify-center shrink-0">
+          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 12.5V3.5M4 7.5 8 3.5l4 4"></path>
+          </svg>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+
+</body></html>

@@ -1,0 +1,393 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nayaka — Empty State / New Session</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#C24A2E',
+        'on-primary': '#F9F6F4',
+        'brick': '#C24A2E',
+        'status-done': '#6FBF8E',
+        'status-blocked': '#D4AD62',
+        'status-error': '#E5736B',
+        'status-idle': '#7D8391',
+        'light-surface': '#F7F4F2',
+        'light-on-surface': '#1F2A44',
+        'light-sidebar': '#EFEAE7',
+        'light-on-sidebar': '#1F2A44',
+        'light-panel': '#FFFFFF',
+        'light-on-panel': '#1F2A44',
+        'light-raised': '#E8E2DE',
+        'light-on-raised': '#1F2A44',
+        'light-secondary-text': '#4A5468',
+        'light-muted-text': '#687080',
+        'light-border': '#DFD9D5',
+        'light-border-strong': '#CCC4BE',
+        'light-done-tint': '#E8F4ED',
+        'light-blocked-tint': '#F7EFE0',
+        'light-error-tint': '#F9E7E5',
+        'light-brick-tint': '#F8E8E4',
+        'dark-surface': '#161A24',
+        'dark-on-surface': '#F4EEEC',
+        'dark-sidebar': '#12151E',
+        'dark-on-sidebar': '#F4EEEC',
+        'dark-panel': '#1C2233',
+        'dark-on-panel': '#F4EEEC',
+        'dark-raised': '#242B3F',
+        'dark-on-raised': '#F4EEEC',
+        'dark-secondary-text': '#A8ADB8',
+        'dark-muted-text': '#7D8391',
+        'dark-border': '#282E3D',
+        'dark-border-strong': '#353D50',
+        'dark-done-tint': '#1B2E28',
+        'dark-blocked-tint': '#2C271E',
+        'dark-error-tint': '#312024',
+        'dark-brick-tint': '#2B1F23',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'composer': '18px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'brand': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'meta': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'brand': ['16px', { lineHeight: '20px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'meta-xs': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xs': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'panel-slide': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@600&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(244, 238, 236, 0.12); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div id="app-shell" class="min-h-[1024px] w-full flex bg-dark-surface text-dark-on-surface overflow-x-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- LEFT SIDEBAR (264px) -->
+    <aside class="w-[264px] shrink-0 min-h-[1024px] bg-dark-sidebar border-r border-dark-border flex flex-col justify-between select-none" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <!-- Brand Header -->
+        <div class="h-12 px-md flex items-center justify-between border-b border-dark-border shrink-0">
+          <div class="flex items-center gap-sm">
+            <svg viewBox="0 0 100 100" width="20" height="20" class="text-dark-on-sidebar shrink-0" aria-hidden="true">
+              <path d="M12 88V30L34 10V88Z" fill="currentColor"></path>
+              <path d="M88 12V70L66 90V12Z" fill="currentColor"></path>
+              <path d="M34 10H52L66 64V90H50L34 34Z" fill="#C24A2E"></path>
+            </svg>
+            <span class="font-brand text-brand text-dark-on-sidebar">nayaka</span>
+          </div>
+          <div class="flex items-center gap-xs">
+            <button type="button" title="Search sessions (⌘K)" aria-label="Search sessions" class="inline-flex items-center gap-xs px-sm py-xs rounded-DEFAULT text-dark-secondary-text hover:text-dark-on-sidebar hover:bg-dark-raised transition-colors duration-state-change ease-state-change">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.5"></circle>
+                <path d="m10.5 10.5 3 3"></path>
+              </svg>
+              <span class="font-mono text-mono-xs text-dark-secondary-text">⌘K</span>
+            </button>
+            <button type="button" class="px-sm py-xs rounded-DEFAULT bg-dark-panel border border-dark-border font-mono text-mono-xs text-dark-secondary-text hover:text-dark-on-sidebar transition-colors duration-state-change ease-state-change">
+              EN
+            </button>
+          </div>
+        </div>
+
+        <!-- + New session Toggle (Active / Expanded) -->
+        <div class="px-md pt-md pb-sm">
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" aria-expanded="true" class="w-full inline-flex items-center justify-between gap-sm px-md py-sm rounded-DEFAULT bg-dark-raised text-dark-on-raised border border-dark-border-strong font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="inline-flex items-center gap-sm">
+              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                <path d="M8 3v10M3 8h10"></path>
+              </svg>
+              <span data-design-text-token="label-md">New session</span>
+            </span>
+            <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-dark-secondary-text">Ctrl N</span>
+          </button>
+        </div>
+
+        <!-- Expanded New Session Panel -->
+        <section aria-label="New session configuration" class="mx-sm mb-md p-sm rounded-md bg-dark-panel border border-dark-border flex flex-col gap-md">
+          <!-- Segmented Control: Single agent | Group -->
+          <div role="radiogroup" aria-label="Session mode" class="grid grid-cols-2 p-xs rounded-DEFAULT bg-dark-sidebar border border-dark-border gap-xs">
+            <button type="button" role="radio" aria-checked="true" data-mode="single" class="py-xs px-sm rounded-sm bg-dark-raised text-dark-on-raised font-label text-label-sm text-center transition-colors duration-state-change ease-state-change">
+              Single agent
+            </button>
+            <button type="button" role="radio" aria-checked="false" data-mode="group" class="py-xs px-sm rounded-sm text-dark-secondary-text hover:text-dark-on-panel font-label text-label-sm text-center transition-colors duration-state-change ease-state-change">
+              Group
+            </button>
+          </div>
+
+          <!-- Agent List with Status -->
+          <div class="flex flex-col gap-xs" role="radiogroup" aria-label="Select agent">
+            <button type="button" role="radio" aria-checked="true" data-agent="Claude Code" class="agent-option w-full px-sm py-xs rounded-DEFAULT bg-dark-raised border border-primary flex items-center justify-between gap-xs text-left transition-colors duration-state-change ease-state-change">
+              <span class="inline-flex items-center gap-xs min-w-0">
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" class="text-primary shrink-0" aria-hidden="true">
+                  <path d="M8 2v12M3.8 4.2l8.4 7.6M12.2 4.2l-8.4 7.6M2 8h12"></path>
+                </svg>
+                <span class="font-label text-label-sm text-dark-on-raised">Claude Code</span>
+              </span>
+              <span class="font-label text-label-sm text-status-done shrink-0">Ready</span>
+            </button>
+
+            <button type="button" role="radio" aria-checked="false" data-agent="Codex" class="agent-option w-full px-sm py-xs rounded-DEFAULT bg-dark-surface border border-dark-border hover:border-dark-border-strong flex items-center justify-between gap-xs text-left transition-colors duration-state-change ease-state-change">
+              <span class="inline-flex items-center gap-xs min-w-0">
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-dark-secondary-text shrink-0" aria-hidden="true">
+                  <rect x="2.5" y="2.5" width="11" height="11" rx="2.5"></rect>
+                  <path d="M5.5 6.5 7.5 8l-2 1.5M8.5 10h2"></path>
+                </svg>
+                <span class="font-label text-label-sm text-dark-on-surface">Codex</span>
+              </span>
+              <span class="font-label text-label-sm text-status-done shrink-0">Ready</span>
+            </button>
+
+            <button type="button" role="radio" aria-checked="false" data-agent="Antigravity CLI" class="agent-option w-full px-sm py-xs rounded-DEFAULT bg-dark-surface border border-dark-border hover:border-dark-border-strong flex items-center justify-between gap-xs text-left transition-colors duration-state-change ease-state-change">
+              <span class="inline-flex items-center gap-xs min-w-0">
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-dark-secondary-text shrink-0" aria-hidden="true">
+                  <path d="M8 2.5 13 13H3L8 2.5Z"></path>
+                </svg>
+                <span class="font-label text-label-sm text-dark-on-surface">Antigravity CLI</span>
+              </span>
+              <span class="font-meta text-meta-xs text-status-blocked shrink-0">Sign in needed</span>
+            </button>
+
+            <button type="button" role="radio" aria-checked="false" data-agent="OpenCode" class="agent-option w-full px-sm py-xs rounded-DEFAULT bg-dark-surface border border-dark-border hover:border-dark-border-strong flex items-center justify-between gap-xs text-left transition-colors duration-state-change ease-state-change">
+              <span class="inline-flex items-center gap-sm min-w-0">
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-dark-secondary-text shrink-0" aria-hidden="true">
+                  <path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"></path>
+                </svg>
+                <span class="font-label text-label-sm text-dark-on-surface">OpenCode</span>
+              </span>
+              <span class="font-label text-label-sm text-dark-secondary-text shrink-0">Install</span>
+            </button>
+          </div>
+
+          <!-- Add Agent Actions -->
+          <div class="flex flex-col gap-xs pt-xs border-t border-dark-border">
+            <button type="button" class="w-full px-sm py-xs rounded-DEFAULT text-left font-label text-label-sm text-dark-secondary-text hover:text-dark-on-panel hover:bg-dark-raised transition-colors duration-state-change ease-state-change">
+              + Add from ACP Registry
+            </button>
+            <button type="button" class="w-full px-sm py-xs rounded-DEFAULT text-left font-label text-label-sm text-dark-secondary-text hover:text-dark-on-panel hover:bg-dark-raised transition-colors duration-state-change ease-state-change">
+              + Add agent over SSH
+            </button>
+          </div>
+
+          <!-- Folder Picker Card -->
+          <button type="button" class="w-full p-sm rounded-DEFAULT bg-dark-surface border border-dark-border hover:border-dark-border-strong flex items-center gap-sm text-left transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-dark-secondary-text shrink-0" aria-hidden="true">
+              <path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5V4.5Z"></path>
+            </svg>
+            <div class="flex flex-col min-w-0">
+              <span class="font-label text-label-sm text-dark-on-surface">Choose working folder</span>
+              <span class="font-mono text-mono-xs text-dark-secondary-text">~/dev/nayaka-app</span>
+            </div>
+          </button>
+
+          <!-- Checkboxes -->
+          <div class="flex flex-col gap-sm">
+            <label class="flex items-start gap-sm cursor-pointer">
+              <input type="checkbox" checked class="mt-xs w-4 h-4 rounded-sm bg-dark-surface border-dark-border-strong text-primary focus:ring-primary focus:ring-offset-0">
+              <span class="font-body text-body-sm text-dark-on-panel text-pretty">Work in a separate copy (git worktree)</span>
+            </label>
+            <label class="flex items-start gap-sm cursor-pointer">
+              <input type="checkbox" class="mt-xs w-4 h-4 rounded-sm bg-dark-surface border-dark-border-strong text-primary focus:ring-primary focus:ring-offset-0">
+              <span class="font-body text-body-sm text-dark-secondary-text text-pretty">Continue project memory</span>
+            </label>
+          </div>
+
+          <!-- Primary CTA -->
+          <!-- COMPONENT: button-primary -->
+          <button id="start-session-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-sm px-md py-sm rounded-DEFAULT bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change ease-state-change hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span id="start-session-label" data-design-text-token="label-md">Start Claude Code session</span>
+          </button>
+        </section>
+      </div>
+
+      <!-- Bottom Utility Bar -->
+      <div class="px-md py-sm border-t border-dark-border flex items-center justify-between gap-xs shrink-0">
+        <button type="button" title="Usage &amp; cost" class="inline-flex items-center gap-xs px-sm py-xs rounded-DEFAULT text-dark-secondary-text hover:text-dark-on-sidebar hover:bg-dark-panel transition-colors duration-state-change ease-state-change">
+          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="3.5" width="12" height="9" rx="1.5"></rect>
+            <path d="M2 6.5h12M5 9.5h2"></path>
+          </svg>
+          <span class="font-mono text-mono-xs text-dark-secondary-text tabular-nums">$1.42 today</span>
+        </button>
+
+        <div class="flex items-center gap-xs">
+          <button type="button" title="Schedules" aria-label="Schedules" class="w-7 h-7 inline-flex items-center justify-center rounded-DEFAULT text-dark-secondary-text hover:text-dark-on-sidebar hover:bg-dark-panel transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2.5" y="3.5" width="11" height="10" rx="1.5"></rect>
+              <path d="M2.5 6.5h11M5.5 2v2.5M10.5 2v2.5"></path>
+            </svg>
+          </button>
+          <button type="button" title="Plugins" aria-label="Plugins" class="w-7 h-7 inline-flex items-center justify-center rounded-DEFAULT text-dark-secondary-text hover:text-dark-on-sidebar hover:bg-dark-panel transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 2v3M10 2v3M4.5 5h7v2.5a3.5 3.5 0 0 1-7 0V5ZM8 11v3"></path>
+            </svg>
+          </button>
+          <button type="button" title="Settings" aria-label="Settings" class="w-7 h-7 inline-flex items-center justify-center rounded-DEFAULT text-dark-secondary-text hover:text-dark-on-sidebar hover:bg-dark-panel transition-colors duration-state-change ease-state-change">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="8" cy="8" r="2.2"></circle>
+              <path d="M8 1.8v1.5M8 12.7v1.5M1.8 8h1.5M12.7 8h1.5M3.6 3.6l1 1M11.4 11.4l1 1M3.6 12.4l1-1M11.4 4.6l1-1"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RESIZE HANDLE -->
+    <div class="w-px bg-dark-border shrink-0" role="separator" aria-orientation="vertical" aria-label="Resize sidebar"></div>
+
+    <!-- CENTER EMPTY STATE -->
+    <main class="flex-1 min-w-0 min-h-[1024px] flex items-center justify-center bg-dark-surface p-3xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="w-full max-w-[480px] flex flex-col items-center text-center gap-lg">
+        <!-- Nayaka Tumpal N Mark -->
+        <svg viewBox="0 0 100 100" width="52" height="52" class="text-dark-on-surface" aria-hidden="true">
+          <path d="M12 88V30L34 10V88Z" fill="currentColor"></path>
+          <path d="M88 12V70L66 90V12Z" fill="currentColor"></path>
+          <path d="M34 10H52L66 64V90H50L34 34Z" fill="#C24A2E"></path>
+        </svg>
+
+        <div class="flex flex-col items-center gap-sm">
+          <h1 class="font-headline text-headline-lg text-dark-on-surface text-balance">Start a session</h1>
+          <p class="font-body text-body-md text-dark-secondary-text text-pretty">
+            Pick an agent and a folder. Run several agents at once.
+          </p>
+        </div>
+
+        <!-- Agent Logos Row -->
+        <div class="flex items-center justify-center gap-md pt-xs" aria-label="Supported agents">
+          <!-- Claude Code -->
+          <div class="w-10 h-10 rounded-md bg-dark-panel border border-dark-border flex items-center justify-center text-dark-on-panel" title="Claude Code">
+            <svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+              <path d="M8 2v12M3.8 4.2l8.4 7.6M12.2 4.2l-8.4 7.6M2 8h12"></path>
+            </svg>
+          </div>
+          <!-- Codex -->
+          <div class="w-10 h-10 rounded-md bg-dark-panel border border-dark-border flex items-center justify-center text-dark-on-panel" title="Codex">
+            <svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2.5" y="2.5" width="11" height="11" rx="2.5"></rect>
+              <path d="M5.5 6.5 7.5 8l-2 1.5M8.5 10h2"></path>
+            </svg>
+          </div>
+          <!-- Antigravity CLI -->
+          <div class="w-10 h-10 rounded-md bg-dark-panel border border-dark-border flex items-center justify-center text-dark-on-panel" title="Antigravity CLI">
+            <svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 2.5 13 13H3L8 2.5Z"></path>
+            </svg>
+          </div>
+          <!-- OpenCode -->
+          <div class="w-10 h-10 rounded-md bg-dark-panel border border-dark-border flex items-center justify-center text-dark-on-panel" title="OpenCode">
+            <svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"></path>
+            </svg>
+          </div>
+          <!-- ACP Generic -->
+          <div class="w-10 h-10 rounded-md bg-dark-panel border border-dark-border flex items-center justify-center text-dark-secondary-text" title="Any ACP agent">
+            <svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="8" cy="8" r="5.5"></circle>
+              <path d="M6 8h4M8 6v4"></path>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const modeButtons = document.querySelectorAll('[data-mode]');
+      const agentOptions = document.querySelectorAll('.agent-option');
+      const startLabel = document.getElementById('start-session-label');
+      let currentAgent = 'Claude Code';
+      let currentMode = 'single';
+
+      function updateCta() {
+        startLabel.textContent = currentMode === 'group'
+          ? 'Start agent group session'
+          : 'Start ' + currentAgent + ' session';
+      }
+
+      modeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentMode = btn.dataset.mode;
+          modeButtons.forEach((b) => {
+            const active = b === btn;
+            b.setAttribute('aria-checked', String(active));
+            b.classList.toggle('bg-dark-raised', active);
+            b.classList.toggle('text-dark-on-raised', active);
+            b.classList.toggle('text-dark-secondary-text', !active);
+          });
+          updateCta();
+        });
+      });
+
+      agentOptions.forEach((opt) => {
+        opt.addEventListener('click', () => {
+          currentAgent = opt.dataset.agent;
+          agentOptions.forEach((o) => {
+            const active = o === opt;
+            o.setAttribute('aria-checked', String(active));
+            o.classList.toggle('bg-dark-raised', active);
+            o.classList.toggle('border-primary', active);
+            o.classList.toggle('bg-dark-surface', !active);
+            o.classList.toggle('border-dark-border', !active);
+          });
+          updateCta();
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>
