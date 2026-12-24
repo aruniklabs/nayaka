@@ -22,7 +22,7 @@ node app/ui/build.mjs
 for c in app crates/*; do (cd $c && cargo test && cargo clippy --all-targets -- -D warnings); done
 ```
 
-`./package-linux.sh` makes an archive for Linux that runs from any folder. On a push to the branch `tauri`, GitHub Actions (`.github/workflows/packages.yml`) makes the Windows installer, the macOS disk image (macOS 11 or later, Apple processors) and the Linux packages: deb, rpm and AppImage, for Ubuntu 24.04, Debian 13, Fedora 40 or later. `node check-speech.mjs <program>` lets a finished program turn a recording into text. What is inside the packages from others is in `THIRD-PARTY.md`.
+`./package-linux.sh` makes an archive for Linux that runs from any folder. On a push to the branch `tauri`, GitHub Actions (`.github/workflows/packages.yml`) makes the Windows installer, the macOS disk image (macOS 11 or later, Apple processors) and the Linux packages: deb, rpm and AppImage, for Ubuntu 24.04, Debian 13, Fedora 40 or later. `node check-speech.mjs <program>` lets a finished program turn a recording into text. What is inside the packages from others is in `THIRD-PARTY.md`; run `node third-party.mjs` after a change of dependencies.
 
 ## Data
 
