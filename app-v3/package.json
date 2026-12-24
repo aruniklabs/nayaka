@@ -1,0 +1,134 @@
+{
+  "name": "nayaka",
+  "productName": "Nayaka",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Nayaka: one desktop app to run Claude Code, Codex, Antigravity CLI, OpenCode and other ACP agents side by side through the Agent Client Protocol (ACP).",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs && electron .",
+    "typecheck": "tsc --noEmit",
+    "test": "node build.mjs --test && esbuild test/idle-reaper.test.ts --external:@lydell/node-pty --bundle --platform=node --outfile=dist-test/idle-reaper.test.js && node --test dist-test/idle-reaper.test.js dist-test/map-update.test.js dist-test/agent-session.test.js dist-test/git.test.js dist-test/registry.test.js dist-test/importer.test.js dist-test/pty.test.js dist-test/group.test.js dist-test/costs-router.test.js dist-test/handoff.test.js dist-test/session-store.test.js dist-test/checkpoints.test.js dist-test/prompt-queue.test.js dist-test/automation.test.js dist-test/agents-accounts.test.js dist-test/webhooks.test.js dist-test/acp-registry.test.js dist-test/hide-windows.test.js dist-test/notify.test.js dist-test/quick-search.test.js dist-test/design-pick.test.js dist-test/forge.test.js dist-test/control.test.js dist-test/ssh.test.js dist-test/remote.test.js dist-test/coordinator-quota.test.js dist-test/agent-crash.test.js dist-test/views.test.js dist-test/views-needs.test.js dist-test/renderer-guard.test.js dist-test/i18n-en.test.js dist-test/english-ui.test.js dist-test/provider-usage.test.js dist-test/accounts-ui.test.js dist-test/account-limits.test.js dist-test/costs-numeric.test.js dist-test/session-visual.test.js dist-test/members.test.js dist-test/select.test.js dist-test/extension-inventory.test.js dist-test/select-bridge.test.js dist-test/diff-notes.test.js dist-test/new-session-compact.test.js dist-test/r25-ui.test.js dist-test/extension-r25-upgrade.test.js dist-test/new-session-toggle.test.js dist-test/cancel-tool-status.test.js dist-test/permission-labels.test.js dist-test/invite-held-prompt.test.js dist-test/changes-drive-recovery.test.js dist-test/r30-english-labels.test.js dist-test/cancel-timeout-r29.test.js dist-test/costs-replay.test.js dist-test/cancel-terminal-kill.test.js dist-test/safe-storage-guard.test.js dist-test/response-wait.test.js dist-test/voice.test.js dist-test/workspace-files.test.js dist-test/save-warning.test.js",
+    "dist": "node build.mjs && electron-builder --win --x64",
+    "dist:folder": "node build.mjs && electron-builder --win --x64 --dir",
+    "dist:linux": "node build.mjs && electron-builder --linux --x64",
+    "dist:linux:dir": "node build.mjs && electron-builder --linux --x64 --dir"
+  },
+  "dependencies": {
+    "@agentclientprotocol/claude-agent-acp": "0.115.1",
+    "@agentclientprotocol/codex-acp": "2.13.0",
+    "@agentclientprotocol/sdk": "2.13.0",
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@lydell/node-pty": "^1.2.0-beta.18",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/addon-search": "^0.16.0",
+    "@xterm/xterm": "^6.0.0",
+    "fflate": "^0.8.4",
+    "jsonc-parser": "^3.3.1",
+    "marked": "^18.4.1",
+    "opencode-ai": "1.19.6",
+    "smol-toml": "^1.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "electron": "45.6.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0"
+  },
+  "author": "Aruniklabs",
+  "build": {
+    "appId": "id.aruniklabs.nayaka",
+    "productName": "Nayaka",
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "dist/**/*",
+      "assets/**/*",
+      "package.json",
+      "!node_modules/opencode-windows-*/**",
+      "!node_modules/opencode-linux-*/**",
+      "!node_modules/opencode-darwin-*/**"
+    ],
+    "asar": false,
+    "npmRebuild": false,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "artifactName": "Nayaka-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Nayaka",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "installerLanguages": [
+        "id_ID",
+        "en_US"
+      ],
+      "language": "1057",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "uninstallDisplayName": "Nayaka",
+      "include": "assets/installer.nsh",
+      "artifactName": "Nayaka-Setup-${version}.${ext}"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "pacman",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "tar.gz",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "category": "Development",
+      "artifactName": "Nayaka-${version}-linux-${arch}.${ext}",
+      "files": [
+        "dist/**/*",
+        "assets/**/*",
+        "package.json",
+        "!node_modules/**/*.map",
+        "!node_modules/@anthropic-ai/claude-agent-sdk-linux-x64-musl/**",
+        "!node_modules/**/prebuilds/{win32,darwin}-*/**",
+        "!node_modules/**/prebuilds/linux-arm64/**"
+      ]
+    },
+    "electronLanguages": [
+      "en-US",
+      "id"
+    ]
+  },
+  "bin": {
+    "nayaka": "dist/cli.js"
+  }
+}

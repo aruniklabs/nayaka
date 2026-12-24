@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Nayaka",
+  "version": "0.1.0",
+  "identifier": "id.aruniklabs.nayaka",
+  "build": {
+    "beforeBuildCommand": "node app/ui/build.mjs",
+    "frontendDist": "dist"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src ipc: http://ipc.localhost; object-src 'none'; frame-src 'none'",
+      "dangerousDisableAssetCspModification": ["style-src"],
+      "capabilities": ["main"]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "DeveloperTool",
+    "shortDescription": "Workspace for coding agents",
+    "icon": ["icons/icon.png", "icons/icon.ico"],
+    "macOS": { "signingIdentity": "-" }
+  }
+}

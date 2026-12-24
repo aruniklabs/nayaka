@@ -1,0 +1,31 @@
+[package]
+name = "nayaka-data"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+base64 = "0.23.1"
+nayaka-git = { path = "../nayaka-git" }
+regex = "1.13.2"
+serde = { version = "1.0.230", features = ["derive"] }
+# preserve_order: files keep the key order of the Electron version. float_roundtrip: numbers survive a rewrite.
+serde_json = { version = "1.0.157", features = ["preserve_order", "float_roundtrip"] }
+sha2 = "0.11.3"
+tempfile = "3.27.0"
+tokio = { version = "1.55.0", default-features = false, features = ["rt"] }
+toml = { version = "1.2.3", default-features = false, features = ["parse", "serde", "std"] }
+url = "2.5.9"
+uuid = { version = "1.30.0", features = ["v4"] }
+zip = { version = "9.10.1", default-features = false, features = ["deflate"] }
+
+[target."cfg(target_os = \"linux\")".dependencies]
+aes = "0.9.4"
+cbc = { version = "0.2.1", features = ["alloc", "block-padding"] }
+hmac = "0.13.0"
+secret-service = { version = "6.0.0", features = ["crypto-rust"] }
+sha1 = "0.11.0"
+zbus = { version = "6.8.0", default-features = false, features = ["default-rt", "proxy"] }
+zruntime = { version = "0.2.5", features = ["helper"] }
+
+[dev-dependencies]
+tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "time"] }

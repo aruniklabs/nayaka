@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Nayaka
+Comment=Workspace for coding agents
+Exec=nayaka
+Icon=nayaka
+Terminal=false
+Categories=Development;
+StartupWMClass=nayaka

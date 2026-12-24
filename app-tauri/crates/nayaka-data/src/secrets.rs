@@ -1,0 +1,305 @@
+//! Secrets in the format of Electron's `safeStorage`, so both versions can open the same files.
+//!
+//! Follows Electron 45.6.1 (`electron_api_safe_storage.cc` and `revert_oscrypt_remove_sync_backend.patch`):
+//! AES-128-CBC with an IV of 16 spaces and a key made from a password. `v11`: the password is in the system
+//! keyring. `v10`: a fixed password, which protects nothing, so it is only read and never written.
+
+use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use crate::util::{Result, lock};
+
+/// Encrypts the values the user must not find as plain text on disk.
+pub trait SecretBox: Send + Sync {
+    /// Never waits long: a keyring that does not answer counts as not available.
+    fn available(&self) -> bool;
+    fn encrypt(&self, plain: &str) -> Result<String>;
+    fn decrypt(&self, cipher: &str) -> Result<String>;
+}
+
+pub const LOCKED: &str = "The system keyring did not open. Unlock it and try again.";
+pub const UNREADABLE: &str = "The saved secret cannot be opened. Enter it again.";
+
+type Ask = Arc<dyn Fn() -> Result<String> + Send + Sync>;
+
+/// The keyring password. It is asked for once, in the background, because the system may show an unlock window.
+pub struct Password {
+    ask: Ask,
+    state: Mutex<State>,
+}
+
+enum State {
+    Idle,
+    Asking(Receiver<Result<String>>),
+    Ready(String),
+    /// Not asked again right away, or every look at the settings would show the unlock window.
+    Failed(Instant),
+}
+
+const ASK_AGAIN: Duration = Duration::from_secs(30);
+
+impl Password {
+    pub fn new(ask: impl Fn() -> Result<String> + Send + Sync + 'static) -> Self {
+        Password { ask: Arc::new(ask), state: Mutex::new(State::Idle) }
+    }
+
+    /// The password, or None when it did not come within `wait`. A late answer is used by the next call.
+    pub fn get(&self, wait: Duration) -> Option<String> {
+        let mut state = lock(&self.state);
+        if matches!(&*state, State::Idle) || matches!(&*state, State::Failed(at) if at.elapsed() > ASK_AGAIN) {
+            let (tx, rx) = channel();
+            let ask = self.ask.clone();
+            thread::spawn(move || tx.send(ask()));
+            *state = State::Asking(rx);
+        }
+        if let State::Asking(rx) = &*state {
+            match rx.recv_timeout(wait) {
+                Ok(Ok(p)) => *state = State::Ready(p),
+                Err(RecvTimeoutError::Timeout) => {}
+                Ok(Err(_)) | Err(RecvTimeoutError::Disconnected) => *state = State::Failed(Instant::now()),
+            }
+        }
+        if let State::Ready(p) = &*state { Some(p.clone()) } else { None }
+    }
+}
+
+/// The secret box of this system.
+#[cfg(target_os = "linux")]
+pub fn system() -> Arc<dyn SecretBox> {
+    Arc::new(linux::OsCrypt::new(Password::new(|| linux::keyring_password(linux::is_kde(|k| std::env::var(k).ok())))))
+}
+
+/// shortcut: secrets are refused on Windows and macOS, add DPAPI and Keychain when those packages are built and tested.
+#[cfg(not(target_os = "linux"))]
+pub fn system() -> Arc<dyn SecretBox> {
+    struct NoBox;
+    impl SecretBox for NoBox {
+        fn available(&self) -> bool {
+            false
+        }
+        fn encrypt(&self, _: &str) -> Result<String> {
+            Err("This version cannot store secrets on this system yet.".into())
+        }
+        fn decrypt(&self, _: &str) -> Result<String> {
+            Err(UNREADABLE.into())
+        }
+    }
+    Arc::new(NoBox)
+}
+
+#[cfg(target_os = "linux")]
+pub mod linux {
+    use std::collections::HashMap;
+
+    use aes::cipher::{BlockModeDecrypt, BlockModeEncrypt, KeyIvInit, block_padding::Pkcs7};
+    use base64::Engine;
+    use base64::engine::general_purpose::STANDARD;
+    use hmac::{Hmac, KeyInit, Mac};
+    use secret_service::EncryptionType;
+    use secret_service::blocking::SecretService;
+    use zbus::{Connection, Proxy};
+
+    use super::*;
+
+    const IV: [u8; 16] = [b' '; 16];
+    /// Chromium looks the password up by the name of the app that made it.
+    const APP: &str = "Nayaka";
+    const LABEL: &str = "Chromium Safe Storage";
+    const SCHEMA: &str = "chrome_libsecret_os_crypt_password_v2";
+    const WALLET_FOLDER: &str = "Chromium Keys";
+
+    pub struct OsCrypt {
+        password: Password,
+    }
+
+    impl OsCrypt {
+        pub fn new(password: Password) -> Self {
+            OsCrypt { password }
+        }
+    }
+
+    /// PBKDF2-HMAC-SHA1 with one round, which for 16 bytes is a single HMAC.
+    fn key(password: &str) -> [u8; 16] {
+        let mut mac = Hmac::<sha1::Sha1>::new_from_slice(password.as_bytes()).expect("HMAC takes a key of any length");
+        mac.update(b"saltysalt\0\0\0\x01");
+        let mut out = [0; 16];
+        out.copy_from_slice(&mac.finalize().into_bytes()[..16]);
+        out
+    }
+
+    fn open(password: &str, data: &[u8]) -> Option<String> {
+        let plain = cbc::Decryptor::<aes::Aes128>::new(&key(password).into(), &IV.into()).decrypt_padded_vec::<Pkcs7>(data).ok()?;
+        String::from_utf8(plain).ok()
+    }
+
+    impl SecretBox for OsCrypt {
+        fn available(&self) -> bool {
+            self.password.get(Duration::from_secs(2)).is_some()
+        }
+
+        fn encrypt(&self, plain: &str) -> Result<String> {
+            let password = self.password.get(Duration::from_secs(60)).ok_or(LOCKED)?;
+            let mut out = b"v11".to_vec();
+            out.extend(cbc::Encryptor::<aes::Aes128>::new(&key(&password).into(), &IV.into()).encrypt_padded_vec::<Pkcs7>(plain.as_bytes()));
+            Ok(STANDARD.encode(out))
+        }
+
+        fn decrypt(&self, cipher: &str) -> Result<String> {
+            let raw = STANDARD.decode(cipher).map_err(|_| UNREADABLE)?;
+            let (password, data) = match raw.split_at_checked(3) {
+                Some((b"v10", d)) => ("peanuts".to_owned(), d),
+                Some((b"v11", d)) => (self.password.get(Duration::from_secs(60)).ok_or(LOCKED)?, d),
+                _ => return Err(UNREADABLE.into()),
+            };
+            // Some old Chromium versions used an empty password by mistake.
+            open(&password, data).or_else(|| open("", data)).ok_or_else(|| UNREADABLE.into())
+        }
+    }
+
+    /// Whether Chromium picks KWallet here: the first desktop in the list that it knows decides.
+    pub fn is_kde(env: impl Fn(&str) -> Option<String>) -> Option<String> {
+        const KNOWN: [&str; 12] = ["Unity", "Deepin", "GNOME", "X-Cinnamon", "Cinnamon", "KDE", "Pantheon", "XFCE", "UKUI", "LXQt", "COSMIC", "MATE"];
+        let list = env("XDG_CURRENT_DESKTOP").unwrap_or_default();
+        let desktop = list.split(':').map(str::trim).find(|d| KNOWN.contains(d));
+        let kde = desktop == Some("KDE") || desktop.is_none() && matches!(env("DESKTOP_SESSION").as_deref(), Some("kde" | "kde4" | "kde-plasma"));
+        kde.then(|| env("KDE_SESSION_VERSION").unwrap_or_default())
+    }
+
+    /// The password of the Electron version, or a new one in the same place when there is none.
+    pub fn keyring_password(kde: Option<String>) -> Result<String> {
+        match kde {
+            Some(version) => zruntime::block_on(kwallet(&version)).map_err(|e| e.to_string()),
+            None => secret_service().map_err(|e| e.to_string()),
+        }
+    }
+
+    fn new_password() -> String {
+        STANDARD.encode(uuid::Uuid::new_v4().into_bytes())
+    }
+
+    async fn kwallet(version: &str) -> zbus::Result<String> {
+        let n = if matches!(version, "5" | "6") { version } else { "" };
+        let bus = Connection::session().await?;
+        let wallet = Proxy::new(&bus, format!("org.kde.kwalletd{n}"), format!("/modules/kwalletd{n}"), "org.kde.KWallet").await?;
+        let fail = |t: &str| zbus::Error::Failure(t.into());
+        if !wallet.call::<_, _, bool>("isEnabled", &()).await? {
+            return Err(fail("KWallet is off."));
+        }
+        let name: String = wallet.call("networkWallet", &()).await?;
+        let handle: i32 = wallet.call("open", &(name, 0i64, APP)).await?;
+        if handle < 0 {
+            return Err(fail("KWallet was not opened."));
+        }
+        if !wallet.call::<_, _, bool>("hasFolder", &(handle, WALLET_FOLDER, APP)).await? {
+            wallet.call::<_, _, bool>("createFolder", &(handle, WALLET_FOLDER, APP)).await?;
+        }
+        let saved: String = wallet.call("readPassword", &(handle, WALLET_FOLDER, LABEL, APP)).await?;
+        if !saved.is_empty() {
+            return Ok(saved);
+        }
+        let made = new_password();
+        match wallet.call::<_, _, i32>("writePassword", &(handle, WALLET_FOLDER, LABEL, &made, APP)).await? {
+            0 => Ok(made),
+            _ => Err(fail("KWallet did not save the password.")),
+        }
+    }
+
+    fn secret_service() -> std::result::Result<String, secret_service::Error> {
+        let service = SecretService::connect(EncryptionType::Dh)?;
+        let attributes = HashMap::from([("application", APP), ("xdg:schema", SCHEMA)]);
+        let found = service.search_items(attributes.clone())?;
+        if let Some(item) = found.unlocked.first().or(found.locked.first()) {
+            item.unlock()?;
+            return Ok(String::from_utf8_lossy(&item.get_secret()?).into_owned());
+        }
+        let store = service.get_default_collection()?;
+        store.unlock()?;
+        let made = new_password();
+        store.create_item(LABEL, attributes, made.as_bytes(), false, "text/plain")?;
+        Ok(made)
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        fn with(password: &'static str) -> OsCrypt {
+            OsCrypt::new(Password::new(move || Ok(password.into())))
+        }
+
+        #[test]
+        fn keys_match_chromium() {
+            // Constants from os_crypt_linux.cc.
+            assert_eq!(key("peanuts"), 0xfd62_1fe5_a2b4_0253_9dfa_147c_a927_2778u128.to_be_bytes());
+            assert_eq!(key(""), 0xd0d0_ec9c_7d77_d43a_c541_87fa_4818_d17fu128.to_be_bytes());
+        }
+
+        #[test]
+        fn round_trip_and_wrong_password() {
+            let c = with("one").encrypt("rahasia é").unwrap();
+            assert!(!c.contains("rahasia"));
+            assert_eq!(with("one").decrypt(&c).unwrap(), "rahasia é");
+            assert_ne!(with("two").decrypt(&c).ok().as_deref(), Some("rahasia é"));
+            for bad in ["", "%%", "dGVzdA==", &STANDARD.encode("v11short")] {
+                assert_eq!(with("one").decrypt(bad).unwrap_err(), UNREADABLE);
+            }
+        }
+
+        #[test]
+        fn desktop_like_chromium() {
+            let on = |all: &'static [(&str, &str)]| is_kde(move |k| all.iter().find(|x| x.0 == k).map(|x| x.1.to_owned()));
+            assert_eq!(on(&[("XDG_CURRENT_DESKTOP", "KDE"), ("KDE_SESSION_VERSION", "6")]).as_deref(), Some("6"));
+            assert_eq!(on(&[("XDG_CURRENT_DESKTOP", "ubuntu:GNOME"), ("DESKTOP_SESSION", "kde")]), None);
+            assert_eq!(on(&[("DESKTOP_SESSION", "kde-plasma"), ("KDE_SESSION_VERSION", "5")]).as_deref(), Some("5"));
+            assert_eq!(on(&[]), None);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SHORT: Duration = Duration::from_millis(30);
+    const LONG: Duration = Duration::from_secs(5);
+
+    #[test]
+    fn guard_uses_the_answer_of_the_keyring() {
+        assert_eq!(Password::new(|| Ok("p".into())).get(LONG).as_deref(), Some("p"));
+        assert_eq!(Password::new(|| Err("locked".into())).get(LONG), None);
+    }
+
+    #[test]
+    fn guard_survives_a_keyring_that_fails_hard() {
+        assert_eq!(Password::new(|| panic!("synthetic keyring failure")).get(LONG), None);
+    }
+
+    #[test]
+    fn guard_does_not_wait_for_a_hanging_keyring_and_uses_a_late_answer() {
+        let (tx, rx) = channel::<()>();
+        let rx = Mutex::new(rx);
+        let p = Password::new(move || {
+            let _ = lock(&rx).recv();
+            Ok("late".into())
+        });
+        let start = Instant::now();
+        assert_eq!(p.get(SHORT), None);
+        assert!(start.elapsed() < Duration::from_secs(1));
+        tx.send(()).unwrap();
+        assert_eq!(p.get(LONG).as_deref(), Some("late"));
+    }
+
+    #[test]
+    fn a_refused_keyring_is_not_asked_again_right_away() {
+        let count = Arc::new(Mutex::new(0));
+        let c = count.clone();
+        let p = Password::new(move || {
+            *lock(&c) += 1;
+            Err("dismissed".into())
+        });
+        assert_eq!((p.get(LONG), p.get(LONG)), (None, None));
+        assert_eq!(*lock(&count), 1);
+    }
+}

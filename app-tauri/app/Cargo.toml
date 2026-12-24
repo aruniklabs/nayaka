@@ -1,0 +1,45 @@
+[package]
+name = "nayaka"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+dirs = "7"
+nayaka-agents = { path = "../crates/nayaka-agents" }
+nayaka-data = { path = "../crates/nayaka-data" }
+nayaka-services = { path = "../crates/nayaka-services" }
+notify-rust = "4"
+open = "5"
+rusty-leveldb = { version = "4", default-features = false, features = ["fs"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-single-instance = "2"
+tempfile = "3"
+tokio = { version = "1", default-features = false, features = ["time", "sync", "net", "signal", "rt"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+cairo-rs = { version = "0.22", features = ["png"] }
+gio = "0.22"
+webkit2gtk = { version = "3", features = ["v2_40"] }
+
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+tauri-plugin-autostart = "2"
+
+[features]
+# Needed for a build that opens its own files instead of a development server.
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

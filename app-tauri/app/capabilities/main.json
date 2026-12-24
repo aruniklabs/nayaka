@@ -1,0 +1,6 @@
+{
+  "identifier": "main",
+  "description": "Only the main window may talk to the app. The preview shows pages that are not ours.",
+  "windows": ["main"],
+  "permissions": ["allow-call", "core:event:allow-listen", "core:event:allow-unlisten"]
+}

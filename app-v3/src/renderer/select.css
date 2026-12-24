@@ -1,0 +1,50 @@
+/* Styled select (views/select.ts): trigger + listbox. Neutral focus ring only. */
+.mc-select { position: relative; display: inline-flex; min-width: 0; max-width: 100%; }
+
+.mc-select-trigger {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 32px; max-width: 100%; padding: 6px 10px;
+  font-size: 12px; line-height: 18px; text-align: left;
+  color: var(--text); background: var(--panel);
+  border: 1px solid var(--hairline); border-radius: 8px;
+  cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: background-color var(--motion-state) var(--ease-state), border-color var(--motion-state) var(--ease-state);
+}
+.mc-select-trigger::after {
+  content: ""; flex: none; width: 8px; height: 8px;
+  border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted);
+  transform: translateY(-2px) rotate(45deg);
+}
+.mc-select-trigger:hover { background: var(--raised); }
+.mc-select-trigger:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.mc-select-trigger[aria-expanded="true"] { border-color: var(--hairline-strong); background: var(--raised); }
+
+.mc-select-listbox {
+  position: absolute; z-index: 50; top: calc(100% + 4px); left: 0;
+  min-width: 100%; max-width: min(360px, 90vw); max-height: 280px; overflow-y: auto;
+  margin: 0; padding: 4px; list-style: none;
+  background: var(--raised); color: var(--text);
+  border: 1px solid var(--hairline-strong); border-radius: 10px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+}
+.mc-select-listbox[hidden] { display: none; }
+
+.mc-select-option {
+  padding: 7px 10px; border-radius: 6px;
+  font-size: 12px; line-height: 18px; color: var(--text);
+  cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.mc-select-option[data-active] { background: var(--panel); outline: 1.5px solid var(--hairline-strong); outline-offset: -1.5px; }
+.mc-select-option[aria-selected="true"] { font-weight: 600; }
+.mc-select-option[aria-disabled="true"] { color: var(--muted); cursor: default; }
+.mc-select-option:hover:not([aria-disabled="true"]) { background: var(--panel); }
+.mc-select-native[hidden] { display: none !important; }
+
+/* Context sizes, matching the native controls they replace. */
+.set-row .mc-select-trigger { min-width: 160px; font-size: 13px; }
+.fallback-row .mc-select, .fallback-row .mc-select-trigger { width: 320px; max-width: 100%; }
+.ext-form .mc-select, .ext-form .mc-select-trigger { width: 100%; }
+.diff-source-label .mc-select { flex: 1; min-width: 0; max-width: 280px; }
+.diff-source-label .mc-select-trigger { width: 100%; min-height: 28px; padding: 4px 8px; }
+.mc-select-trigger:disabled { color: var(--muted); cursor: default; }
+.set-row .mc-select-listbox { left: auto; right: 0; }

@@ -1,0 +1,159 @@
+name: Windows and macOS
+
+on:
+  push:
+    branches: [tauri]
+    paths-ignore: ["**.md"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: 0
+  CARGO_TARGET_DIR: ${{ github.workspace }}/target
+  ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/cache/restore@v6
+        id: cache
+        with:
+          path: target
+          key: test-2-${{ matrix.os }}-${{ hashFiles('app-tauri/**/Cargo.lock') }}
+      # Some tests replay sessions with the agent protocol package of app-v3.
+      - run: npm ci --no-audit --no-fund
+        working-directory: app-v3
+      - name: Test the crates
+        run: |
+          failed=
+          for c in app-tauri/crates/*; do
+            echo "::group::$c"
+            (cd "$c" && cargo test --no-fail-fast) || failed="$failed $c"
+            echo "::endgroup::"
+          done
+          [ -z "$failed" ] || { echo "::error::Tests failed in$failed"; exit 1; }
+      - uses: actions/cache/save@v6
+        if: ${{ !cancelled() && steps.cache.outputs.cache-hit != 'true' }}
+        with:
+          path: target
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            bundles: nsis
+          - os: macos-latest
+            bundles: app,dmg
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/cache/restore@v6
+        id: cache
+        with:
+          path: target
+          key: package-2-${{ matrix.os }}-${{ hashFiles('app-tauri/app/Cargo.lock') }}
+      - run: npm ci --no-audit --no-fund
+        working-directory: app-v3
+      - name: Keep the folders of this computer out of the program
+        run: |
+          home=$(node -p "os.homedir()")
+          echo "RUSTFLAGS=--remap-path-prefix=$home=/build" >> "$GITHUB_ENV"
+          if [ "$RUNNER_OS" = Windows ]; then
+            # C code writes its own path into the program; here it is not below the home folder.
+            echo 'CARGO_HOME=D:\cargo' >> "$GITHUB_ENV"
+          else
+            echo "CFLAGS=-ffile-prefix-map=$home=/build" >> "$GITHUB_ENV"
+            echo "CXXFLAGS=-ffile-prefix-map=$home=/build" >> "$GITHUB_ENV"
+          fi
+      - name: Build the package
+        run: npx --yes @tauri-apps/cli@2.13.1 build --ci --bundles ${{ matrix.bundles }} -- --locked
+        working-directory: app-tauri/app
+      - name: Check that nothing else is in the package
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" target/release/bundle/dmg/*.dmg
+            ls -la "$RUNNER_TEMP/dmg"
+            folder="$RUNNER_TEMP/dmg/Nayaka.app"
+          else
+            7z x -y -o"$RUNNER_TEMP/setup" target/release/bundle/nsis/*.exe > "$RUNNER_TEMP/7z.log"
+            find "$RUNNER_TEMP/setup" -type f
+            mkdir "$RUNNER_TEMP/app"
+            cp "$RUNNER_TEMP"/setup/*.exe "$RUNNER_TEMP/app"
+            folder="$(cygpath -m "$RUNNER_TEMP/app")"
+          fi
+          node app-tauri/check-package.mjs "$folder"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nayaka-${{ matrix.os }}
+          path: |
+            target/release/bundle/nsis/*.exe
+            target/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+      - name: Start the app on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem target/release/bundle/nsis/*.exe
+          Start-Process $setup -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA/Nayaka/nayaka.exe"
+          $app = Start-Process $exe -PassThru
+          Start-Sleep 20
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $image = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($image).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $image.Save("$PWD/window.png")
+          Get-ChildItem "$env:APPDATA/id.aruniklabs.nayaka"
+          $app.Refresh()
+          if ($app.HasExited) { throw "Nayaka stopped with code $($app.ExitCode)" }
+          "Window: '$($app.MainWindowTitle)'"
+          if (-not $app.MainWindowTitle) { throw "Nayaka has no window" }
+      - name: Start the app on macOS
+        if: runner.os == 'macOS'
+        run: |
+          codesign -dv --entitlements - target/release/bundle/macos/Nayaka.app
+          open -n target/release/bundle/macos/Nayaka.app
+          sleep 20
+          screencapture -x window.png || true
+          ls "$HOME/Library/Application Support/id.aruniklabs.nayaka"
+          pgrep -x nayaka
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: window-${{ matrix.os }}
+          path: window.png
+          if-no-files-found: ignore
+      - uses: actions/cache/save@v6
+        if: ${{ !cancelled() && steps.cache.outputs.cache-hit != 'true' }}
+        with:
+          path: target
+          key: ${{ steps.cache.outputs.cache-primary-key }}
