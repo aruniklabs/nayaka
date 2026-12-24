@@ -20,9 +20,12 @@ use crate::agents::npm_entry;
 use crate::command::{Finder, args};
 
 pub const REGISTRY_URL: &str = "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json";
+/// Tells the newest version of an npm package at `<package>/latest`.
+pub const NPM_URL: &str = "https://registry.npmjs.org/";
 const MAX_REGISTRY: u64 = 1024 * 1024;
 const MAX_ARCHIVE: u64 = 600 * 1024 * 1024;
 const MAX_AGENTS: usize = 500;
+const MAX_ICON: usize = 64 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Method {
@@ -119,7 +122,7 @@ pub fn parse_agent(o: &Value) -> Option<Value> {
     }
     let about = cut16(text(o, "description").unwrap_or_default(), 1024);
     let mut out = json!({ "id": id, "name": word(&o["name"], 160)?, "version": version, "description": about });
-    for key in ["website", "repository"] {
+    for key in ["website", "repository", "icon"] {
         if let Some(u) = https(&o[key]) {
             out[key] = u.into();
         }
@@ -167,11 +170,21 @@ pub fn pick_method(agent: &Value, target: &str) -> Option<Method> {
     }
 }
 
+/// Where the program of an agent is downloaded from.
+pub fn source(agent: &Value, target: &str) -> Option<String> {
+    Some(match pick_method(agent, target)? {
+        Method::Binary => archive(agent, target)?["archive"].as_str()?.split('/').nth(2)?.into(),
+        Method::Npx => "npmjs.com".into(),
+        Method::Uvx => "pypi.org".into(),
+    })
+}
+
 pub type Download<'a> = &'a dyn Fn(&str) -> Result<Vec<u8>>;
 
-/// Downloads the registry or an archive.
+/// Downloads the registry, a logo, the facts of an npm package or an archive.
 pub fn download(url: &str) -> Result<Vec<u8>> {
-    let (max, limit) = if url == REGISTRY_URL { (MAX_REGISTRY, 30) } else { (MAX_ARCHIVE, 20 * 60) };
+    let small = url == REGISTRY_URL || url.ends_with(".svg") || url.starts_with(NPM_URL);
+    let (max, limit) = if small { (MAX_REGISTRY, 30) } else { (MAX_ARCHIVE, 20 * 60) };
     let agent: ureq::Agent = ureq::Agent::config_builder().https_only(true).timeout_global(Some(Duration::from_secs(limit))).build().into();
     let failed = |e: ureq::Error| format!("Failed to download {url} ({e}).");
     let mut res = agent.get(url).call().map_err(failed)?;
@@ -183,8 +196,42 @@ pub fn fetch(get: Download) -> Result<Vec<Value>> {
     parse_registry(&String::from_utf8_lossy(&raw))
 }
 
+fn icon_file(tools: &Path, id: &str) -> Option<PathBuf> {
+    good_id(id).then(|| tools.join("icons").join(format!("{id}.svg")))
+}
+
+/// The logo of a registry agent, when it was downloaded before.
+pub fn saved_icon(tools: &Path, id: &str) -> Option<String> {
+    util::read(&icon_file(tools, id)?).ok()
+}
+
+/// A plain drawing: nothing that runs or loads something else.
+fn clean_icon(raw: &[u8]) -> Option<&str> {
+    static BAD: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"(?i)<script|<foreignobject|<image|<style|<!entity|<!doctype|href\s*=|javascript:|\bon[a-z]+\s*=").expect("pattern"));
+    let s = std::str::from_utf8(raw).ok().map(trim).filter(|s| s.len() <= MAX_ICON && s.ends_with("</svg>"))?;
+    ((s.starts_with("<svg") || s.starts_with("<?xml")) && !BAD.is_match(s)).then_some(s)
+}
+
+/// Downloads the logos of these registry agents and keeps them. One that fails is left out: the app shows a letter.
+pub fn fetch_icons(agents: &[Value], tools: &Path, get: impl Fn(&str) -> Result<Vec<u8>> + Sync) -> Map<String, Value> {
+    let one = |a: &Value| {
+        let (id, url) = (text(a, "id")?, text(a, "icon")?);
+        let raw = get(url).ok()?;
+        let icon = clean_icon(&raw)?;
+        let file = icon_file(tools, id)?;
+        make_dir(file.parent()?).and_then(|()| util::write_atomic(&file, icon.as_bytes())).ok()?;
+        Some((id.to_owned(), Value::from(icon)))
+    };
+    let (one, share) = (&one, agents.len().div_ceil(6).max(1));
+    std::thread::scope(|s| {
+        let all: Vec<_> = agents.chunks(share).map(|part| s.spawn(move || part.iter().filter_map(one).collect::<Vec<_>>())).collect();
+        all.into_iter().flat_map(|t| t.join().unwrap_or_default()).collect()
+    })
+}
+
 /// Runs a command and passes its output on.
-fn run(command: &str, own: &[String], cwd: &Path, env: &Env, log: &(dyn Fn(&str) + Sync)) -> Result<()> {
+pub fn run(command: &str, own: &[String], cwd: &Path, env: &Env, log: &(dyn Fn(&str) + Sync)) -> Result<()> {
     let mut cmd = std::process::Command::new(command);
     cmd.args(own).current_dir(cwd).env_clear().envs(env).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     #[cfg(windows)]

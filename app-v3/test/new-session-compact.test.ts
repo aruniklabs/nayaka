@@ -5,7 +5,7 @@ import test from "node:test";
 // r24 compact New session block (adapted from OpenCode's r22 block): sizes are checked in Electron by
 // newsession-probe; this guards the limits the block must keep.
 const css = readFileSync("src/renderer/styles.css", "utf8");
-const block = css.slice(css.indexOf("/* r24 D18: compact New session"));
+const block = css.slice(css.indexOf("/* r24 D18: compact New session"), css.indexOf("/* Dictation: a line above the message"));
 
 test("compact New session keeps text at 12px or more, including .wt-title", () => {
   assert.ok(block.length > 200, "r24 block present");

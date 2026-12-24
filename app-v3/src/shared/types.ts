@@ -15,13 +15,18 @@ export type TerminalId = `term:${string}`;
 export interface RegistryAgentView {
   id: string;
   name: string;
-  version: string;
-  description: string;
+  /** Without a version the agent is not in the registry: it comes from its own website. */
+  version?: string;
+  description?: string;
   website?: string;
   license?: string;
   authors?: string[];
   /** Cara memasang di komputer ini; null kalau belum tersedia untuk sistem ini. */
-  method: "binary" | "npx" | "uvx" | null;
+  method?: "binary" | "npx" | "uvx" | null;
+  /** The site the program is downloaded from, e.g. "github.com". */
+  from?: string | null;
+  /** The logo as SVG text. */
+  icon?: string;
   /** Sudah dipasang: versinya dan id agent di Nayaka. */
   installedVersion?: string;
   agentId?: string;
@@ -48,6 +53,145 @@ export interface AgentInfo {
   loginHint: string;
   /** Agent ACP: perintah login-nya bisa dijalankan di terminal di dalam aplikasi. */
   canLogin?: boolean;
+
+  // Settings > Agents. Only the Tauri app reports these.
+  /** The logo as SVG text, for agents without one in the styles. */
+  icon?: string;
+  /** How the agent can work: as a chat, as its own program in a terminal, or both. */
+  ways?: ("chat" | "cli")[];
+  /** New sessions open in a terminal. */
+  cli?: boolean;
+  /** The program is here, but not yet the adapter that a chat needs. */
+  chatMissing?: string;
+  /** Not offered for new sessions. */
+  off?: boolean;
+  /** Works without asking. */
+  full?: boolean;
+  /** Full access also works in a terminal. */
+  fullCli?: boolean;
+  /** The command the user set instead of the one Nayaka finds. */
+  ownCommand?: string;
+  /** More arguments for the terminal. */
+  args?: string;
+  /** Names of the variables the agent gets. The values stay in the app. */
+  env?: string[];
+  canUpdate?: boolean;
+  site?: string;
+  /** Detected on this computer, not added by the user. */
+  found?: boolean;
+  /** Model and effort, known after the first chat. A null value: the agent decides. */
+  options?: (Omit<ConfigOptionView, "currentValue"> & { currentValue: string | boolean | null })[];
+}
+
+export interface AgentPatch {
+  off?: boolean;
+  cli?: boolean;
+  full?: boolean;
+  command?: string;
+  args?: string;
+  /** null removes the variable. */
+  env?: Record<string, string | null>;
+}
+
+export type UpdateMode = "off" | "remind" | "auto";
+
+export interface AgentUpdate {
+  id: string;
+  name: string;
+  from: string;
+  to: string;
+  /** Set when the agent comes from the ACP Registry. */
+  registry: string | null;
+  /** An open session uses it, so it was not updated by itself. */
+  inUse?: boolean;
+  error?: string;
+}
+
+/** What only the Tauri app can do. */
+export interface AppApi {
+  /** Opens the program of an agent in a terminal, in the folder or in a separate copy. */
+  startCli(agentId: string, cwd: string, separate: boolean): Promise<StartResult>;
+  /** Null puts everything back as it was at first. */
+  setAgentSettings(agentId: string, patch: AgentPatch | null): Promise<AgentInfo[]>;
+  /** Model or effort for new chats. Null: the agent decides. */
+  setAgentDefault(agentId: string, optionId: string, value: string | boolean | null): Promise<AgentInfo[]>;
+  /** Logos of the registry agents that were not downloaded yet. */
+  agentIcons(fresh: boolean): Promise<Record<string, string>>;
+  getAgentUpdates(): Promise<UpdateMode>;
+  setAgentUpdates(mode: UpdateMode): Promise<void>;
+  checkAgentUpdates(install: boolean): Promise<{ updates: AgentUpdate[]; done: AgentUpdate[] }>;
+  /** Runs the update command of the agent in a terminal. */
+  updateAgent(agentId: string): Promise<StartResult>;
+  getDictation(): Promise<DictationView>;
+  setDictation(patch: Partial<DictationSettings>): Promise<DictationView>;
+  /** Starts the download; `onSpeechModel` tells how it goes. */
+  downloadSpeechModel(id: string): Promise<DictationView>;
+  /** Also throws away what is left of a download that failed. */
+  cancelSpeechModel(id: string): Promise<DictationView>;
+  deleteSpeechModel(id: string): Promise<DictationView>;
+  /** Loads the speech model while the user still speaks. */
+  prepareSpeech(): Promise<void>;
+  /** Resolves when the microphone is on. */
+  startRecording(): Promise<void>;
+  /** Null: nothing is recorded. */
+  recordingState(): Promise<RecordingState | null>;
+  /** The words; empty when nobody spoke, null when the recording was too short to be meant. */
+  finishRecording(): Promise<string | null>;
+  cancelRecording(): Promise<void>;
+  playSound(kind: "done" | "permission" | "error"): Promise<void>;
+  /** Asks the voice service to read this. */
+  loadReading(text: string): Promise<void>;
+  /** Resolves when it is over: false when it was stopped. */
+  playReading(): Promise<boolean>;
+  stopReading(): Promise<void>;
+  onSpeechModel(listener: (v: { id: string; done?: number; end?: boolean; error?: string | null }) => void): () => void;
+}
+
+export interface RecordingState {
+  seconds: number;
+  /** Loudness of the last tenth of a second. */
+  level: number;
+  /** Nothing loud enough for speech so far. */
+  silent: boolean;
+  /** The longest recording: the rest is not kept. */
+  full: boolean;
+}
+
+/** What the shortcut does: auto = tap to start and stop, or hold it while talking. */
+export type DictationMode = "auto" | "hold" | "toggle";
+
+export interface DictationSettings {
+  on: boolean;
+  mode: DictationMode;
+  /** "local": a speech model on this computer makes the text. */
+  source: "local" | "cloud";
+  model: string;
+  /** Empty: found out. */
+  language: string;
+}
+
+export interface SpeechModel {
+  id: string;
+  name: string;
+  about: string;
+  license: string;
+  size: number;
+  /** Seconds of speech per second on a laptop from 2020. */
+  speed: number;
+  /** Its page at the source. */
+  source: string;
+  /** Percent of errors in the FLEURS test; null when it was not measured. */
+  languages: Record<string, number | null>;
+  installed: boolean;
+  loading: boolean;
+  /** Bytes of the download that is running or failed. */
+  done: number;
+}
+
+export interface DictationView extends DictationSettings {
+  /** The chosen model is here, or the cloud service has a key. */
+  ready: boolean;
+  speech: { models: SpeechModel[]; problem: string | null };
 }
 
 export type SessionState =
@@ -548,7 +692,7 @@ export interface MaoApi {
   /** Menambah agent ACP sendiri, mis. { name: "Qwen Code", command: "qwen", args: ["--acp"] }. */
   /** Agent ACP yang dijalankan di komputer lain lewat SSH. */
   addSshAgent(input: { name: string; host: string; user?: string; port?: string; identity?: string; remoteDir?: string; remoteCommand: string }): Promise<AgentInfo[]>;
-  addAcpAgent(input: { name: string; command: string; args: string[] }): Promise<AgentInfo[]>;
+  addAcpAgent(input: { name: string; command: string; args: string[] | string; terminal?: boolean }): Promise<AgentInfo[]>;
   /** Menghapus agent ACP tambahan; agent dari ACP Registry ikut dihapus file programnya. */
   removeCustomAgent(id: string): Promise<AgentInfo[]>;
   /** Daftar agent di ACP Registry. fresh: abaikan salinan 5 menit terakhir. */

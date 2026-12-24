@@ -83,6 +83,20 @@ pub fn default_choices(data_dir: &Path, store: &SessionStore) -> Map<String, Val
     out
 }
 
+/// The user picks the model or effort for new sessions. Without a choice the agent decides again.
+pub fn set_default(data_dir: &Path, store: &SessionStore, agent: &str, id: &str, choice: Option<Value>) -> Result<()> {
+    let mut all = default_choices(data_dir, store);
+    let prev = all.get(agent).and_then(Value::as_array).cloned().unwrap_or_default();
+    let next = match choice {
+        Some(c) => next_defaults(&prev, &[c], id),
+        // The effort was chosen for this model.
+        None if prev.iter().any(|c| c["id"] == id && c["category"] == "model") => vec![],
+        None => prev.into_iter().filter(|c| c["id"] != id).collect(),
+    };
+    all.insert(agent.into(), next.into());
+    write_atomic(&data_dir.join("last-choices.json"), Value::Object(all).to_string().as_bytes())
+}
+
 pub fn remember_default(data_dir: &Path, store: &SessionStore, agent: &str, session: &[Value], changed: &str) -> Result<()> {
     let mut all = default_choices(data_dir, store);
     let next = next_defaults(all.get(agent).and_then(Value::as_array).map_or(&[], Vec::as_slice), session, changed);

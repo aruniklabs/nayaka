@@ -5,6 +5,8 @@ mod channels;
 mod notices;
 mod old_view;
 mod preview;
+mod sound;
+mod speech;
 mod tray;
 
 use std::path::PathBuf;
@@ -19,7 +21,7 @@ use nayaka_data::util::lock;
 use nayaka_services::{NayakaServices, cli, control};
 use serde_json::{Value, json};
 use tauri::utils::config::BackgroundThrottlingPolicy;
-use tauri::webview::{Color, NewWindowResponse, PermissionKind, PermissionResponse};
+use tauri::webview::{Color, NewWindowResponse, PermissionResponse};
 use tauri::{AppHandle, DragDropEvent, Manager, RunEvent, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
@@ -37,6 +39,8 @@ pub struct App {
     pub notices: mpsc::Sender<notices::Job>,
     pub tray: tray::Tray,
     pub picking: AtomicBool,
+    pub microphone: Mutex<Option<sound::Microphone>>,
+    pub speaker: Arc<sound::Speaker>,
     /// The page can receive events, and the background services run.
     ready: AtomicBool,
     hidden: bool,
@@ -92,6 +96,7 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         Some("--delegate-mcp") => return nayaka_agents::delegate_mcp::run(),
+        Some("--speech-worker") => return speech::run(args.get(1).map_or("", String::as_str)),
         Some(c) if cli::COMMANDS.contains(&c) => {
             let done = cli::run(&args, &control::info_file(&data_dir()), &std::env::current_dir().unwrap_or_default());
             if !done.out.is_empty() {
@@ -165,7 +170,7 @@ fn start(app: &AppHandle, args: &[String]) -> Result<(), String> {
             send(&me, channel, v);
         }
     });
-    let services = NayakaServices::with(dir.clone(), emit, options, nayaka_services::voice::GEMINI_URL);
+    let services = NayakaServices::with(dir.clone(), emit, options, nayaka_services::voice::GEMINI_URL, Default::default());
     let settings = Settings::read(&dir);
     let hidden = settings.tray && args.iter().any(|a| a == "--hidden" || a == "--login" && settings.start_hidden);
     let wants_tray = settings.tray;
@@ -176,6 +181,8 @@ fn start(app: &AppHandle, args: &[String]) -> Result<(), String> {
         notices,
         tray: tray::Tray::default(),
         picking: AtomicBool::new(false),
+        microphone: Mutex::default(),
+        speaker: Arc::default(),
         ready: AtomicBool::new(false),
         hidden: hidden && moved.is_none(),
         welcome: Mutex::new(moved),
@@ -221,19 +228,8 @@ fn window(app: &AppHandle, view: &[(String, String)]) -> tauri::Result<WebviewWi
         .initialization_script(old_view::script(view))
         .on_navigation(own_page)
         .on_new_window(|_, _| NewWindowResponse::Deny)
-        .on_permission_request(|_, kind| match kind {
-            PermissionKind::Microphone => PermissionResponse::Allow,
-            _ => PermissionResponse::Deny,
-        })
+        .on_permission_request(|_, _| PermissionResponse::Deny)
         .build()?;
-    #[cfg(target_os = "linux")]
-    w.with_webview(|v| {
-        use webkit2gtk::{SettingsExt, WebViewExt};
-        if let Some(s) = WebViewExt::settings(&v.inner()) {
-            // The microphone, for voice input.
-            s.set_enable_media_stream(true);
-        }
-    })?;
     let me = w.clone();
     w.on_window_event(move |event| match event {
         WindowEvent::CloseRequested { api, .. } => {

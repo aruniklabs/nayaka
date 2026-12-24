@@ -4,7 +4,7 @@ The same Nayaka as `../app-v3`, with the main process written in Rust and the sy
 
 | Part | What it does |
 | --- | --- |
-| `app` | The program: windows, tray, dialogs, notifications |
+| `app` | The program: windows, tray, dialogs, notifications, microphone and speaker, speech engine |
 | `app/ui` | Builds the window; `bridge.ts` gives it the same `window.mao` as Electron's preload script |
 | `crates/nayaka-services` | Costs, schedules, webhooks, phone access, voice, command line |
 | `crates/nayaka-agents` | Sessions with agents over ACP, groups, terminals |
@@ -13,7 +13,7 @@ The same Nayaka as `../app-v3`, with the main process written in Rust and the sy
 
 ## Run and test
 
-You need Rust, Node.js 22, and on Linux WebKitGTK 4.1 and libayatana-appindicator. Voice also needs the GStreamer plugins (`gst-plugins-good` on Arch).
+You need Rust, Node.js 22, CMake and a C++ compiler (for the speech engine), and on Linux WebKitGTK 4.1, libayatana-appindicator and ALSA (`alsa-lib`, or `libasound2-dev` on Debian). Run cargo inside this folder: `.cargo/config.toml` has settings the program needs.
 
 ```sh
 (cd ../app-v3 && npm ci)          # the window's sources and build tool
@@ -22,7 +22,7 @@ node app/ui/build.mjs
 for c in app crates/*; do (cd $c && cargo test && cargo clippy --all-targets -- -D warnings); done
 ```
 
-`./package-linux.sh` makes a package for Linux. GitHub Actions makes the Windows installer and the macOS disk image (`.github/workflows/packages.yml`) on a push to the branch `tauri`.
+`./package-linux.sh` makes an archive for Linux that runs from any folder. On a push to the branch `tauri`, GitHub Actions (`.github/workflows/packages.yml`) makes the Windows installer, the macOS disk image (macOS 11 or later, Apple processors) and the Linux packages: deb, rpm and AppImage, for Ubuntu 24.04, Debian 13, Fedora 40 or later. `node check-speech.mjs <program>` lets a finished program turn a recording into text. What is inside the packages from others is in `THIRD-PARTY.md`.
 
 ## Data
 
@@ -30,8 +30,12 @@ Data is in `id.aruniklabs.nayaka` in the system's config folder. On the first st
 
 Claude Code and Codex run with your own Node.js and your own `claude` and `codex`. The Install button in the app adds the small adapter they need.
 
+## Agents and speech models
+
+Nothing of these is in the package, and nothing is downloaded until the user clicks. Install (Settings › Agents) runs the official installer of the agent, or downloads the version named in the ACP registry. Download (Settings › Voice) gets a speech model from its page on Hugging Face and compares it with the checksum in `crates/nayaka-services/src/speech-models.json`. Dictation then works without the internet. With Cloud chosen, the recordings go to the voice service of the user.
+
 ## Not done yet
 
-- Voice in a real window: recording and playback were not tested.
+- Voice was tried on Linux with a made-up microphone and the smallest model. On Windows and macOS only the speech engine is tested, not the microphone.
 - Memory: on a virtual display it uses about as much as the Electron version (320 MB and 309 MB). Not measured on a real screen.
-- Windows and macOS: never built or tested. Secrets cannot be stored there, a click on a notification does nothing, and Design Mode adds no picture.
+- Windows and macOS: GitHub builds, tests and starts them, but nobody has used them yet. Secrets cannot be stored there, a click on a notification does nothing, and Design Mode adds no picture. The packages are not signed.

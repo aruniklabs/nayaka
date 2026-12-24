@@ -9,12 +9,14 @@ publish = false
 tauri-build = "2"
 
 [dependencies]
+cpal = "0.18"
 dirs = "7"
 nayaka-agents = { path = "../crates/nayaka-agents" }
 nayaka-data = { path = "../crates/nayaka-data" }
 nayaka-services = { path = "../crates/nayaka-services" }
 notify-rust = "4"
 open = "5"
+rodio = { version = "0.23", default-features = false, features = ["playback", "mp3", "wav"] }
 rusty-leveldb = { version = "4", default-features = false, features = ["fs"] }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
@@ -22,6 +24,8 @@ tauri-plugin-dialog = "2"
 tauri-plugin-single-instance = "2"
 tempfile = "3"
 tokio = { version = "1", default-features = false, features = ["time", "sync", "net", "signal", "rt"] }
+# Needs CMake and a C++ compiler. .cargo/config.toml says for which processors it is built.
+transcribe-cpp = "=0.6.0"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 cairo-rs = { version = "0.22", features = ["png"] }

@@ -11,6 +11,8 @@ pub mod delegation;
 mod entry;
 pub mod group;
 pub mod handoff;
+pub mod known;
+pub mod prefs;
 pub mod pty;
 pub mod queue;
 pub mod session;
@@ -29,9 +31,9 @@ use nayaka_data::memory::{ActionLog, ProjectMemory};
 use nayaka_data::registry::Env;
 use nayaka_data::secrets::{self, SecretBox};
 use nayaka_data::settings::{Settings, default_choices};
-use nayaka_data::util::{Result, cut16, iso, lock, now_ms, text, trim};
+use nayaka_data::util::{Result, cut16, iso, list, lock, now_ms, pick, read_json, text, trim, write_atomic};
 use nayaka_git::{NayakaGit, SessionInfo, git};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use uuid::Uuid;
 
 use acp::Launch;
@@ -123,6 +125,8 @@ pub(crate) struct Inner {
     /// Questions of agents that do a delegated task: shown id → session and its own id.
     delegated: Mutex<HashMap<String, (Arc<AgentSession>, String)>>,
     registry: Mutex<Option<(Instant, Vec<Value>)>>,
+    /// The models and efforts each agent offered last, for Settings > Agents (`agent-options.json`).
+    offered: Mutex<Map<String, Value>>,
     /// Registry agents being installed and sessions being resumed; a double click does not do it twice.
     once: Mutex<HashSet<String>>,
     quitting: AtomicBool,
@@ -150,9 +154,10 @@ impl NayakaAgents {
             let runner = Arc::new(move |parent, agent, task, id| delegate(weak.clone(), parent, agent, task, id));
             Inner {
                 me: me.clone(),
-                catalog: Catalog::new(&data_dir, o.home.clone(), o.env.clone()),
+                catalog: Catalog::new(&data_dir, o.home.clone(), o.env.clone(), o.secrets.clone()),
                 data: NayakaData::with(data_dir.clone(), emit.clone(), o.home, o.env, o.secrets, Arc::new(Link(me.clone()))),
                 git: NayakaGit::new(data_dir.clone(), git_emit),
+                offered: Mutex::new(read_json(&data_dir.join("agent-options.json")).ok().and_then(|v| v.as_object().cloned()).unwrap_or_default()),
                 data_dir,
                 emit,
                 host: o.host,
@@ -202,6 +207,10 @@ impl NayakaAgents {
             tokio::spawn(async move {
                 i.save(&e, true).await;
                 stop(&e).await;
+                // A terminal session is not saved, so nothing would point to its copy after this.
+                if e.is_terminal() && lock(&e.st).info.wt.is_some() {
+                    i.git.close_session(&e.key).await;
+                }
             })
         });
         for c in closing.collect::<Vec<_>>() {
@@ -332,7 +341,24 @@ impl Inner {
 
     fn agent_event(&self, e: &Arc<Entry>, event: Value, speaker: Option<&str>) {
         e.log_event(&event);
+        if event["kind"] == "config" {
+            self.keep_offer(e.agent_of(speaker), list(&event, "options"));
+        }
         self.send(e, event, speaker);
+    }
+
+    /// Remembers which models and efforts an agent has.
+    fn keep_offer(&self, agent: Option<String>, options: &[Value]) {
+        let own = |o: &&Value| matches!(text(o, "category"), Some("model" | "thought_level")) && o["type"] == "select";
+        let all: Vec<Value> = options.iter().filter(own).map(|o| pick(o, &["id", "name", "category", "type", "options"]).into()).collect();
+        let Some(agent) = agent.filter(|_| !all.is_empty()) else { return };
+        let mut offered = lock(&self.offered);
+        if offered.get(&agent).and_then(Value::as_array) == Some(&all) {
+            return;
+        }
+        offered.insert(agent, all.into());
+        // Only a convenience: when it cannot be written, it is filled again by the next session.
+        let _ = write_atomic(&self.data_dir.join("agent-options.json"), Value::Object(offered.clone()).to_string().as_bytes());
     }
 
     fn events(&self, e: &Arc<Entry>) -> EventFn {
@@ -488,8 +514,7 @@ impl Inner {
         let (agent, launch, mut mcp, notes, others) = self
             .blocking(move |i| {
                 let agent = i.agent(&json!(id), "Unknown agent.")?;
-                let account = lock(i.data.accounts()).env_active(&agent.id)?;
-                let launch = i.catalog.launch(&agent, &account)?;
+                let launch = i.catalog.launch(&agent, &i.variables(&agent.id)?)?;
                 let (mcp, notes) = i.mcp_servers(&agent.id)?;
                 let others = if delegates && Settings::read(&i.data_dir).delegation { i.catalog.others(&agent.id) } else { vec![] };
                 Ok((agent, launch, mcp, notes, others))
@@ -511,11 +536,22 @@ impl Inner {
             }) as session::SaveFn
         });
         let names = mcp.iter().filter_map(|m| text(m, "name")).map(Into::into).collect();
-        let session = AgentSession::new(Setup { launch, cwd: cwd.into(), login_hint: agent.login_hint, emit, mcp, memory, save, timing: self.timing });
+        // Read at every question, so turning it off also counts for open sessions.
+        let allow_all = {
+            let (me, id) = (self.me.clone(), agent.id.clone());
+            Some(Arc::new(move || me.upgrade().is_some_and(|i| i.catalog.prefs.get(&id).full)) as session::AllowFn)
+        };
+        let session = AgentSession::new(Setup { launch, cwd: cwd.into(), login_hint: agent.login_hint, emit, mcp, memory, save, allow_all, timing: self.timing });
         if agent.id == "opencode" {
             session.queue_note("Reuse successful tool results while inputs are unchanged. Batch independent read-only checks when possible. After a failure, diagnose it before retrying. Recheck after changes or when verification is requested.");
         }
         Ok(Made { session, notes, mcp: names })
+    }
+
+    /// Variables for the program of an agent: its active account, and those of Settings > Agents.
+    fn variables(&self, agent: &str) -> Result<Vec<(String, String)>> {
+        let account = lock(self.data.accounts()).env_active(agent)?;
+        Ok([account, self.catalog.prefs.env(agent)?].concat())
     }
 
     /// The MCP servers that are on for an agent, in ACP form. A broken one is left out with a note.
@@ -571,9 +607,13 @@ impl Inner {
 
     /// Runs commands one after the other in a terminal inside the app (login, installation, shell).
     fn start_terminal(&self, name: String, steps: Vec<Launch>, cwd: PathBuf, log: String) -> Value {
-        let key = Uuid::new_v4().to_string();
+        self.open_terminal(Draft { agent_name: name, cwd: cwd.clone(), agent_cwd: cwd, log, ..Default::default() }, steps)
+    }
+
+    fn open_terminal(&self, d: Draft, steps: Vec<Launch>) -> Value {
+        let (key, cwd, log) = (Uuid::new_v4().to_string(), d.agent_cwd.clone(), d.log.clone());
         let shown: Vec<String> = steps.iter().map(|l| [std::slice::from_ref(&l.command), &l.args].concat().join(" ")).collect();
-        let e = self.draft(Draft { key: key.clone(), agent_name: name, cwd: cwd.clone(), agent_cwd: cwd.clone(), log: log.clone(), terminal: true, ..Default::default() });
+        let e = self.draft(Draft { key: key.clone(), terminal: true, ..d });
         e.write_log("session_start", json!({ "kind": log, "command": shown.join(" && ") }));
         let (emit, show, git, id) = (self.emit.clone(), self.events(&e), self.git.clone(), key.clone());
         let on_data = {

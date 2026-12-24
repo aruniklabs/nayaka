@@ -933,7 +933,6 @@ export const EN: Record<string, string> = {
   "Butuh folder yang memakai Git.": "Needs a folder that uses Git.",
   "Cari": "Search",
   "Cari perintah": "Search commands",
-  "Claude di server": "Claude on a server",
   "Dipakai: {}": "In use: {0}",
   "Dipasang untuk Claude Code, Codex, Antigravity, dan OpenCode": "Installed for Claude Code, Codex, Antigravity, and OpenCode",
   "File tema terlalu besar (maksimal 512 KB).": "Theme file is too large (max 512 KB).",

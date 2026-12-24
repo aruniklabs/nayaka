@@ -37,21 +37,10 @@
               <button id="mode-single" type="button" role="radio" aria-checked="true">Satu agent</button>
               <button id="mode-group" type="button" role="radio" aria-checked="false">Grup</button>
             </div>
-            <button id="agent-add" type="button" class="icon-btn agent-add" aria-haspopup="menu" aria-expanded="false" aria-label="Add agent" title="Add agent"></button>
+            <button id="agent-add" type="button" class="icon-btn agent-add" aria-label="Add or set up agents" title="Add or set up agents"></button>
           </div>
           <p id="group-hint" class="picker-hint" hidden>Pilih 2 sampai 6 agent. Mereka bergiliran sesuai urutan pilihan dan bekerja di folder yang sama.</p>
           <div id="agent-picker" role="radiogroup" aria-label="Select agent"></div>
-          <form id="term-form" class="term-form" hidden>
-            <p class="term-kind-hint">Agent yang mendukung ACP tapi tidak ada di ACP Registry. Contoh Qwen Code: perintah qwen, argumen --acp.</p>
-            <label>Nama<input id="term-name" maxlength="40" placeholder="e.g. Qwen Code" required /></label>
-            <label>Perintah<input id="term-command" spellcheck="false" placeholder="e.g. qwen" required /></label>
-            <label>Argumen <span class="muted-inline">(opsional)</span><input id="term-args" spellcheck="false" placeholder="e.g. --acp" /></label>
-            <div id="term-error" class="error-text" role="alert"></div>
-            <div class="form-row-end">
-              <button type="button" class="ghost small" id="term-cancel">Batal</button>
-              <button type="submit" class="primary small">Tambah</button>
-            </div>
-          </form>
         </div>
         <button id="pick-folder" type="button" class="folder-btn" title="Folder yang boleh dikerjakan agent">
           <svg class="folder-icon" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.8 4.2a1 1 0 0 1 1-1h3.3l1.4 1.6h5.7a1 1 0 0 1 1 1v6.9a1 1 0 0 1-1 1H2.8a1 1 0 0 1-1-1V4.2Z"/></svg>
@@ -96,9 +85,35 @@
         <button id="show-archived" type="button" class="ghost small archived-toggle" aria-pressed="false" hidden>Arsip</button>
       </section>
 
-      <nav class="section-nav section-nav-settings" aria-label="Settings"><h2>Pengaturan</h2><button type="button" class="section-link" data-section="look-title">Tampilan</button><button type="button" class="section-link" data-section="keys-title">Pintasan keyboard</button><button type="button" class="section-link" data-section="startup-title">Saat komputer menyala</button><button type="button" class="section-link" data-section="deleg-title">Pembagian tugas antar agent</button><button type="button" class="section-link" data-section="remote-title">Akses dari HP</button><button type="button" class="section-link" data-section="bg-title">Latar belakang dan notifikasi</button><button type="button" class="section-link" data-section="voice-title">Voice</button><button type="button" class="section-link" data-section="cleanup-title">Salinan kerja</button><button type="button" class="section-link" data-section="about-title">Tentang Nayaka</button></nav>
+      <nav class="section-nav section-nav-settings" aria-label="Settings">
+        <button id="close-settings" type="button" class="section-link nav-back"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>Back to app</button>
+        <input id="settings-search" class="session-search" type="search" placeholder="Search settings" aria-label="Search settings" />
+        <div class="set-group" role="group" aria-label="Agents">
+          <h3>Agents</h3>
+          <button type="button" class="section-link" data-pane="agents">Agents</button>
+          <button type="button" class="section-link" data-pane="accounts">AI provider accounts</button>
+          <button type="button" class="section-link" data-pane="voice">Voice</button>
+          <button type="button" class="section-link" data-pane="deleg">Pembagian tugas antar agent</button>
+        </div>
+        <div class="set-group" role="group" aria-label="Connections">
+          <h3>Connections</h3>
+          <button type="button" class="section-link" data-pane="remote">Akses dari HP</button>
+        </div>
+        <div class="set-group" role="group" aria-label="Workspace">
+          <h3>Workspace</h3>
+          <button type="button" class="section-link" data-pane="cleanup">Salinan kerja</button>
+        </div>
+        <div class="set-group" role="group" aria-label="App">
+          <h3>App</h3>
+          <button type="button" class="section-link" data-pane="look">Tampilan</button>
+          <button type="button" class="section-link" data-pane="keys">Pintasan keyboard</button>
+          <button type="button" class="section-link" data-pane="bg">Latar belakang dan notifikasi</button>
+          <button type="button" class="section-link" data-pane="about">Tentang Nayaka</button>
+        </div>
+        <p id="settings-none" class="set-none" hidden>No setting has these words.</p>
+      </nav>
       <nav class="section-nav section-nav-auto" aria-label="Automations &amp; schedules"><h2>Automations &amp; schedules</h2><button type="button" class="section-link" data-section="sched-title">Jadwal</button><button type="button" class="section-link" data-section="hook-title">Webhook</button><button type="button" class="section-link" data-section="foreign-title">Sesi lama Claude Code dan Codex</button></nav>
-      <nav class="section-nav section-nav-cost" aria-label="Costs &amp; router"><h2>Biaya &amp; router</h2><button type="button" class="section-link" data-section="today-title">Hari ini</button><button type="button" class="section-link" data-section="days-title">14 hari terakhir</button><button type="button" class="section-link" data-section="usage-title">Pemakaian dari riwayat agent</button><button type="button" class="section-link" data-section="accounts-title">Akun agent</button><button type="button" class="section-link" data-section="router-title">Router untuk mode Otomatis</button></nav>
+      <nav class="section-nav section-nav-cost" aria-label="Costs &amp; router"><h2>Biaya &amp; router</h2><button type="button" class="section-link" data-section="today-title">Hari ini</button><button type="button" class="section-link" data-section="days-title">14 hari terakhir</button><button type="button" class="section-link" data-section="usage-title">Pemakaian dari riwayat agent</button><button type="button" class="section-link" data-section="router-title">Router untuk mode Otomatis</button></nav>
       <nav class="section-nav section-nav-ext" aria-label="Extensions &amp; MCP"><h2>Extensions &amp; MCP</h2><button type="button" class="section-link" data-section="pl-mine-title">Plugin Anda</button><button type="button" class="section-link" data-section="pl-detected-title">Terdeteksi dari agent</button></nav>
       <nav class="nav-group" aria-label="Halaman">
         <button id="open-cost" type="button" class="nav-btn" aria-pressed="false"><span class="nav-label">Costs</span>
@@ -110,6 +125,7 @@
         <button id="open-ext" type="button" class="nav-btn" aria-pressed="false"><span class="nav-label">Extensions &amp; MCP</span>
         </button>
         <button id="open-settings" type="button" class="nav-btn" aria-pressed="false"><span class="nav-label">Settings</span>
+          <span class="nav-sub" id="settings-summary"></span>
         </button>
       </nav>
     </aside>
@@ -184,192 +200,263 @@
 
       <section id="settings-page" class="ext-page" hidden aria-labelledby="settings-title">
         <div class="ext-inner">
-          <div class="ext-top">
-            <div>
-              <h1 id="settings-title">Pengaturan</h1>
-              <p class="ext-lead">Tampilan, perilaku aplikasi, akses dari HP, dan pembersihan.</p>
-            </div>
-            <div class="ext-actions">
-              <button id="close-settings" type="button" class="ghost">Kembali</button>
-            </div>
-          </div>
+          <h1 id="settings-title" class="sr-only">Pengaturan</h1>
 
-          <section class="ext-section" aria-labelledby="look-title">
-            <div class="ext-head">
+          <section class="set-pane" data-pane="agents" aria-labelledby="agents-title">
+            <div class="ext-top">
               <div>
-                <h2 id="look-title">Tampilan</h2>
-                <p>Pilihan ini hanya tersimpan di komputer ini.</p>
+                <h2 id="agents-title">Agents</h2>
+                <p class="ext-lead">Choose which agents you use and how each one starts. They run with your own accounts on this computer.</p>
               </div>
             </div>
-            <label class="set-row">Tema
-              <select id="set-theme">
-                <option value="dark">Gelap</option>
-                <option value="light">Terang</option>
-                <option value="system">Ikuti sistem</option>
-              </select>
-            </label>
-            <div class="set-row">Warna
-              <div id="palette-swatches" class="swatches" role="radiogroup" aria-label="Warna"></div>
+            <div class="ext-section" aria-labelledby="ag-mine-title" role="group">
+              <div class="ext-head">
+                <h3 id="ag-mine-title">Installed <span id="ag-mine-count" class="count"></span></h3>
+                <div class="ext-actions"><button id="ag-refresh" type="button" class="ghost small" title="Look again for agents on this computer">Refresh</button></div>
+              </div>
+              <ul id="ag-mine" class="ag-list"></ul>
+              <div class="set-row ag-updates">
+                <div class="set-text"><span id="ag-updates-label">Agent updates</span><span id="ag-updates-note" class="set-sub" role="status"></span></div>
+                <button id="ag-check" type="button" class="ghost small">Check now</button>
+                <div id="ag-updates" class="segments" role="radiogroup" aria-labelledby="ag-updates-label"></div>
+              </div>
             </div>
-            <label class="set-row">Ukuran tampilan
-              <select id="set-zoom">
-                <option value="0.9">Kecil (90%)</option>
-                <option value="1">Normal (100%)</option>
-                <option value="1.1">Besar (110%)</option>
-                <option value="1.25">Sangat besar (125%)</option>
-              </select>
-            </label>
-            <label class="set-row">Format jam
-              <select id="set-time">
-                <option value="auto">Ikuti sistem</option>
-                <option value="24">24 jam (14:05)</option>
-                <option value="12">12 jam (2:05 PM)</option>
-              </select>
-            </label>
-            <label class="set-row">Tampilan diff
-              <select id="set-diff">
-                <option value="unified">Bertumpuk</option>
-                <option value="split">Berdampingan</option>
-              </select>
-            </label>
-            <label class="set-row">Urutan sesi di sidebar
-              <select id="set-sort">
-                <option value="activity">Kegiatan terakhir</option>
-                <option value="created">Waktu dibuat</option>
-                <option value="name">Nama</option>
-              </select>
-            </label>
-            <label class="set-row">Kelompokkan sesi
-              <select id="set-group">
-                <option value="project">Per folder proyek</option>
-                <option value="none">Tanpa kelompok</option>
-              </select>
-            </label>
-            <div class="set-row">Tema VS Code
-              <span class="set-actions"><span id="vs-theme-name" class="ext-desc"></span><button id="vs-theme-import" type="button" class="small">Impor…</button><button id="vs-theme-remove" type="button" class="ghost small" hidden>Hapus</button></span>
+            <div class="ext-section" aria-labelledby="ag-more-title" role="group">
+              <div class="ext-head">
+                <div>
+                  <h3 id="ag-more-title">Available to install <span id="ag-more-count" class="count"></span></h3>
+                  <p>Nothing is downloaded until you choose Install. It then comes straight from the maker of the agent, so check the maker and the license first.</p>
+                </div>
+                <div class="ext-actions"><button id="ag-own" type="button" class="ghost small">Add your own</button><button id="ag-ssh" type="button" class="ghost small">Add over SSH</button></div>
+              </div>
+              <input id="ag-search" class="session-search" type="search" placeholder="Search agents" aria-label="Search agents" />
+              <ul id="ag-more" class="ag-list"></ul>
             </div>
-            <div id="vs-theme-error" class="dialog-error" role="alert"></div>
           </section>
 
-          <section class="ext-section" aria-labelledby="keys-title">
-            <div class="ext-head">
+          <section class="set-pane" data-pane="accounts" aria-labelledby="accounts-title">
+            <div class="ext-top">
+              <div>
+                <h2 id="accounts-title">AI provider accounts</h2>
+                <p class="ext-lead">Use more than one account per agent. New sessions use the selected account.</p>
+              </div>
+            </div>
+            <div class="ext-section">
+              <div id="account-list" class="account-list"></div>
+            </div>
+          </section>
+
+          <section class="set-pane" data-pane="voice" aria-labelledby="voice-title">
+            <div class="ext-top">
+              <div>
+                <h2 id="voice-title">Voice</h2>
+                <p class="ext-lead">Talk instead of typing in any message, text field or terminal.</p>
+              </div>
+            </div>
+            <div id="voice-dictation" class="ext-section" role="group" aria-label="Dictation"></div>
+            <div class="ext-section" role="group" aria-labelledby="voice-models-title">
+              <div class="ext-head">
+                <div>
+                  <h3 id="voice-models-title">Speech model</h3>
+                  <p id="voice-models-lead"></p>
+                </div>
+                <div id="voice-source" aria-label="Where speech becomes text"></div>
+              </div>
+              <div id="voice-models"></div>
+            </div>
+            <div class="ext-section" role="group" aria-labelledby="voice-cloud-title">
+              <div class="ext-head">
+                <div>
+                  <h3 id="voice-cloud-title">Cloud voice service</h3>
+                  <p>Reads replies aloud and runs voice chat. Dictation uses it only when Cloud is chosen above. The text and the recordings then go to this service.</p>
+                </div>
+              </div>
+              <div class="voice-fields">
+                <label class="dialog-field">Provider<select id="voice-provider"><option value="gemini">Google Gemini</option><option value="openai">OpenAI-compatible (OpenAI, Groq, local router)</option></select></label>
+                <label class="dialog-field">API key<input id="voice-key" type="password" autocomplete="off" /></label>
+                <label class="dialog-field" id="voice-url-field">Service address<input id="voice-url" type="text" spellcheck="false" /></label>
+                <label class="dialog-field">Speech-to-text model<input id="voice-stt" type="text" spellcheck="false" /></label>
+                <label class="dialog-field">Text-to-speech model<input id="voice-tts" type="text" spellcheck="false" /></label>
+                <label class="dialog-field">Voice name<input id="voice-name" type="text" spellcheck="false" /></label>
+              </div>
+              <p id="voice-hint" class="dialog-note"></p>
+              <div class="ext-actions">
+                <button id="voice-save" type="button" class="primary">Save</button>
+                <button id="voice-get-key" type="button" class="ghost">Get API key</button>
+                <button id="voice-remove-key" type="button" class="ghost">Remove key</button>
+                <span id="voice-result" class="dialog-note" role="status"></span>
+              </div>
+            </div>
+            <div class="ext-section">
+              <label class="edit-revert"><input id="voice-sounds" type="checkbox" role="switch" class="switch" /> Play a sound when an agent finishes, fails, or asks for permission</label>
+            </div>
+          </section>
+
+          <section class="set-pane" data-pane="deleg" aria-labelledby="deleg-title">
+            <div class="ext-top">
+              <div>
+                <h2 id="deleg-title">Pembagian tugas antar agent</h2>
+                <p class="ext-lead">Agent mendapat alat untuk meminta agent lain mengerjakan sesuatu di folder yang sama, mis. Claude Code meminta Codex memeriksa perubahannya. Tiap tugas titipan memakai kuota agent penerimanya. Berlaku untuk sesi yang dibuka setelah diaktifkan.</p>
+              </div>
+            </div>
+            <div class="ext-section">
+              <label class="edit-revert"><input id="deleg-toggle" type="checkbox" role="switch" class="switch" /> Izinkan agent membagi tugas ke agent lain</label>
+            </div>
+          </section>
+
+          <section class="set-pane" data-pane="remote" aria-labelledby="remote-title">
+            <div class="ext-top">
+              <div>
+                <h2 id="remote-title">Akses dari HP</h2>
+                <p class="ext-lead">Buka halaman kecil di HP untuk memantau sesi, mengirim perintah, menghentikan agent, dan menjawab permintaan izin. Mati secara bawaan. Alamatnya berisi token rahasia: jangan dibagikan. Tidak memakai HTTPS, jadi hanya pakai di jaringan rumah atau lewat VPN pribadi seperti Tailscale. Jangan membuka port ini ke internet.</p>
+              </div>
+            </div>
+            <div class="ext-section">
+              <label class="edit-revert"><input id="remote-on" type="checkbox" role="switch" class="switch" /> Aktifkan akses dari HP</label>
+              <label class="edit-revert"><input id="remote-lan" type="checkbox" role="switch" class="switch" /> Izinkan dari perangkat lain di jaringan yang sama</label>
+              <div id="remote-urls" class="dialog-note"></div>
+              <div class="edit-revert"><button id="remote-newtoken" type="button" class="ghost">Buat token baru</button></div>
+              <div id="remote-error" class="dialog-error" role="alert"></div>
+            </div>
+          </section>
+
+          <section class="set-pane" data-pane="cleanup" aria-labelledby="cleanup-title">
+            <div class="ext-top">
+              <div>
+                <h2 id="cleanup-title">Salinan kerja</h2>
+                <p class="ext-lead">Salinan kerja sesi yang diarsipkan, atau yang tidak dipakai lebih lama dari batas di bawah, dihapus otomatis saat aplikasi dibuka. Salinan yang masih berisi perubahan yang belum digabung tidak pernah dihapus. Percakapan sesinya tetap bisa dibaca.</p>
+              </div>
+            </div>
+            <div class="ext-section">
+              <form id="cleanup-form" class="budget-form">
+                <label for="cleanup-days">Hapus salinan sesi yang tidak dipakai lebih dari (hari, 0 = tidak otomatis)</label>
+                <div class="budget-row">
+                  <input id="cleanup-days" type="number" min="0" max="365" step="1" inputmode="numeric" />
+                  <button type="submit" class="primary small">Simpan</button>
+                  <button type="button" id="cleanup-now" class="ghost small">Bersihkan sekarang</button>
+                </div>
+                <p id="cleanup-status" class="ext-desc" role="status"></p>
+              </form>
+            </div>
+          </section>
+
+          <section class="set-pane" data-pane="look" aria-labelledby="look-title">
+            <div class="ext-top">
+              <div>
+                <h2 id="look-title">Tampilan</h2>
+                <p class="ext-lead">Pilihan ini hanya tersimpan di komputer ini.</p>
+              </div>
+            </div>
+            <div class="ext-section">
+              <label class="set-row">Tema
+                <select id="set-theme">
+                  <option value="dark">Gelap</option>
+                  <option value="light">Terang</option>
+                  <option value="system">Ikuti sistem</option>
+                </select>
+              </label>
+              <div class="set-row">Warna
+                <div id="palette-swatches" class="swatches" role="radiogroup" aria-label="Warna"></div>
+              </div>
+              <label class="set-row">Ukuran tampilan
+                <select id="set-zoom">
+                  <option value="0.9">Kecil (90%)</option>
+                  <option value="1">Normal (100%)</option>
+                  <option value="1.1">Besar (110%)</option>
+                  <option value="1.25">Sangat besar (125%)</option>
+                </select>
+              </label>
+              <label class="set-row">Format jam
+                <select id="set-time">
+                  <option value="auto">Ikuti sistem</option>
+                  <option value="24">24 jam (14:05)</option>
+                  <option value="12">12 jam (2:05 PM)</option>
+                </select>
+              </label>
+              <label class="set-row">Tampilan diff
+                <select id="set-diff">
+                  <option value="unified">Bertumpuk</option>
+                  <option value="split">Berdampingan</option>
+                </select>
+              </label>
+              <label class="set-row">Urutan sesi di sidebar
+                <select id="set-sort">
+                  <option value="activity">Kegiatan terakhir</option>
+                  <option value="created">Waktu dibuat</option>
+                  <option value="name">Nama</option>
+                </select>
+              </label>
+              <label class="set-row">Kelompokkan sesi
+                <select id="set-group">
+                  <option value="project">Per folder proyek</option>
+                  <option value="none">Tanpa kelompok</option>
+                </select>
+              </label>
+              <div class="set-row">Tema VS Code
+                <span class="set-actions"><span id="vs-theme-name" class="ext-desc"></span><button id="vs-theme-import" type="button" class="small">Impor…</button><button id="vs-theme-remove" type="button" class="ghost small" hidden>Hapus</button></span>
+              </div>
+              <div id="vs-theme-error" class="dialog-error" role="alert"></div>
+            </div>
+          </section>
+
+          <section class="set-pane" data-pane="keys" aria-labelledby="keys-title">
+            <div class="ext-top">
               <div>
                 <h2 id="keys-title">Pintasan keyboard</h2>
-                <p>Klik pintasan lalu tekan kombinasi baru. Esc membatalkan. Ctrl+1 sampai Ctrl+3 membuka Board, Sessions, dan Agent grid. Ctrl+4 sampai Ctrl+9 membuka sesi ke-4 sampai ke-9.</p>
+                <p class="ext-lead">Klik pintasan lalu tekan kombinasi baru. Esc membatalkan. Ctrl+1 sampai Ctrl+3 membuka Board, Sessions, dan Agent grid. Ctrl+4 sampai Ctrl+9 membuka sesi ke-4 sampai ke-9.</p>
               </div>
               <div class="ext-actions"><button id="keys-reset" type="button" class="ghost small">Kembalikan bawaan</button></div>
             </div>
-            <div id="keys-list" class="keys-list"></div>
-          </section>
-
-          <section id="startup-section" class="ext-section" aria-labelledby="startup-title" hidden>
-            <div class="ext-head">
-              <div>
-                <h2 id="startup-title">Saat komputer menyala</h2>
-                <p>Berguna bersama tray: jadwal dan webhook langsung jalan tanpa Anda membuka aplikasi.</p>
-              </div>
+            <div class="ext-section">
+              <div id="keys-list" class="keys-list"></div>
             </div>
-            <label class="edit-revert"><input id="login-on" type="checkbox" /> Jalankan Nayaka saat saya login ke komputer</label>
-            <label class="edit-revert"><input id="login-hidden" type="checkbox" /> Mulai di tray tanpa membuka jendela</label>
           </section>
 
-          <section class="ext-section" aria-labelledby="deleg-title">
-            <div class="ext-head">
-              <div>
-                <h2 id="deleg-title">Pembagian tugas antar agent</h2>
-                <p>Agent mendapat alat untuk meminta agent lain mengerjakan sesuatu di folder yang sama, mis. Claude Code meminta Codex memeriksa perubahannya. Tiap tugas titipan memakai kuota agent penerimanya. Berlaku untuk sesi yang dibuka setelah diaktifkan.</p>
-              </div>
-            </div>
-            <label class="edit-revert"><input id="deleg-toggle" type="checkbox" /> Izinkan agent membagi tugas ke agent lain</label>
-          </section>
-
-          <section class="ext-section" aria-labelledby="remote-title">
-            <div class="ext-head">
-              <div>
-                <h2 id="remote-title">Akses dari HP</h2>
-                <p>Buka halaman kecil di HP untuk memantau sesi, mengirim perintah, menghentikan agent, dan menjawab permintaan izin. Mati secara bawaan. Alamatnya berisi token rahasia: jangan dibagikan. Tidak memakai HTTPS, jadi hanya pakai di jaringan rumah atau lewat VPN pribadi seperti Tailscale. Jangan membuka port ini ke internet.</p>
-              </div>
-            </div>
-            <label class="edit-revert"><input id="remote-on" type="checkbox" /> Aktifkan akses dari HP</label>
-            <label class="edit-revert"><input id="remote-lan" type="checkbox" /> Izinkan dari perangkat lain di jaringan yang sama</label>
-            <div id="remote-urls" class="dialog-note"></div>
-            <div class="edit-revert"><button id="remote-newtoken" type="button" class="ghost">Buat token baru</button></div>
-            <div id="remote-error" class="dialog-error" role="alert"></div>
-          </section>
-
-          <section class="ext-section" aria-labelledby="bg-title">
-            <div class="ext-head">
+          <section class="set-pane" data-pane="bg" aria-labelledby="bg-title">
+            <div class="ext-top">
               <div>
                 <h2 id="bg-title">Latar belakang dan notifikasi</h2>
-                <p>Saat jendela ditutup, Nayaka tetap berjalan di tray supaya agent, jadwal, dan webhook terus bekerja. Klik kanan ikon di tray untuk keluar. Notifikasi muncul saat agent selesai, minta izin, atau gagal, selama Anda tidak sedang melihat Nayaka.</p>
+                <p class="ext-lead">Saat jendela ditutup, Nayaka tetap berjalan di tray supaya agent, jadwal, dan webhook terus bekerja. Klik kanan ikon di tray untuk keluar. Notifikasi muncul saat agent selesai, minta izin, atau gagal, selama Anda tidak sedang melihat Nayaka.</p>
               </div>
             </div>
-            <label class="edit-revert"><input id="bg-tray" type="checkbox" /> Tetap berjalan di tray saat jendela ditutup</label>
-            <label class="edit-revert"><input id="bg-restore" type="checkbox" /> Lanjutkan sesi yang terbuka saat aplikasi dibuka lagi</label>
-            <label class="edit-revert"><input id="bg-notify" type="checkbox" /> Tampilkan notifikasi</label>
-            <label class="edit-revert"><input id="bg-notify-others" type="checkbox" /> Saat jendela terbuka, tetap beri tahu kejadian di sesi lain (sesi yang sedang dilihat tidak pernah diberitahukan)</label>
-          </section>
-
-          <section class="ext-section" aria-labelledby="voice-title">
-            <div class="ext-head">
-              <div>
-                <h2 id="voice-title">Voice</h2>
-                <p>Dictate messages and have replies read aloud. Your recordings and the text being read are sent to the voice service below and to the provider it uses.</p>
+            <div class="ext-section">
+              <label class="edit-revert"><input id="bg-tray" type="checkbox" role="switch" class="switch" /> Tetap berjalan di tray saat jendela ditutup</label>
+              <label class="edit-revert"><input id="bg-restore" type="checkbox" role="switch" class="switch" /> Lanjutkan sesi yang terbuka saat aplikasi dibuka lagi</label>
+              <label class="edit-revert"><input id="bg-notify" type="checkbox" role="switch" class="switch" /> Tampilkan notifikasi</label>
+              <label class="edit-revert"><input id="bg-notify-others" type="checkbox" role="switch" class="switch" /> Saat jendela terbuka, tetap beri tahu kejadian di sesi lain (sesi yang sedang dilihat tidak pernah diberitahukan)</label>
+            </div>
+            <div id="startup-section" class="ext-section" role="group" aria-labelledby="startup-title" hidden>
+              <div class="ext-head">
+                <div>
+                  <h3 id="startup-title">Saat komputer menyala</h3>
+                  <p>Berguna bersama tray: jadwal dan webhook langsung jalan tanpa Anda membuka aplikasi.</p>
+                </div>
               </div>
-            </div>
-            <label class="edit-revert"><input id="voice-sounds" type="checkbox" /> Play a sound when an agent finishes, fails, or asks for permission</label>
-            <div class="voice-fields">
-              <label class="dialog-field">Provider<select id="voice-provider"><option value="gemini">Google Gemini</option><option value="openai">OpenAI-compatible (OpenAI, Groq, local router)</option></select></label>
-              <label class="dialog-field">API key<input id="voice-key" type="password" autocomplete="off" /></label>
-              <label class="dialog-field" id="voice-url-field">Service address<input id="voice-url" type="text" spellcheck="false" /></label>
-              <label class="dialog-field">Speech-to-text model<input id="voice-stt" type="text" spellcheck="false" /></label>
-              <label class="dialog-field">Speech model<input id="voice-tts" type="text" spellcheck="false" /></label>
-              <label class="dialog-field">Voice name<input id="voice-name" type="text" spellcheck="false" /></label>
-            </div>
-            <p id="voice-hint" class="dialog-note"></p>
-            <div class="ext-actions">
-              <button id="voice-save" type="button" class="primary">Save</button>
-              <button id="voice-get-key" type="button" class="ghost">Get API key</button>
-              <button id="voice-remove-key" type="button" class="ghost">Remove key</button>
-              <span id="voice-result" class="dialog-note" role="status"></span>
+              <label class="edit-revert"><input id="login-on" type="checkbox" role="switch" class="switch" /> Jalankan Nayaka saat saya login ke komputer</label>
+              <label class="edit-revert"><input id="login-hidden" type="checkbox" role="switch" class="switch" /> Mulai di tray tanpa membuka jendela</label>
             </div>
           </section>
 
-          <section class="ext-section" aria-labelledby="cleanup-title">
-            <div class="ext-head">
-              <div>
-                <h2 id="cleanup-title">Salinan kerja</h2>
-                <p>Salinan kerja sesi yang diarsipkan, atau yang tidak dipakai lebih lama dari batas di bawah, dihapus otomatis saat aplikasi dibuka. Salinan yang masih berisi perubahan yang belum digabung tidak pernah dihapus. Percakapan sesinya tetap bisa dibaca.</p>
-              </div>
-            </div>
-            <form id="cleanup-form" class="budget-form">
-              <label for="cleanup-days">Hapus salinan sesi yang tidak dipakai lebih dari (hari, 0 = tidak otomatis)</label>
-              <div class="budget-row">
-                <input id="cleanup-days" type="number" min="0" max="365" step="1" inputmode="numeric" />
-                <button type="submit" class="primary small">Simpan</button>
-                <button type="button" id="cleanup-now" class="ghost small">Bersihkan sekarang</button>
-              </div>
-              <p id="cleanup-status" class="ext-desc" role="status"></p>
-            </form>
-          </section>
-
-          <section class="ext-section" aria-labelledby="about-title">
-            <div class="ext-head">
+          <section class="set-pane" data-pane="about" aria-labelledby="about-title">
+            <div class="ext-top">
               <div>
                 <h2 id="about-title">Tentang Nayaka</h2>
               </div>
               <div class="ext-actions"><button id="about-logs" type="button" class="ghost small">Buka folder log</button></div>
             </div>
-            <div class="about-head">
-              <svg viewBox="0 0 100 100" width="32" height="32" aria-hidden="true"><path d="M12 88V30L34 10V88Z" fill="currentColor"/><path d="M88 12V70L66 90V12Z" fill="currentColor"/><path d="M34 10H52L66 64V90H50L34 34Z" class="mark-accent" fill="currentColor"/></svg>
-              <div><div class="about-name" data-no-i18n>nayaka</div><div class="ext-desc">oleh Aruniklabs</div></div>
+            <div class="ext-section">
+              <div class="about-head">
+                <svg viewBox="0 0 100 100" width="32" height="32" aria-hidden="true"><path d="M12 88V30L34 10V88Z" fill="currentColor"/><path d="M88 12V70L66 90V12Z" fill="currentColor"/><path d="M34 10H52L66 64V90H50L34 34Z" class="mark-accent" fill="currentColor"/></svg>
+                <div><div class="about-name" data-no-i18n>nayaka</div><div class="ext-desc">oleh Aruniklabs</div></div>
+              </div>
+              <dl id="about-info" class="about-grid"></dl>
+              <details class="about-notes">
+                <summary>Catatan rilis</summary>
+                <div id="about-changelog" class="changelog prose"></div>
+              </details>
             </div>
-            <dl id="about-info" class="about-grid"></dl>
-            <details class="about-notes">
-              <summary>Catatan rilis</summary>
-              <div id="about-changelog" class="changelog prose"></div>
-            </details>
           </section>
+
         </div>
       </section>
 
@@ -423,16 +510,6 @@
               <button id="load-usage" type="button" class="ghost small">Hitung</button>
             </div>
             <div id="agent-usage" class="cost-days"></div>
-          </section>
-
-          <section class="ext-section" aria-labelledby="accounts-title">
-            <div class="ext-head">
-              <div>
-                <h2 id="accounts-title">Agent accounts</h2>
-                <p>New sessions use the selected account.</p>
-              </div>
-            </div>
-            <div id="account-list" class="account-list"></div>
           </section>
 
           <section class="ext-section" aria-labelledby="router-title">

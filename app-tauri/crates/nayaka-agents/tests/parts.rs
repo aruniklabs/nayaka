@@ -11,17 +11,33 @@ use std::time::Duration;
 
 use common::{Events, env, env_with, node, until};
 use nayaka_agents::acp::Launch;
-use nayaka_agents::acp_registry::{Method, install, npm_name, parse_registry, pick_method, remove_files};
+use nayaka_agents::acp_registry::{Method, fetch_icons, install, npm_name, parse_registry, pick_method, remove_files, saved_icon};
 use nayaka_agents::agents::{Catalog, clean_input};
 use nayaka_agents::command::{Finder, Platform, login_shell_path, terminal_shell};
 use nayaka_agents::delegation::{Hub, Job, Parent};
+use nayaka_agents::known::{newer, split_args, version_in};
 use nayaka_agents::pty::PtySession;
 use nayaka_data::registry::Env;
+use nayaka_data::secrets::SecretBox;
 use serde_json::{Value, json};
 use tokio::sync::Notify;
 
 fn vars(all: &[(&str, &str)]) -> Env {
     all.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+}
+
+/// Turns the text around, so a test sees that the real value is not saved.
+struct Flip;
+impl SecretBox for Flip {
+    fn available(&self) -> bool {
+        true
+    }
+    fn encrypt(&self, plain: &str) -> Result<String, String> {
+        Ok(plain.chars().rev().collect())
+    }
+    fn decrypt(&self, cipher: &str) -> Result<String, String> {
+        self.encrypt(cipher)
+    }
 }
 
 // ---------- Commands ----------
@@ -99,7 +115,7 @@ impl Computer {
     }
     fn catalog(&self, more: &[(&str, &str)]) -> Catalog {
         let path = self.dir.path().join("bin");
-        Catalog::new(&self.dir.path().join("data"), self.dir.path().join("home"), vars(&[&[("PATH", path.to_str().unwrap())], more].concat()))
+        Catalog::new(&self.dir.path().join("data"), self.dir.path().join("home"), vars(&[&[("PATH", path.to_str().unwrap())], more].concat()), Arc::new(Flip))
     }
     fn adapter(&self, cli: &str, package: &str, bin: &str) -> PathBuf {
         let dir = self.dir.path().join("data/tools/adapters").join(cli).join("node_modules").join(package);
@@ -158,7 +174,9 @@ fn login_and_installation_use_official_commands() {
     let list = cat.list();
     let ids: Vec<&str> = list.iter().map(|a| a["id"].as_str().unwrap()).collect();
     assert_eq!(ids, ["claude", "codex", "antigravity", "opencode"]);
-    assert!(list[0]["installed"] == false && list[0]["canLogin"] == true);
+    let claude = &list[0];
+    assert!(claude["installed"] == true && claude["cli"] == true && claude["ways"] == json!(["cli"]) && claude["canLogin"] == true, "{claude}");
+    assert!(claude["chatMissing"].as_str().unwrap().contains("adapter") && list[1]["installed"] == false && list[1]["chatMissing"].is_null());
 }
 
 #[cfg(unix)]
@@ -190,7 +208,155 @@ fn agents_of_the_user() {
     assert_eq!((&list[4]["custom"], &list[4]["command"], &list[5]["registry"]["version"]), (&json!(true), &json!("qwen --acp"), &json!("0.29.7")));
 }
 
+fn row<'a>(all: &'a [Value], id: &str) -> &'a Value {
+    all.iter().find(|a| a["id"] == id).unwrap_or_else(|| panic!("{id}: {all:?}"))
+}
+
+#[cfg(unix)]
+#[test]
+fn programs_on_this_computer_are_offered_without_an_installation() {
+    let c = Computer::new();
+    assert_eq!(c.catalog(&[]).list().len(), 4, "only the four built-in agents");
+    let hermes = c.program("hermes", "");
+    c.program("aider", "");
+    let cat = c.catalog(&[]);
+    let all = cat.list();
+    let (h, a) = (row(&all, "acp:hermes"), row(&all, "acp:aider"));
+    assert_eq!((&h["name"], &h["command"], &h["ways"], &h["cli"], &h["found"]), (&json!("Hermes"), &json!("hermes"), &json!(["chat", "cli"]), &json!(false), &json!(true)));
+    assert!(h["icon"].as_str().unwrap().starts_with("<svg") && h["site"].as_str().unwrap().starts_with("https://"));
+    assert_eq!((&a["ways"], &a["cli"], &a["installed"]), (&json!(["cli"]), &json!(true), &json!(true)));
+    let l = cat.launch(&cat.get("acp:hermes").unwrap(), &[]).unwrap();
+    assert_eq!((l.command, l.args), (hermes, vec!["acp".into()]));
+    // A program for the terminal cannot get a chat or a task.
+    assert!(cat.launch(&cat.get("acp:aider").unwrap(), &[]).unwrap_err().contains("only works in a terminal"));
+    assert_eq!(cat.others("claude"), [("acp:hermes".to_owned(), "Hermes".to_owned())]);
+    cat.prefs.set("acp:hermes", &json!({ "off": true })).unwrap();
+    assert!(cat.others("claude").is_empty());
+    // An entry of the user with the same id comes first.
+    let mine = json!({ "id": "acp:hermes", "name": "My Hermes", "command": "hermes", "args": ["acp"] });
+    cat.save_custom(&[serde_json::from_value(mine).unwrap()]).unwrap();
+    let all = cat.list();
+    assert_eq!((all.iter().filter(|a| a["id"] == "acp:hermes").count(), &row(&all, "acp:hermes")["name"]), (1, &json!("My Hermes")));
+}
+
+#[cfg(unix)]
+#[test]
+fn an_agent_opens_in_a_terminal_without_its_chat_arguments() {
+    let c = Computer::new();
+    for p in ["claude", "codex", "opencode", "hermes", "uvx", "node"] {
+        c.program(p, "echo v24.0.0");
+    }
+    let cat = c.catalog(&[]);
+    let tools = c.dir.path().join("data/tools");
+    let entry = |id: &str, command: &Path, args: Value, node: bool| {
+        fs::create_dir_all(command.parent().unwrap()).unwrap();
+        if !command.exists() {
+            fs::write(command, "").unwrap();
+        }
+        let mut v = json!({ "id": format!("acp:{id}"), "name": id, "command": command, "args": args, "registry": { "id": id, "version": "1.0.0" } });
+        if node {
+            v["runtime"] = "node".into();
+        }
+        serde_json::from_value(v).unwrap()
+    };
+    let uvx = c.dir.path().join("bin/uvx");
+    cat.save_custom(&[
+        entry("bob", &tools.join("bob/1.0.0/node_modules/@ibm/bob/cli.js"), json!(["acp"]), true),
+        entry("minimax-code", &tools.join("minimax-code/1.0.0/node_modules/@minimax-ai/code-acp/cli.js"), json!(["acp"]), true),
+        entry("minion-code", &uvx, json!(["minion-code@0.1.44", "acp"]), false),
+        entry("fast-agent", &uvx, json!(["fast-agent-acp==0.10.66", "-x"]), false),
+        serde_json::from_value(json!({ "id": "acp:over-ssh", "name": "Over SSH", "command": "ssh", "args": ["host", "agent --acp"] })).unwrap(),
+        serde_json::from_value(json!({ "id": "acp:tool", "name": "Tool", "command": "hermes", "args": ["--one"], "terminal": true })).unwrap(),
+    ])
+    .unwrap();
+    let run = |id: &str| cat.terminal(&cat.get(id).unwrap(), &[]).map(|l| [std::slice::from_ref(&l.command), &l.args].concat().join(" ").replace(&format!("{}/", c.dir.path().display()), ""));
+    assert_eq!(run("claude").unwrap(), "bin/claude");
+    assert_eq!(run("opencode").unwrap(), "bin/opencode");
+    assert_eq!(run("acp:hermes").unwrap(), "bin/hermes");
+    assert_eq!(run("acp:bob").unwrap(), "bin/node data/tools/bob/1.0.0/node_modules/@ibm/bob/cli.js");
+    assert_eq!(run("acp:minion-code").unwrap(), "bin/uvx minion-code@0.1.44");
+    assert_eq!(run("acp:tool").unwrap(), "bin/hermes --one");
+    for id in ["acp:minimax-code", "acp:fast-agent", "acp:over-ssh"] {
+        assert!(run(id).unwrap_err().contains("only works as a chat"), "{id}");
+        assert_eq!(row(&cat.list(), id)["ways"], json!(["chat"]));
+    }
+    // What the user chose for the terminal.
+    cat.prefs.set("claude", &json!({ "full": true, "args": "--model \"my model\"", "cli": true })).unwrap();
+    assert_eq!(run("claude").unwrap(), "bin/claude --dangerously-skip-permissions --model my model");
+    assert_eq!(cat.terminal(&cat.get("claude").unwrap(), &[]).unwrap().args.len(), 3, "quotes keep words together");
+    let all = cat.list();
+    let claude = row(&all, "claude");
+    assert_eq!((&claude["cli"], &claude["full"], &claude["fullCli"]), (&json!(true), &json!(true), &json!(true)));
+}
+
+#[cfg(unix)]
+#[test]
+fn settings_of_an_agent_are_checked_and_kept() {
+    let c = Computer::new();
+    let (codex, other) = (c.program("codex", "echo codex-cli 0.180.0"), c.program("codex-beta", ""));
+    c.program("node", "echo v24.0.0");
+    c.adapter("codex", "@agentclientprotocol/codex-acp", "codex-acp");
+    let cat = c.catalog(&[]);
+    let get = || cat.get("codex").unwrap();
+    let path = || cat.launch(&get(), &[]).map(|l| l.env["CODEX_PATH"].clone());
+    assert_eq!(path().unwrap(), codex);
+    assert_eq!(cat.version(&get()).as_deref(), Some("0.180.0"));
+    cat.prefs.set("codex", &json!({ "command": " codex-beta ", "env": { "MY_KEY": "synthetic-secret" } })).unwrap();
+    assert_eq!(path().unwrap(), other);
+    assert_eq!(cat.prefs.env("codex").unwrap(), [("MY_KEY".to_owned(), "synthetic-secret".to_owned())]);
+    let file = c.dir.path().join("data/agent-settings.json");
+    assert!(!fs::read_to_string(&file).unwrap().contains("synthetic-secret"));
+    assert_eq!(row(&cat.list(), "codex")["env"], json!(["MY_KEY"]), "only the name is shown");
+    cat.prefs.set("codex", &json!({ "command": "/gone/codex" })).unwrap();
+    assert!(path().unwrap_err().contains("/gone/codex") && row(&cat.list(), "codex")["installed"] == false);
+    for bad in [json!({ "args": "\"open" }), json!({ "env": { "1X": "a" } }), json!({ "off": "yes" }), json!({ "command": "a\nb" }), json!({ "x": 1 }), json!([])] {
+        assert!(cat.prefs.set("codex", &bad).is_err(), "{bad}");
+    }
+    assert_eq!(cat.prefs.get("codex").command, "/gone/codex", "a refused change changes nothing");
+    cat.prefs.set("codex", &json!({ "env": { "MY_KEY": null } })).unwrap();
+    assert!(cat.prefs.env("codex").unwrap().is_empty());
+    cat.prefs.set("codex", &Value::Null).unwrap();
+    assert_eq!(path().unwrap(), codex);
+    assert_eq!(cat.prefs.updates(), "off");
+    cat.prefs.set_updates("remind").unwrap();
+    assert!(cat.prefs.updates() == "remind" && cat.prefs.set_updates("always").is_err());
+    cat.prefs.set_updates("off").unwrap();
+    assert_eq!(fs::read_to_string(&file).unwrap().trim(), "{\n  \"agents\": {}\n}");
+}
+
+#[test]
+fn arguments_and_versions_are_read() {
+    let split = |s: &str| split_args(s).unwrap();
+    assert!(split("  ").is_empty());
+    assert_eq!(split("--a  'b c' --d=\"e f\"g ''"), ["--a", "b c", "--d=e fg", ""]);
+    assert!(split_args("--a 'b").is_err());
+    let version = |s: &str| version_in(s).map(str::to_owned).unwrap_or_default();
+    assert_eq!(["2.1.357 (Claude Code)", "codex-cli 0.180.0", "Hermes Agent v1.1.0 (2026.9.24)", "é 12 3.4 v5"].map(version), ["2.1.357", "0.180.0", "1.1.0", ""]);
+    assert!(newer("0.181.0", "0.180.9") && newer("1.10.0", "1.9.0") && !newer("1.0.0", "1.0.0") && !newer("0.9.0", "1.0.0") && !newer("x", "1.0.0"));
+}
+
 // ---------- ACP Registry ----------
+
+#[test]
+fn logos_are_checked_and_kept() {
+    let tools = tempfile::tempdir().unwrap();
+    let good = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="currentColor" d="M0 0h16v16z"/></svg>"#;
+    let agent = |id: &str, icon: &str| json!({ "id": id, "icon": format!("https://x.dev/{icon}") });
+    let all: Vec<Value> = [("a", "good"), ("b", "script"), ("c", "link"), ("d", "event"), ("e", "html"), ("f", "gone"), ("../g", "good"), ("h", "good")].iter().map(|(id, i)| agent(id, i)).collect();
+    let get = |url: &str| match url.rsplit('/').next().unwrap() {
+        "good" => Ok(good.as_bytes().to_vec()),
+        "script" => Ok(b"<svg><script>alert(1)</script></svg>".to_vec()),
+        "link" => Ok(b"<svg><image xlink:href='https://x.dev/track.png'/></svg>".to_vec()),
+        "event" => Ok(b"<svg onload='x()'></svg>".to_vec()),
+        "html" => Ok(b"<html></html>".to_vec()),
+        _ => Err("404".to_owned()),
+    };
+    let found = fetch_icons(&all, tools.path(), get);
+    assert_eq!(found.keys().collect::<Vec<_>>(), ["a", "h"]);
+    assert_eq!(saved_icon(tools.path(), "a").as_deref(), Some(good));
+    assert!(saved_icon(tools.path(), "b").is_none() && saved_icon(tools.path(), "../icons/a").is_none());
+    assert!(fetch_icons(&[], tools.path(), get).is_empty());
+}
 
 #[test]
 fn unsafe_or_incomplete_registry_entries_are_skipped() {
@@ -284,8 +450,18 @@ fn npm_agents_run_with_node() {
 fn terminal(steps: &[&[&str]], cwd: &Path) -> (Arc<PtySession>, Events, Arc<Mutex<String>>) {
     let steps = steps.iter().map(|s| Launch { command: s[0].into(), args: s[1..].iter().map(|a| a.to_string()).collect(), env: env() }).collect();
     let (events, out) = (Events::default(), Arc::new(Mutex::new(String::new())));
-    let to = out.clone();
-    (PtySession::new(steps, cwd.into(), Arc::new(move |t| to.lock().unwrap().push_str(t)), events.sink()), events, out)
+    let (to, keys) = (out.clone(), Arc::new(std::sync::OnceLock::<std::sync::Weak<PtySession>>::new()));
+    let own = keys.clone();
+    let on_data = move |t: &str| {
+        to.lock().unwrap().push_str(t);
+        // Windows first asks where the cursor is and waits for the answer. In the app the window gives it.
+        if t.contains("\x1b[6n") {
+            own.get().and_then(|s| s.upgrade()).unwrap().write("\x1b[1;1R");
+        }
+    };
+    let t = PtySession::new(steps, cwd.into(), Arc::new(on_data), events.sink());
+    keys.set(Arc::downgrade(&t)).unwrap();
+    (t, events, out)
 }
 
 #[tokio::test]
@@ -298,7 +474,7 @@ async fn a_terminal_starts_with_its_size_and_runs_its_steps_in_order() {
     t.resize(97, 30);
     events.state("closed").await;
     let text = out.lock().unwrap().clone();
-    assert!(text.contains(dir.path().canonicalize().unwrap().to_str().unwrap()) && text.contains("cols=97") && text.contains("TERM=xterm-256color é"), "{text}");
+    assert!(text.contains(dir.path().file_name().unwrap().to_str().unwrap()) && text.contains("cols=97") && text.contains("TERM=xterm-256color é"), "{text}");
     assert!(text.contains("second"));
     assert_eq!(events.states(), ["starting", "ready", "closed"]);
     assert_eq!(events.notices(), ["Program finished (exit code 0)."]);
@@ -318,6 +494,7 @@ async fn a_terminal_starts_with_its_size_and_runs_its_steps_in_order() {
 #[tokio::test]
 async fn a_terminal_takes_keys_and_stops() {
     let (node, tmp) = (node(), std::env::temp_dir());
+    // An ordinary program, that does nothing itself with Ctrl+C.
     let code = "process.stdin.once('data', (d) => { console.log('got:' + String(d).trim()); setTimeout(() => {}, 30000); }); console.log('waits')";
     let (t, events, out) = terminal(&[&[&node, "-e", code]], &tmp);
     t.resize(80, 24);

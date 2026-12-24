@@ -45,6 +45,16 @@ pub struct PtySession {
     st: Mutex<State>,
 }
 
+/// A program on Windows ignores Ctrl+C when the one that started it did, and passes that on. Ours must react to it.
+#[cfg(windows)]
+fn heed_interrupts() {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn SetConsoleCtrlHandler(handler: *const std::ffi::c_void, add: i32) -> i32;
+    }
+    unsafe { SetConsoleCtrlHandler(std::ptr::null(), 0) };
+}
+
 fn size(cols: u16, rows: u16) -> PtySize {
     PtySize { cols, rows, pixel_width: 0, pixel_height: 0 }
 }
@@ -122,6 +132,8 @@ impl PtySession {
             return Ok(());
         }
         let pair = native_pty_system().openpty(size(st.size.0, st.size.1)).map_err(|e| format!("{e:#}"))?;
+        #[cfg(windows)]
+        heed_interrupts();
         let mut child = pair.slave.spawn_command(cmd).map_err(|e| format!("{e:#}"))?;
         drop(pair.slave);
         let reader = pair.master.try_clone_reader().map_err(|e| format!("{e:#}"))?;

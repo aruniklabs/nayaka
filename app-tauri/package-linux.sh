@@ -17,6 +17,7 @@ install -Dm755 "$target/release/nayaka" "$root/usr/bin/nayaka"
 install -Dm644 app/icons/icon.png "$root/usr/share/icons/hicolor/512x512/apps/nayaka.png"
 install -Dm644 app/nayaka.desktop "$root/usr/share/applications/nayaka.desktop"
 install -Dm644 ../LICENSE "$root/usr/share/licenses/nayaka/LICENSE"
+install -Dm644 THIRD-PARTY.md "$root/usr/share/licenses/nayaka/THIRD-PARTY.md"
 node check-package.mjs "$root"
 mkdir -p release
 tar -C "$dir" --owner=0 --group=0 -czf "release/nayaka-$version-linux-$arch.tar.gz" "nayaka-$version"

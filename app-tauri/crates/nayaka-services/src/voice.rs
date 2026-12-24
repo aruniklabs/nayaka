@@ -1,5 +1,6 @@
 //! Speech to text and back (`voice.json`), through Gemini or a server with the OpenAI API. The key is kept encrypted and
-//! never goes back to the window.
+//! never goes back to the window. The settings of dictation are here too, also when the text is made on this computer
+//! (`speech.rs`).
 
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock};
@@ -31,6 +32,50 @@ struct Settings {
     sounds: bool,
     /// Encrypted.
     key: Option<String>,
+    pub dictation: Dictation,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Dictation {
+    pub on: bool,
+    /// "auto", "hold" or "toggle": what the shortcut does.
+    mode: String,
+    /// The text is made on this computer.
+    pub local: bool,
+    /// The local speech model.
+    pub model: String,
+    /// The code of the language that is spoken; empty: found out.
+    pub language: String,
+}
+
+const MODES: [&str; 3] = ["auto", "hold", "toggle"];
+
+fn good_language(l: &str) -> bool {
+    l.is_empty() || (2..=3).contains(&l.len()) && l.bytes().all(|b| b.is_ascii_lowercase())
+}
+
+impl Dictation {
+    pub fn view(&self) -> Value {
+        json!({ "on": self.on, "mode": self.mode, "source": if self.local { "local" } else { "cloud" }, "model": self.model, "language": self.language })
+    }
+
+    /// `v`: what differs from these.
+    fn with(mut self, v: &Value) -> Self {
+        self.on = v["on"].as_bool().unwrap_or(self.on);
+        if let Some(m) = text(v, "mode").filter(|m| MODES.contains(m)) {
+            self.mode = m.into();
+        }
+        if let Some(s) = text(v, "source").filter(|s| ["local", "cloud"].contains(s)) {
+            self.local = s == "local";
+        }
+        if let Some(m) = text(v, "model") {
+            self.model = m.into();
+        }
+        if let Some(l) = text(v, "language").filter(|l| good_language(l)) {
+            self.language = l.into();
+        }
+        self
+    }
 }
 
 impl Settings {
@@ -39,7 +84,7 @@ impl Settings {
             "openai" => ("https://api.openai.com/v1", "gpt-4o-mini-transcribe", "tts-1", "alloy"),
             _ => ("", "gemini-3.5-flash-lite", "gemini-3.8-flash-lite-tts", "Kore"),
         };
-        Settings { provider: provider.into(), url: url.into(), stt_model: stt.into(), tts_model: tts.into(), voice: voice.into(), sounds: true, key: None }
+        Settings { provider: provider.into(), url: url.into(), stt_model: stt.into(), tts_model: tts.into(), voice: voice.into(), sounds: true, key: None, dictation: Dictation { on: true, mode: "auto".into(), local: true, model: String::new(), language: String::new() } }
     }
 
     fn view(&self) -> Value {
@@ -50,8 +95,10 @@ impl Settings {
         let base = Settings::preset("gemini");
         let key = text(v, "key").filter(|k| !k.is_empty()).map(Into::into);
         let sounds = v["sounds"] != false;
+        // Before models could run here, a key was the only way to dictate.
+        let dictation = Dictation { local: key.is_none(), ..base.dictation.clone() }.with(&v["dictation"]);
         // A file from before the choice of a service has the address and models of a local router: only the key stays.
-        let Some(provider) = text(v, "provider").filter(|p| ["gemini", "openai"].contains(p)) else { return Settings { key, sounds, ..base } };
+        let Some(provider) = text(v, "provider").filter(|p| ["gemini", "openai"].contains(p)) else { return Settings { key, sounds, dictation, ..base } };
         let own = |k: &str, other: String| text(v, k).map_or(other, Into::into);
         Settings {
             provider: provider.into(),
@@ -61,6 +108,7 @@ impl Settings {
             voice: own("voice", base.voice),
             sounds,
             key,
+            dictation,
         }
     }
 
@@ -107,7 +155,7 @@ impl VoiceStore {
     pub fn set(&mut self, v: &Value) -> Result<Value> {
         let mut next = self.data.clone();
         if let Some(p) = text(v, "provider").filter(|p| ["gemini", "openai"].contains(p) && *p != next.provider) {
-            next = Settings { sounds: next.sounds, key: next.key, ..Settings::preset(p) };
+            next = Settings { sounds: next.sounds, key: next.key, dictation: next.dictation, ..Settings::preset(p) };
         }
         if next.provider == "openai"
             && let Some(u) = v.get("url")
@@ -132,13 +180,32 @@ impl VoiceStore {
             }
             next.key = Some(self.secrets.encrypt(k)?);
         }
+        self.save(next)?;
+        Ok(self.view())
+    }
+
+    pub fn dictation(&self) -> &Dictation {
+        &self.data.dictation
+    }
+
+    pub fn has_key(&self) -> bool {
+        self.data.key.is_some()
+    }
+
+    pub fn set_dictation(&mut self, v: &Value) -> Result<()> {
+        let next = Settings { dictation: self.data.dictation.clone().with(v), ..self.data.clone() };
+        self.save(next)
+    }
+
+    fn save(&mut self, next: Settings) -> Result<()> {
         let mut file = next.view();
+        file["dictation"] = next.dictation.view();
         if let Some(k) = &next.key {
             file["key"] = k.clone().into();
         }
         write_private(&self.file, &file)?;
         self.data = next;
-        Ok(self.view())
+        Ok(())
     }
 
     /// For one request, without keeping the settings locked.
@@ -204,16 +271,19 @@ impl Voice {
         if wav.is_empty() || wav.len() > MAX_WAV {
             return Err("The recording is empty or too long.".into());
         }
+        let language = &self.data.dictation.language;
         if self.data.provider == "gemini" {
-            let input = json!([{ "type": "text", "text": LISTEN }, { "type": "audio", "data": BASE64_STANDARD.encode(wav), "mime_type": "audio/wav" }]);
+            let known = if language.is_empty() { String::new() } else { format!(" The speaker uses the language with the ISO 639 code \"{language}\".") };
+            let input = json!([{ "type": "text", "text": format!("{LISTEN}{known}") }, { "type": "audio", "data": BASE64_STANDARD.encode(wav), "mime_type": "audio/wav" }]);
             let parts = self.ask_gemini("text", json!({ "model": self.data.stt_model, "store": false, "input": input }))?;
             return Ok(trim(&parts.concat()).into());
         }
         let mark = format!("nayaka-{}", crate::http::token(16));
         // The name comes from the settings of the user; a line break in it must not add another field.
         let model = self.data.stt_model.replace(['\r', '\n'], " ");
+        let known = if language.is_empty() { String::new() } else { format!("--{mark}\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\n{language}\r\n") };
         let head = format!(
-            "--{mark}\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\n{model}\r\n--{mark}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"speech.wav\"\r\nContent-Type: audio/wav\r\n\r\n"
+            "{known}--{mark}\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\n{model}\r\n--{mark}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"speech.wav\"\r\nContent-Type: audio/wav\r\n\r\n"
         );
         let body = [head.as_bytes(), wav, format!("\r\n--{mark}--\r\n").as_bytes()].concat();
         let (_, out) = self.openai("/audio/transcriptions", &format!("multipart/form-data; boundary={mark}"), &body)?;

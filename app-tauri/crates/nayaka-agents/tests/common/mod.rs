@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use nayaka_agents::acp::Launch;
-use nayaka_agents::session::{AgentSession, EventFn, SaveFn, Setup, Timing};
+use nayaka_agents::session::{AgentSession, AllowFn, EventFn, SaveFn, Setup, Timing};
 use nayaka_data::memory::ProjectMemory;
 use nayaka_data::registry::Env;
 use serde_json::Value;
@@ -128,6 +128,7 @@ pub struct Opts {
     pub mcp: Vec<Value>,
     pub memory: Option<ProjectMemory>,
     pub save: Option<SaveFn>,
+    pub allow_all: Option<AllowFn>,
     pub timing: Timing,
 }
 
@@ -141,6 +142,7 @@ pub fn session_with(more: &[(&str, &str)], o: Opts) -> Test {
         mcp: o.mcp,
         memory: o.memory.map(Arc::new),
         save: o.save,
+        allow_all: o.allow_all,
         timing: o.timing,
     });
     Test { session, events }

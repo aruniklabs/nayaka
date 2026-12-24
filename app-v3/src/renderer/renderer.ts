@@ -3,10 +3,13 @@ import { ResponseWait } from "./response-wait";
 import { Activity, promptFailure } from "./activity";
 import { alertT, startI18n, tr, uiLocale } from "./i18n";
 import { initVoice, readButton } from "./voice";
+import { initDictation } from "./dictation";
+import { initVoicePage } from "./voice-page";
+import { initAgentsPage } from "./agents-page";
 import type { LazySessionApi, SavedSessionSummary } from "../main/preload";
 import { MAX_MEMBERS } from "../shared/types";
 import type {
-  AgentId, BuiltinAgentId, AgentInfo, AgentToggles, AttachmentView, ChangedFileView, CommitView, CostDay, DiffSourceView, ForeignSessionView, ProjectScriptsView, RegistryAgentView, WebhookHookView, WebhooksView, ScheduleInput, ScheduleView, CostView, QueuedView, GroupLayout, GroupMemberView, GroupSettings, RouterConfig, ImportItem, ImportPreview, ConfigOptionView, DetectedExtension, ExtensionDriftView, ExtensionInventory, MaoApi, McpInput, QuotaView, RemoteView, RegistryView, RepoStatus, SessionEvent,
+  AgentId, BuiltinAgentId, AgentInfo, AgentToggles, AppApi, AttachmentView, ChangedFileView, CommitView, CostDay, DiffSourceView, ForeignSessionView, ProjectScriptsView, WebhookHookView, WebhooksView, ScheduleInput, ScheduleView, CostView, QueuedView, GroupLayout, GroupMemberView, GroupSettings, RouterConfig, ImportItem, ImportPreview, ConfigOptionView, DetectedExtension, ExtensionDriftView, ExtensionInventory, MaoApi, McpInput, QuotaView, RemoteView, RegistryView, RepoStatus, SessionEvent,
   SessionState, StartResult, TokenUsageView, UiEvent, UsageView,
 } from "../shared/types";
 import { Terminal } from "@xterm/xterm";
@@ -25,14 +28,15 @@ import { renderBoard } from "./views/board";
 import { FIRST_TASK, GUIDE_STEPS, renderGuide, type GuideStep } from "./views/guide";
 import { renderGrid, type GridLayout } from "./views/grid";
 import { renderReview, type ReviewModel } from "./views/review";
-import { raw, toast } from "./views/dom";
+import { segments } from "./views/controls";
+import { button, raw, toast } from "./views/dom";
 import { renderSessions, toRow } from "./views/sessions";
 import { renderNeeds } from "./views/needs";
 import { initialRovingIndex, orderPermissionOptions, rovingIndex } from "./views/picker";
 
 declare global {
   interface Window {
-    mao: LazySessionApi;
+    mao: LazySessionApi & AppApi;
   }
 }
 
@@ -272,6 +276,7 @@ const ICONS: Record<string, string[]> = {
   paperclip: ["M13 7.5 8 12.5a3.2 3.2 0 0 1-4.5-4.5l5.2-5.2a2.1 2.1 0 0 1 3 3L6.6 11a1.1 1.1 0 0 1-1.5-1.5L10 4.6"],
   warn: ["M8 2 14.5 13.5h-13L8 2Z", "M8 6.5v3", "M8 11.6v.1"],
   plus: ["M8 3v10", "M3 8h10"],
+  more: ["M3.5 8h.01", "M8 8h.01", "M12.5 8h.01"],
 };
 
 function icon(name: keyof typeof ICONS, size = 16, extraClass = ""): SVGSVGElement {
@@ -294,11 +299,15 @@ function icon(name: keyof typeof ICONS, size = 16, extraClass = ""): SVGSVGEleme
   return svg;
 }
 
-function logo(agentId: AgentInfo["id"] | "group"): HTMLSpanElement {
+/** The logo of an agent: from the styles, from the agent list, or else the first letter of its name. */
+function logo(agentId: AgentInfo["id"] | "group", svg = agents.find((a) => a.id === agentId)?.icon): HTMLSpanElement {
   const l = el("span", "logo");
-  l.dataset.agent = agentId.startsWith("term:") ? "terminal" : agentId.startsWith("acp:") ? "custom" : agentId;
-  // Agent ACP buatan sendiri belum punya logo: huruf pertama namanya.
-  if (agentId.startsWith("acp:")) l.textContent = agentId.slice(4, 5).toUpperCase();
+  l.dataset.agent = agentId.startsWith("term:") ? "terminal" : agentId;
+  if (!agentId.startsWith("acp:")) return l;
+  l.dataset.agent = svg ? "drawn" : "custom";
+  // As a mask the drawing takes the colour of the theme, and nothing in the file can run.
+  if (svg) l.style.setProperty("--logo", `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+  else l.textContent = agentId.slice(4, 5).toUpperCase();
   return l;
 }
 
@@ -350,15 +359,7 @@ function setupNewSessionControls(): void {
   agentTip.hidden = true;
   document.body.append(agentTip);
   agentAddBtn.append(icon("plus", 16));
-  agentAddBtn.addEventListener("click", () => {
-    openMenu(agentAddBtn, [{ items: [
-      { label: "+ Agent dari ACP Registry", onSelect: () => void openRegistry() },
-      { label: "Manual", onSelect: () => {
-        termForm.hidden = false;
-        $<HTMLInputElement>("term-name").focus();
-      } },
-    ] }]);
-  });
+  agentAddBtn.addEventListener("click", () => openSettings("agents"));
   picker.addEventListener("pointerover", (ev) => {
     const opt = (ev.target as Element | null)?.closest<HTMLElement>(".agent-option");
     if (!opt || !picker.contains(opt)) return;
@@ -403,8 +404,7 @@ function setupNewSessionControls(): void {
 
 async function init(): Promise<void> {
   setupNewSessionControls();
-  agents = await mao.listAgents();
-  renderPicker();
+  setAgents(await mao.listAgents());
   setAgentsOpen(localStorageGet("agents-open") !== "false");
   mao.onEvent(onEvent);
   void loadCosts();
@@ -440,23 +440,18 @@ function agentOption(a: AgentInfo): HTMLElement {
   const checked = inGroup ? groupPick.includes(a.id as AgentId) : selectedAgent?.id === a.id;
   opt.setAttribute("role", inGroup ? "checkbox" : "radio");
   opt.setAttribute("aria-checked", String(checked));
-  opt.setAttribute("aria-disabled", String(!a.installed));
-  const ready = tr(a.installed ? "Siap dipakai" : "Belum terpasang");
-  const status = `${a.name}, ${ready}`;
-  opt.setAttribute("aria-label", !a.installed ? `${status}. ${tr(a.installHint)}` : status);
-  opt.title = !a.installed ? `${a.name} · ${ready}\n${tr(a.installHint)}` : a.name;
-  opt.dataset.tipName = a.installed ? a.name : `${a.name} · ${ready}`;
-  opt.dataset.tipHint = !a.installed ? tr(a.installHint) : a.kind === "terminal" && a.command ? a.command : "";
+  opt.setAttribute("aria-disabled", "false");
+  const how = !a.cli || inGroup ? "" : a.chatMissing ? "Opens in a terminal. Add chat in Settings > Agents." : "Opens in a terminal";
+  opt.setAttribute("aria-label", how ? `${a.name}. ${how}` : a.name);
+  opt.title = a.name;
+  opt.dataset.tipName = a.name;
+  opt.dataset.tipHint = how;
   opt.tabIndex = -1;
   opt.append(badge(a));
   const check = el("span", "agent-check");
   check.append(icon("check", 10));
   opt.append(check);
   opt.addEventListener("click", () => {
-    if (!a.installed) {
-      showAgentTip(opt);
-      return;
-    }
     if (inGroup) toggleGroupPick(a);
     else selectAgent(a);
   });
@@ -464,76 +459,46 @@ function agentOption(a: AgentInfo): HTMLElement {
     const order = groupPick.indexOf(a.id as AgentId);
     opt.append(el("span", "pick-order", order >= 0 ? String(order + 1) : ""));
   }
-  if (!a.custom) return opt;
-  const row = el("div", "agent-row");
-  const del = el("button", "icon-btn agent-remove");
-  del.type = "button";
-  del.title = `Hapus ${a.name} dari daftar`;
-  del.setAttribute("aria-label", del.title);
-  del.append(icon("cross", 14));
-  del.addEventListener("click", async () => {
-    const msg = a.registry
-      ? `Hapus ${a.name} dari daftar? File program yang dipasang dari ACP Registry ikut dihapus.`
-      : `Hapus agent "${a.name}" dari daftar? Programnya sendiri tidak dihapus.`;
-    if (!(await confirmDialog("Hapus agent", msg, "Hapus"))) return;
-    try {
-      agents = await mao.removeCustomAgent(a.id);
-      if (selectedAgent?.id === a.id) selectedAgent = null;
-      renderPicker();
-    } catch (err) {
-      startError.textContent = cleanError(err);
-    }
-  });
-  row.append(opt, del);
-  return row;
+  return opt;
 }
 
-/** Daftar agent di Sesi baru: agent ACP, lalu agent terminal (adapter PTY). */
+/** Agents that can chat: only those join groups, schedules and webhooks. `keep` stays although it was turned off. */
+function chatAgents(keep?: string): AgentInfo[] {
+  return agents.filter((a) => a.id === keep || (!a.off && (a.ways ?? ["chat"]).includes("chat")));
+}
+
+/** Everything that shows agents follows the new list. */
+function setAgents(all: AgentInfo[]): void {
+  agents = all;
+  renderPicker();
+  scheduleViewsRender();
+  agentsPage?.changed();
+}
+
+/** The agents for a new session: those on this computer that are on in Settings > Agents. */
 function renderPicker(): void {
   modeButtons.single.setAttribute("aria-checked", String(newMode === "single"));
   modeButtons.group.setAttribute("aria-checked", String(newMode === "group"));
   groupHint.hidden = newMode !== "group";
-  const acp = agents.filter((a) => a.kind === "acp");
-  if (newMode === "group") {
-    termForm.hidden = true;
-    groupPick = groupPick.filter((id) => agents.some((a) => a.id === id && a.installed));
-    picker.replaceChildren(...acp.map(agentOption));
-  } else {
-    picker.replaceChildren(...acp.map(agentOption));
+  const ready = (newMode === "group" ? chatAgents() : agents.filter((a) => !a.off)).filter((a) => a.installed);
+  if (newMode === "group") groupPick = groupPick.filter((id) => ready.some((a) => a.id === id));
+  picker.replaceChildren(...ready.map(agentOption));
+  if (!ready.length) {
+    const none = button("Choose an agent to install", false, () => openSettings("agents"));
+    none.classList.add("picker-empty");
+    picker.append(none);
   }
   const options = [...picker.querySelectorAll<HTMLButtonElement>(".agent-option")];
-  const active = initialRovingIndex(
-    options.map((o) => o.getAttribute("aria-checked") === "true"),
-    options.map((o) => !!agents.find((a) => a.id === o.dataset.agent)?.installed),
-  );
+  const active = initialRovingIndex(options.map((o) => o.getAttribute("aria-checked") === "true"), options.map(() => true));
   options.forEach((o, i) => { o.tabIndex = i === active ? 0 : -1; });
-  agentGroup.querySelector(".agent-install-note")?.remove();
-  // Agent yang belum terpasang: tampilkan cara memasangnya di bawah daftar (tombolnya nonaktif).
-  const missing = agents.filter((a) => !a.installed);
-  if (missing.length) {
-    const note = el("div", "agent-install-note");
-    for (const a of missing) {
-      const d = el("details", "agent-install");
-      const p = el("p", undefined, a.installHint);
-      d.append(el("summary", undefined, `Cara memasang ${a.name}`), p);
-      if (a.kind === "acp") {
-        const btn = el("button", "primary small", `Pasang ${a.name}`);
-        btn.type = "button";
-        btn.addEventListener("click", () => void installAgent(a, btn));
-        d.append(btn);
-      }
-      note.append(d);
-    }
-    agentGroup.append(note);
-  }
   if (newMode === "group") {
     syncStart();
     return;
   }
-  const keep = selectedAgent && agents.find((a) => a.id === selectedAgent!.id && a.installed);
-  const first = keep || agents.find((a) => a.installed);
-  if (first) selectAgent(first);
-  else renderAgentsCurrent();
+  const first = ready.find((a) => a.id === selectedAgent?.id) ?? ready[0];
+  if (first) return selectAgent(first);
+  selectedAgent = null;
+  syncStart();
 }
 
 // Sesi baru: satu agent, atau grup berisi beberapa agent ACP.
@@ -568,7 +533,7 @@ for (const mode of ["single", "group"] as const) {
     if (newMode === mode) return;
     newMode = mode;
     localStorageSet("new-mode", mode);
-    if (mode === "group" && !groupPick.length && selectedAgent?.kind === "acp") groupPick = [selectedAgent.id as AgentId];
+    if (mode === "group" && !groupPick.length && selectedAgent && chatAgents().includes(selectedAgent)) groupPick = [selectedAgent.id as AgentId];
     renderPicker();
   });
 }
@@ -589,44 +554,19 @@ function syncStart(): void {
     delete startBtn.dataset.agent;
   } else if (selectedAgent) {
     startBtn.dataset.agent = selectedAgent.id;
-    startBtn.textContent = `Mulai sesi ${selectedAgent.name}`;
+    startBtn.textContent = selectedAgent.cli ? `Open ${selectedAgent.name} in a terminal` : `Mulai sesi ${selectedAgent.name}`;
+  } else {
+    delete startBtn.dataset.agent;
+    startBtn.textContent = "Mulai sesi";
   }
   syncSeparate();
   // Riwayat proyek hanya untuk sesi satu agent ACP.
-  const noMemory = group || selectedAgent?.kind === "terminal";
+  const noMemory = group || !selectedAgent || !!selectedAgent.cli;
   shareMemory.disabled = noMemory;
   shareMemory.closest("label")?.classList.toggle("is-off", noMemory);
   renderAgentsCurrent();
   updateStart();
 }
-
-const termForm = $<HTMLFormElement>("term-form");
-termForm.addEventListener("submit", async (ev) => {
-  ev.preventDefault();
-  const err = $<HTMLDivElement>("term-error");
-  err.textContent = "";
-  const args = $<HTMLInputElement>("term-args").value.trim();
-  const input = {
-    name: $<HTMLInputElement>("term-name").value,
-    command: $<HTMLInputElement>("term-command").value,
-    args: args ? args.split(/\s+/) : [],
-  };
-  try {
-    const before = new Set(agents.map((a) => a.id));
-    agents = await mao.addAcpAgent(input);
-    const added = agents.find((a) => !before.has(a.id));
-    termForm.reset();
-    termForm.hidden = true;
-    if (added) selectedAgent = added;
-    renderPicker();
-  } catch (e) {
-    err.textContent = cleanError(e);
-  }
-});
-$<HTMLButtonElement>("term-cancel").addEventListener("click", () => {
-  termForm.reset();
-  termForm.hidden = true;
-});
 
 // Daftar agent bisa diciutkan. Saat ciut, hanya agent yang sedang dipilih yang terlihat di tombolnya.
 const agentsToggle = $<HTMLButtonElement>("agents-toggle");
@@ -643,7 +583,7 @@ function renderAgentsCurrent(): void {
   const open = agentsToggle.getAttribute("aria-expanded") === "true";
   agentsCurrent.replaceChildren();
   if (open) {
-    agentsCurrent.textContent = newMode === "single" && selectedAgent ? selectedAgent.name : `${agents.filter((a) => a.installed).length} siap`;
+    agentsCurrent.textContent = newMode === "single" && selectedAgent ? selectedAgent.name : `${agents.filter((a) => a.installed && !a.off).length} siap`;
     agentsToggle.title = "Ciutkan daftar agent";
   } else if (newMode === "group") {
     if (groupPick.length) agentsCurrent.append(groupBadge(groupPick.map((agentId) => ({ agentId })), true));
@@ -764,7 +704,8 @@ startBtn.addEventListener("click", async () => {
   const agent = selectedAgent;
   startBtn.disabled = true;
   try {
-    const res = await mao.startSession(agent.id, folder, useWt.checked && !useWt.disabled, shareMemory.checked && !shareMemory.disabled);
+    const separate = useWt.checked && !useWt.disabled;
+    const res = agent.cli ? await mao.startCli(agent.id, folder, separate) : await mao.startSession(agent.id, folder, separate, shareMemory.checked && !shareMemory.disabled);
     addSession(res.key, agent, folder, res.worktree, res.terminal === true);
     setNewOpen(false);
   } catch (err) {
@@ -1807,10 +1748,45 @@ promptEl.addEventListener("keydown", event => {
 
 const checkingNotes = new WeakSet<UiSession>();
 
+/** Runs a call that adds an agent, and selects the new one for the next session. */
+async function addAgent(add: () => Promise<AgentInfo[]>): Promise<void> {
+  const before = new Set(agents.map((a) => a.id));
+  const all = await add();
+  const added = all.find((a) => !before.has(a.id));
+  if (added && !added.off) selectedAgent = added;
+  setAgents(all);
+  if (added) toast(`${added.name} was added.`, "ok");
+}
+
+/** An agent that Nayaka does not know: the user gives its command. */
+async function addOwnAgent(): Promise<void> {
+  const f = { name: field("Name", false), cmd: field("Command", false), args: field("Arguments", false) };
+  f.name.input.placeholder = "Qwen Code";
+  f.cmd.input.placeholder = "qwen";
+  const hint = el("p", "dialog-note");
+  let terminal = false;
+  const pick = (v: "chat" | "cli") => {
+    terminal = v === "cli";
+    f.args.input.placeholder = terminal ? "None" : "--acp";
+    hint.textContent = terminal
+      ? "The program opens in a terminal, just as if you typed the command yourself."
+      : "For a chat the program must speak ACP (Agent Client Protocol). Its arguments turn that on, for example --acp for Qwen Code.";
+  };
+  const way = el("div");
+  way.setAttribute("aria-label", "How it opens");
+  segments(way, [["chat", "Chat"], ["cli", "CLI"]], "chat", pick);
+  pick("chat");
+  const body = el("div", "dialog-body");
+  body.append(f.name.wrap, way, f.cmd.wrap, f.args.wrap, hint);
+  await modal("Add your own agent", body, "Add agent", false, () => addAgent(() => mao.addAcpAgent({
+    name: f.name.input.value, command: f.cmd.input.value, args: f.args.input.value, terminal,
+  })));
+}
+
 /** Menambah agent yang berjalan di komputer lain lewat SSH. */
 async function addSshAgentFlow(): Promise<void> {
   const f = {
-    name: field("Nama agent", false, "Claude di server"),
+    name: field("Nama agent", false, "Claude on a server"),
     host: field("Alamat server", false, ""),
     user: field("Pengguna (opsional)", false, ""),
     port: field("Port (opsional)", false, ""),
@@ -1823,19 +1799,10 @@ async function addSshAgentFlow(): Promise<void> {
     ...Object.values(f).map((x) => x.wrap),
     el("p", "dialog-note", "Login memakai kunci SSH atau ssh-agent milikmu (tanpa kata sandi). Agent bekerja di komputer jauh itu, jadi matikan \"Kerjakan di salinan terpisah\" saat memulai sesi. Agent harus sudah terpasang di server."),
   );
-  if (!(await modal("Agent lewat SSH", body, "Tambah"))) return;
-  try {
-    const before = new Set(agents.map((a) => a.id));
-    agents = await mao.addSshAgent({
-      name: f.name.input.value, host: f.host.input.value, user: f.user.input.value, port: f.port.input.value,
-      identity: f.identity.input.value, remoteDir: f.dir.input.value, remoteCommand: f.cmd.input.value,
-    });
-    const added = agents.find((a) => !before.has(a.id));
-    if (added) selectedAgent = added;
-    renderPicker();
-  } catch (err) {
-    alertT(cleanError(err));
-  }
+  await modal("Agent lewat SSH", body, "Tambah", false, () => addAgent(() => mao.addSshAgent({
+    name: f.name.input.value, host: f.host.input.value, user: f.user.input.value, port: f.port.input.value,
+    identity: f.identity.input.value, remoteDir: f.dir.input.value, remoteCommand: f.cmd.input.value,
+  })));
 }
 
 // ---- Bandingkan hasil antar agent ----
@@ -1946,7 +1913,8 @@ function confirmDialog(title: string, message: string, okLabel: string): Promise
   return modal(title, body, okLabel);
 }
 
-function modal(title: string, body: HTMLElement, okLabel: string, wide = false): Promise<boolean> {
+/** `submit` runs when the user agrees; when it fails the dialog stays open with the reason. */
+function modal(title: string, body: HTMLElement, okLabel: string, wide = false, submit?: () => Promise<void>): Promise<boolean> {
   return new Promise((resolveModal) => {
     const dlg = document.createElement("dialog");
     dlg.className = wide ? "app-dialog wide" : "app-dialog";
@@ -1971,7 +1939,23 @@ function modal(title: string, body: HTMLElement, okLabel: string, wide = false):
       ev.preventDefault();
       done(false);
     });
-    ok.addEventListener("click", () => done(true));
+    ok.addEventListener("click", async () => {
+      if (submit) {
+        err.textContent = "";
+        ok.disabled = true;
+        try {
+          await submit();
+        } catch (e) {
+          err.textContent = cleanError(e);
+          ok.disabled = false;
+          return;
+        }
+      }
+      done(true);
+    });
+    if (submit) body.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" && ev.target instanceof HTMLInputElement && !ok.disabled) ok.click();
+    });
     dlg.showModal();
     (body.querySelector("input, textarea") as HTMLElement | null)?.focus();
   });
@@ -3536,7 +3520,7 @@ inviteBtn.addEventListener("click", () => {
   const s = activeKey ? sessions.get(activeKey) : undefined;
   if (!s) return;
   const inSession = new Set<string>(s.group ? s.group.members.map((m) => m.agentId) : [s.agent.id]);
-  const choices = agents.filter((a) => a.kind === "acp" && !inSession.has(a.id));
+  const choices = chatAgents().filter((a) => !inSession.has(a.id));
   const items: MenuItem[] = choices.map((a) => ({
     label: a.name,
     desc: a.installed ? undefined : "Belum terpasang",
@@ -3618,36 +3602,38 @@ function loginActions(s: UiSession, speaker: string | undefined, hint: string): 
 const loginOrigin = new Map<string, { key: string; name: string }>();
 
 /** Dipanggil saat program di terminal login selesai. */
-/** Terminal pemasangan yang sedang berjalan: setelah selesai, daftar agent dimuat ulang. */
-const installTerms = new Set<string>();
+/** Terminals in which an agent is installed or updated: the list of agents is read again afterwards. */
+const installTerms = new Map<string, "install" | "update">();
 
-async function installAgent(a: AgentInfo, btn: HTMLButtonElement): Promise<void> {
-  btn.disabled = true;
-  try {
-    const res = await mao.installAgent(a.id as AgentId);
-    if ("url" in res) {
-      startError.textContent = `Halaman unduhan ${a.name} dibuka di browser. Setelah terpasang, buka ulang aplikasi.`;
-      return;
-    }
-    addSession(res.key, { id: "term:install", name: `Pasang ${a.name}`, kind: "terminal", installed: true, installHint: "", loginHint: "" }, "Installation", undefined, true);
-    installTerms.add(res.key);
-    activate(res.key);
-  } catch (err) {
-    startError.textContent = cleanError(err);
-  } finally {
-    btn.disabled = false;
-  }
+async function installAgent(a: AgentInfo): Promise<void> {
+  const res = await mao.installAgent(a.id as AgentId);
+  if ("url" in res) return;
+  openTask(res.key, `Pasang ${a.name}`, "Installation");
+  installTerms.set(res.key, "install");
+}
+
+async function updateAgent(a: AgentInfo): Promise<void> {
+  const res = await mao.updateAgent(a.id);
+  openTask(res.key, `Update ${a.name}`, "Agent update");
+  installTerms.set(res.key, "update");
+}
+
+/** A terminal in which Nayaka runs one command for the user. */
+function openTask(key: string, name: string, where: string): void {
+  addSession(key, { id: "term:install", name, kind: "terminal", installed: true, installHint: "", loginHint: "" }, where, undefined, true);
 }
 
 async function installFinished(termKey: string): Promise<void> {
+  const task = installTerms.get(termKey);
   if (!installTerms.delete(termKey)) return;
-  agents = await mao.listAgents();
-  renderPicker();
-  scheduleViewsRender();
-  const t = sessions.get(termKey);
+  setAgents(await mao.listAgents());
   const note = el("div", "login-done");
-  note.append(el("span", undefined, "Pemasangan selesai. Daftar agent sudah diperbarui; agent yang berhasil dipasang sekarang bisa dipilih."));
-  t?.term?.host.parentElement?.append(note);
+  note.append(el("span", undefined, task === "update"
+    ? "The update command has finished. New sessions use the new version."
+    : "Pemasangan selesai. Daftar agent sudah diperbarui; agent yang berhasil dipasang sekarang bisa dipilih."),
+    button("Back to Agents", true, () => openSettings("agents")));
+  sessions.get(termKey)?.term?.host.parentElement?.append(note);
+  if (task === "update") void agentsPage.check();
 }
 
 function loginFinished(termKey: string): void {
@@ -4060,7 +4046,7 @@ function renderFirstSteps(board: HTMLElement): void {
 }
 
 function runGuideStep(step: GuideStep): void {
-  if (step === "agent") return showOnboarding();
+  if (step === "agent") return openSettings("agents");
   if (step === "folder") return $<HTMLButtonElement>("pick-folder").click();
   if (step === "review") return setView("review");
   if (step === "session") {
@@ -6182,7 +6168,6 @@ function setCostOpen(open: boolean): void {
     closePopover();
     void loadCosts();
     void loadRouter();
-    void loadAccounts();
   }
 }
 
@@ -6629,7 +6614,7 @@ async function saveSchedule(input: ScheduleInput): Promise<boolean> {
 }
 
 async function scheduleForm(cur?: ScheduleView): Promise<void> {
-  const acp = agents.filter((a) => a.kind === "acp");
+  const acp = chatAgents(cur?.agentId);
   const name = field("Nama", false, cur?.name ?? "");
   name.input.placeholder = "Tes pagi";
   const agentSel = el("select");
@@ -6908,6 +6893,7 @@ function openCodeCard(): HTMLElement {
 
 async function loadAccounts(): Promise<void> {
   const box = $<HTMLDivElement>("account-list");
+  if (!box.childElementCount) box.append(el("p", "ext-empty", "Reading your accounts…"));
   let data: Awaited<ReturnType<MaoApi["listAccounts"]>>;
   let quota: Record<string, QuotaView> = {};
   try {
@@ -6961,8 +6947,6 @@ async function loadAccounts(): Promise<void> {
         try {
           const res = await mao.startLogin(agent, id);
           addSession(res.key, { id: "term:login", name: `Login ${name} (${label})`, kind: "terminal", installed: true, installHint: "", loginHint: "" }, "Account login", undefined, true);
-          setCostOpen(false);
-          activate(res.key);
         } catch (err) {
           alertT(cleanError(err));
         }
@@ -7343,7 +7327,7 @@ $<HTMLButtonElement>("vs-theme-remove").addEventListener("click", () => {
 
 // ---------- Pintasan keyboard yang bisa diubah ----------
 
-type ShortcutId = "palette" | "newSession" | "togglePanel" | "nextSession" | "prevSession" | "settings" | "split";
+type ShortcutId = "palette" | "newSession" | "togglePanel" | "nextSession" | "prevSession" | "settings" | "split" | "dictate";
 const SHORTCUTS: { id: ShortcutId; label: string; def: string }[] = [
   { id: "palette", label: "Buka palet perintah dan pencarian", def: "Ctrl+K" },
   { id: "newSession", label: "Sesi baru", def: "Ctrl+N" },
@@ -7352,6 +7336,7 @@ const SHORTCUTS: { id: ShortcutId; label: string; def: string }[] = [
   { id: "prevSession", label: "Sesi sebelumnya", def: "Ctrl+Shift+[" },
   { id: "settings", label: "Buka Pengaturan", def: "Ctrl+," },
   { id: "split", label: "Buka/tutup panel terbagi", def: "Ctrl+\\" },
+  { id: "dictate", label: "Dictate", def: "Ctrl+E" },
 ];
 
 const CODE_KEYS: Record<string, string> = { BracketRight: "]", BracketLeft: "[", Comma: ",", Period: ".", Slash: "/", Backslash: "\\", Semicolon: ";", Quote: "'", Minus: "-", Equal: "=", Backquote: "`" };
@@ -7374,7 +7359,9 @@ function shortcutMap(): Record<ShortcutId, string> {
   } catch {
     saved = {};
   }
-  return Object.fromEntries(SHORTCUTS.map((x) => [x.id, typeof saved[x.id] === "string" ? saved[x.id] : x.def])) as Record<ShortcutId, string>;
+  // Keys the user gave to something else are no longer the default of another.
+  const own = Object.values(saved);
+  return Object.fromEntries(SHORTCUTS.map((x) => [x.id, typeof saved[x.id] === "string" ? saved[x.id] : own.includes(x.def) ? "" : x.def])) as Record<ShortcutId, string>;
 }
 
 function shortcutLabel(id: ShortcutId): string {
@@ -7398,6 +7385,7 @@ function renderShortcuts(): void {
     row.append(el("span", undefined, x.label), b);
     return row;
   }));
+  voicePage.draw();
 }
 
 $<HTMLButtonElement>("keys-reset").addEventListener("click", () => {
@@ -7565,14 +7553,15 @@ function showOnboarding(): void {
   for (const a of agents.filter((x) => x.kind === "acp").slice(0, 6)) {
     const row = el("div", "onboard-agent");
     row.append(badge(a), el("span", "onboard-agent-name", a.name));
-    const status = el("span", a.installed ? "onboard-status ok" : "onboard-status", a.installed ? "Siap" : "Belum terpasang");
+    const status = el("span", a.installed ? "onboard-status ok" : "onboard-status", a.chatMissing ? "Terminal only" : a.installed ? "Siap" : "Belum terpasang");
     row.append(status);
-    if (!a.installed) {
-      const btn = el("button", "small", "Pasang");
+    if (!a.installed || a.chatMissing) {
+      const btn = el("button", "small", a.chatMissing ? "Add chat" : "Pasang");
+      if (a.chatMissing) btn.title = "Downloads the adapter that a chat needs from npmjs.com";
       btn.type = "button";
       btn.addEventListener("click", () => {
         dlg.close();
-        void installAgent(a, btn);
+        installAgent(a).catch((err) => toast(cleanError(err), "err"));
       });
       row.append(btn);
     } else {
@@ -7651,7 +7640,52 @@ function showOnboarding(): void {
 const settingsPage = $<HTMLElement>("settings-page");
 const openSettingsBtn = $<HTMLButtonElement>("open-settings");
 
-function setSettingsOpen(open: boolean): void {
+/** One topic at a time; in a phone-sized window, without the menu, all of them below each other. */
+const allPanes = matchMedia("(max-width: 600px)");
+const settingsMenu = document.querySelector<HTMLElement>(".section-nav-settings")!;
+const settingsSearch = $<HTMLInputElement>("settings-search");
+const paneLinks = [...settingsMenu.querySelectorAll<HTMLButtonElement>("[data-pane]")];
+const paneOf = (name: string) => settingsPage.querySelector<HTMLElement>(`.set-pane[data-pane="${name}"]`);
+let settingsPane = "agents";
+
+/** What a topic needs to know from the app, read when it comes on screen. */
+const PANE_LOAD: Record<string, () => void> = {
+  agents: () => agentsPage.open(),
+  accounts: () => void loadAccounts(),
+  voice: () => {
+    voiceSetup.load();
+    voicePage.open();
+  },
+  look: syncAppearance,
+  keys: () => renderShortcuts(),
+  cleanup: () => void loadCleanup(),
+  remote: () => void loadRemote(),
+  about: () => void loadAbout(),
+  deleg: () => void mao.getDelegation().then((on) => ($<HTMLInputElement>("deleg-toggle").checked = on)),
+  bg: () => {
+    void mao.getBackground().then((b) => {
+      $<HTMLInputElement>("bg-tray").checked = b.tray;
+      $<HTMLInputElement>("bg-notify").checked = b.notify;
+      $<HTMLInputElement>("bg-restore").checked = b.restore;
+      $<HTMLInputElement>("bg-notify-others").checked = b.notifyOthers;
+    });
+    void loadLogin();
+  },
+};
+
+function showPane(name: string): void {
+  if (!paneOf(name)) return;
+  settingsPane = name;
+  for (const link of paneLinks) {
+    if (link.dataset.pane === name) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  for (const pane of settingsPage.querySelectorAll<HTMLElement>(".set-pane")) pane.classList.toggle("is-current", pane.dataset.pane === name);
+  if (!allPanes.matches) settingsPage.scrollTop = 0;
+  PANE_LOAD[name]?.();
+}
+
+function setSettingsOpen(open: boolean, pane = settingsPane): void {
   if (open && !costPage.hidden) setCostOpen(false);
   if (open && !extPage.hidden) setExtOpen(false);
   if (open && !autoPage.hidden) setAutoOpen(false);
@@ -7661,23 +7695,85 @@ function setSettingsOpen(open: boolean): void {
   openSettingsBtn.setAttribute("aria-pressed", String(open));
   if (!open) return;
   closePopover();
-  syncAppearance();
-  void loadCleanup();
-  void loadRemote();
-  void mao.getDelegation().then((on) => ($<HTMLInputElement>("deleg-toggle").checked = on));
-  void mao.getBackground().then((b) => {
-    $<HTMLInputElement>("bg-tray").checked = b.tray;
-    $<HTMLInputElement>("bg-notify").checked = b.notify;
-    $<HTMLInputElement>("bg-restore").checked = b.restore;
-    $<HTMLInputElement>("bg-notify-others").checked = b.notifyOthers;
-  });
-  void loadLogin();
-  renderShortcuts();
-  void loadAbout();
+  if (settingsSearch.value) {
+    settingsSearch.value = "";
+    searchSettings();
+  }
+  if (allPanes.matches) for (const [name, load] of Object.entries(PANE_LOAD)) if (name !== pane) load();
+  showPane(pane);
 }
 
+function openSettings(pane: string): void {
+  setSettingsOpen(true, pane);
+  const title = paneOf(pane)?.querySelector<HTMLElement>("h2");
+  if (!title) return;
+  title.tabIndex = -1;
+  title.focus({ preventScroll: true });
+  if (allPanes.matches) title.scrollIntoView({ block: "start" });
+}
+
+/** Where the words of the search stand in a topic. */
+function findSetting(pane: HTMLElement, words: string[]): HTMLElement | undefined {
+  const parts = pane.querySelectorAll<HTMLElement>("h2, h3, .set-name, .set-sub, .set-row, .edit-revert, .dialog-field, .ag-name, .ext-lead, .ext-head p, .account-head, .budget-form label");
+  return [...parts].find((x) => {
+    const text = (x.textContent ?? "").toLowerCase();
+    return words.every((w) => text.includes(w));
+  });
+}
+
+function searchSettings(): void {
+  const words = settingsSearch.value.toLowerCase().split(/\s+/).filter(Boolean);
+  for (const link of paneLinks) {
+    const name = (link.textContent ?? "").toLowerCase();
+    link.hidden = words.length > 0 && !words.every((w) => name.includes(w)) && !findSetting(paneOf(link.dataset.pane!)!, words);
+  }
+  for (const group of settingsMenu.querySelectorAll<HTMLElement>(".set-group")) group.hidden = !group.querySelector("[data-pane]:not([hidden])");
+  $("settings-none").hidden = paneLinks.some((link) => !link.hidden);
+}
+
+for (const link of paneLinks) {
+  link.addEventListener("click", () => {
+    showPane(link.dataset.pane!);
+    const words = settingsSearch.value.toLowerCase().split(/\s+/).filter(Boolean);
+    if (words.length) findSetting(paneOf(link.dataset.pane!)!, words)?.scrollIntoView({ block: "center" });
+  });
+}
+settingsSearch.addEventListener("input", searchSettings);
+settingsSearch.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter") paneLinks.find((link) => !link.hidden)?.click();
+  else if (ev.key === "Escape" && settingsSearch.value) {
+    ev.preventDefault();
+    settingsSearch.value = "";
+    searchSettings();
+  }
+});
+
 openSettingsBtn.addEventListener("click", () => setSettingsOpen(settingsPage.hidden));
-$<HTMLButtonElement>("close-settings").addEventListener("click", () => setSettingsOpen(false));
+$<HTMLButtonElement>("close-settings").addEventListener("click", () => {
+  setSettingsOpen(false);
+  openSettingsBtn.focus();
+});
+
+const agentsPage = initAgentsPage(mao, {
+  agents: () => agents,
+  setAgents,
+  logo: (id, svg) => logo(id as AgentInfo["id"], svg),
+  icon: (name, size) => icon(name, size),
+  menu: (anchor, items) => openMenu(anchor, [{ items: items.map((x) => ({ label: x.label, onSelect: x.run })) }], true),
+  confirm: confirmDialog,
+  error: cleanError,
+  install: installAgent,
+  login: (a) => openLogin(a),
+  update: updateAgent,
+  addOwn: addOwnAgent,
+  addSsh: addSshAgentFlow,
+  openAccounts: () => openSettings("accounts"),
+});
+
+async function openLogin(a: AgentInfo): Promise<void> {
+  const res = await mao.startLogin(a.id as AgentId);
+  addSession(res.key, { id: "term:login", name: `Login ${a.name}`, kind: "terminal", installed: true, installHint: "", loginHint: "" }, "Login akun", undefined, true);
+}
 
 // Warna aksen: tiap palet mengatur permukaan dan aksen untuk tema gelap dan terang (lihat styles.css).
 const PALETTES: { id: string; name: string; dot: string }[] = [
@@ -7824,7 +7920,7 @@ function closePages(): void {
   if (!extPage.hidden) setExtOpen(false);
 }
 
-for (const link of document.querySelectorAll<HTMLButtonElement>(".section-link")) {
+for (const link of document.querySelectorAll<HTMLButtonElement>(".section-link[data-section]")) {
   link.addEventListener("click", () => {
     const heading = document.getElementById(link.dataset.section!);
     if (!heading) return;
@@ -7882,6 +7978,7 @@ function commands(): Command[] {
     { label: "Sesi baru", hint: "Pilih agent dan folder", keys: shortcutLabel("newSession"), run: newSession },
     { label: "Tampilkan layar sambutan", hint: "Status agent dan pilihan tampilan", run: showOnboarding },
     { label: "Show getting started", hint: "Five steps from the first agent to the first review", run: showFirstSteps },
+    ...paneLinks.map((link) => ({ label: `Settings: ${tr(link.textContent ?? "")}`, run: () => openSettings(link.dataset.pane!) })),
     { label: "Tambah agent lewat SSH…", hint: "Agent di server atau komputer lain", run: () => void addSshAgentFlow() },
   ];
   if (s) {
@@ -8040,6 +8137,8 @@ document.addEventListener("keydown", (ev) => {
   if (!combo) return;
   const map = shortcutMap();
   const hit = (Object.keys(map) as ShortcutId[]).find((id) => map[id] === combo);
+  // It takes its keys itself. While it is off they belong to the terminal.
+  if (hit === "dictate") return;
   if (hit) {
     ev.preventDefault();
     if (hit === "palette") {
@@ -8072,8 +8171,8 @@ document.addEventListener("keydown", (ev) => {
 // ---------- Language (English only) ----------
 
 void mao.setUiLang("en").catch(() => undefined);
-// P7: the nine fixed selects use the styled listbox; the native element stays underneath.
-for (const id of ["set-theme", "set-zoom", "set-time", "set-diff", "set-sort", "set-group", "router-fallback", "mcp-transport", "diff-source"]) {
+// P7: the fixed selects use the styled listbox; the native element stays underneath.
+for (const id of ["voice-provider", "set-theme", "set-zoom", "set-time", "set-diff", "set-sort", "set-group", "router-fallback", "mcp-transport", "diff-source"]) {
   enhanceSelect($<HTMLSelectElement>(id));
 }
 for (const k of document.querySelectorAll("kbd")) k.textContent = keyText(k.textContent ?? "");
@@ -8176,7 +8275,7 @@ async function saveHook(input: Parameters<MaoApi["saveWebhook"]>[0]): Promise<bo
 }
 
 async function webhookForm(cur?: WebhookHookView): Promise<void> {
-  const acp = agents.filter((a) => a.kind === "acp");
+  const acp = chatAgents(cur?.agentId);
   const name = field("Nama", false, cur?.name ?? "");
   name.input.placeholder = "e.g. New GitHub issue";
   const agentSel = el("select");
@@ -8274,135 +8373,6 @@ $<HTMLButtonElement>("hook-out-test").addEventListener("click", async () => {
   }
 });
 
-// ---------- ACP Registry ----------
-
-const METHOD_LABEL: Record<string, string> = { binary: "ready-made program", npx: "via npm (needs Node.js)", uvx: "via uv (needs uv)" };
-let registryLogListener: ((id: string, text: string) => void) | null = null;
-mao.onRegistryLog(({ id, text }) => registryLogListener?.(id, text));
-
-/** Jendela daftar agent ACP Registry: cari, pasang, perbarui. */
-async function openRegistry(): Promise<void> {
-  const dlg = document.createElement("dialog");
-  dlg.className = "app-dialog wide registry-dialog";
-  const head = el("div", "dialog-head", "ACP Registry");
-  const body = el("div", "dialog-body");
-  const search = el("input", "foreign-search");
-  search.type = "search";
-  search.placeholder = "Search agents, e.g. qwen, kiro, gemini";
-  search.setAttribute("aria-label", "Search agents");
-  const note = el("p", "dialog-note", "Daftar resmi agent yang mendukung ACP. Agent di sini adalah program pihak ketiga: periksa pembuat dan lisensinya sebelum memasang. Program dipasang ke folder data Nayaka, bukan ke sistem.");
-  const list = el("ul", "ext-list registry-list");
-  list.append(el("li", "ext-empty", "Memuat ACP Registry…"));
-  body.append(note, search, list);
-  const foot = el("div", "dialog-foot");
-  const err = el("div", "dialog-error");
-  err.setAttribute("role", "alert");
-  const reload = el("button", "ghost", "Muat ulang");
-  reload.type = "button";
-  const close = el("button", "primary", "Tutup");
-  close.type = "button";
-  foot.append(err, reload, close);
-  dlg.append(head, body, foot);
-  document.body.append(dlg);
-  const done = () => {
-    registryLogListener = null;
-    dlg.close();
-    dlg.remove();
-  };
-  close.addEventListener("click", done);
-  dlg.addEventListener("cancel", (ev) => {
-    ev.preventDefault();
-    done();
-  });
-  dlg.showModal();
-  search.focus();
-
-  let items: RegistryAgentView[] = [];
-  const statusOf = new Map<string, HTMLElement>();
-  registryLogListener = (id, text) => {
-    const line = text.trim().split(/\r?\n/).filter(Boolean).pop();
-    const st = statusOf.get(id);
-    if (st && line) st.textContent = line.slice(0, 160);
-  };
-
-  const render = () => {
-    const q = search.value.trim().toLowerCase();
-    const shown = items.filter((a) => !q || `${a.name} ${a.id} ${a.description} ${(a.authors ?? []).join(" ")}`.toLowerCase().includes(q));
-    if (!shown.length) {
-      list.replaceChildren(el("li", "ext-empty", items.length ? "Tidak ada yang cocok." : "ACP Registry kosong."));
-      return;
-    }
-    list.replaceChildren(...shown.map((a) => {
-      const li = el("li", "ext-item");
-      const info = el("div", "ext-main");
-      const name = el("div", "ext-name");
-      name.append(raw(el("span", undefined, a.name)), el("span", "pill", a.installedVersion ? `terpasang ${a.installedVersion}` : `versi ${a.version}`));
-      const desc = el("div", "ext-desc", a.description);
-      desc.dataset.noI18n = "";
-      const meta = [a.authors?.join(", "), a.license, a.method ? METHOD_LABEL[a.method] : "not available for this system yet"].filter(Boolean).join(" · ");
-      const status = el("div", "ext-desc registry-status");
-      statusOf.set(a.id, status);
-      info.append(name, desc, el("div", "ext-desc", meta), status);
-      if (a.website) {
-        const link = el("button", "link-btn registry-link", "Situs");
-        link.type = "button";
-        link.addEventListener("click", () => void mao.openExternal(a.website!));
-        info.append(link);
-      }
-      let action: HTMLButtonElement;
-      if (a.builtinName) {
-        action = el("button", "ghost small", "Sudah bawaan");
-        action.disabled = true;
-        action.title = `${a.builtinName} sudah ada di Nayaka.`;
-      } else if (a.installedVersion && a.installedVersion === a.version) {
-        action = el("button", "ghost small", "Terpasang");
-        action.disabled = true;
-      } else {
-        action = el("button", "primary small", a.installedVersion ? `Perbarui ke ${a.version}` : "Pasang");
-        action.disabled = !a.method;
-        action.addEventListener("click", async () => {
-          action.disabled = true;
-          action.textContent = "Memasang…";
-          status.textContent = "";
-          err.textContent = "";
-          try {
-            agents = await mao.installRegistryAgent(a.id);
-            const added = agents.find((x) => x.registry?.id === a.id);
-            if (added) selectedAgent = added;
-            renderPicker();
-            a.installedVersion = a.version;
-            status.textContent = tr(`${a.name} terpasang. Pilih di daftar agent untuk memulai sesi.`);
-            render();
-          } catch (e) {
-            err.textContent = cleanError(e);
-            action.disabled = false;
-            action.textContent = a.installedVersion ? `Perbarui ke ${a.version}` : "Pasang";
-          }
-        });
-      }
-      action.type = "button";
-      li.append(info, action);
-      return li;
-    }));
-  };
-
-  const load = async (fresh: boolean) => {
-    err.textContent = "";
-    reload.disabled = true;
-    try {
-      items = await mao.listRegistry(fresh);
-      render();
-    } catch (e) {
-      list.replaceChildren(el("li", "ext-empty", cleanError(e)));
-    } finally {
-      reload.disabled = false;
-    }
-  };
-  search.addEventListener("input", render);
-  reload.addEventListener("click", () => void load(true));
-  await load(false);
-}
-
 // Penjelasan panjang di bawah pilihan sesi baru ditampilkan sebagai tooltip, supaya sidebar tetap ringkas.
 for (const label of document.querySelectorAll<HTMLLabelElement>(".wt-check")) {
   const sub = label.querySelector<HTMLElement>(".wt-sub");
@@ -8412,8 +8382,35 @@ for (const label of document.querySelectorAll<HTMLLabelElement>(".wt-check")) {
   new MutationObserver(sync).observe(sub, { childList: true, characterData: true, subtree: true });
 }
 
-initVoice(mao, {
+const voiceSetup = initVoice(mao, {
   active: () => activeKey,
   busy: (key) => sessions.get(key)?.state === "busy",
   replies: (key) => [...(sessions.get(key)?.transcript.querySelectorAll<HTMLElement>(".turn-agent .prose") ?? [])],
+  dictating: () => dictation.busy(),
+}, () => voicePage.open());
+const dictation = initDictation(mao, {
+  shortcut: () => shortcutLabel("dictate"),
+  shortcutText: () => keyText(shortcutLabel("dictate")),
+  comboOf,
+  choosing: () => !!capturing,
+  fallback: () => {
+    if (document.querySelector("dialog[open]")) return null;
+    const s = activeKey ? sessions.get(activeKey) : undefined;
+    const at = s?.term ? s.term.host.querySelector<HTMLElement>(".xterm-helper-textarea") : promptEl;
+    return s && (s.term?.host ?? promptEl).offsetParent ? at : null;
+  },
+  openSettings: () => openSettings("voice"),
+  talking: () => document.getElementById("talk-btn")?.getAttribute("aria-pressed") === "true",
+  error: cleanError,
+}, promptEl, voiceSetup.line);
+const voicePage = initVoicePage(mao, {
+  changed: dictation.set,
+  shortcutText: () => keyText(shortcutLabel("dictate")),
+  chooseShortcut: () => {
+    capturing = capturing ? null : "dictate";
+    renderShortcuts();
+  },
+  choosing: () => capturing === "dictate",
+  confirm: confirmDialog,
+  error: cleanError,
 });

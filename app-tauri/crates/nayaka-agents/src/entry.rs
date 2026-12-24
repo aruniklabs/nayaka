@@ -64,7 +64,7 @@ pub(crate) struct Entry {
     pub key: String,
     /// Order of opening.
     pub number: u64,
-    /// None for groups and terminals.
+    /// None for groups, and for terminals that do not run an agent.
     pub agent_id: Option<String>,
     pub cwd: PathBuf,
     pub agent_cwd: PathBuf,
@@ -148,6 +148,10 @@ impl Entry {
             _ => self.agent_id.clone(),
         }
     }
+    /// Whether this session runs an agent, alone or in a group.
+    pub fn uses(&self, agent: &str) -> bool {
+        self.agent_id.as_deref() == Some(agent) || matches!(self.work(), Some(Work::Group(g)) if g.has(agent))
+    }
     pub fn queue(&self) -> Result<&Arc<PromptQueue>> {
         self.queue.as_ref().ok_or("Terminal sessions have no queue.".into())
     }
@@ -210,6 +214,7 @@ impl Entry {
                 lock(&self.st).asked.push(Asked { id, title: own("title"), options: names });
                 self.write_log("permission_request", json!({ "title": own("title"), "options": options.iter().map(|o| o["name"].clone()).collect::<Vec<_>>() }));
             }
+            "log" if event["allowed"].is_string() => self.write_log("permission_answer", json!({ "title": own("allowed"), "answer": "Full access" })),
             "turn_end" => self.write_log("turn_end", json!({ "stopReason": own("stopReason") })),
             "notice" => self.write_log("notice", json!({ "level": own("level"), "text": own("text") })),
             "state" if matches!(text(event, "state"), Some("error" | "closed")) => {

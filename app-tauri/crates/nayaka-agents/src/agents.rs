@@ -6,10 +6,11 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
-use std::sync::{LazyLock, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use nayaka_data::registry::Env;
+use nayaka_data::secrets::SecretBox;
 use nayaka_data::util::{self, Result, js_string, len16, list, lock, read_json, text, trim};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
@@ -17,6 +18,8 @@ use serde_json::{Map, Value, json};
 
 use crate::acp::Launch;
 use crate::command::{Finder, Platform, args, is_batch, is_file, terminal_shell};
+use crate::known::{KNOWN, Known, full_access, known, site, split_args, updater, version_in};
+use crate::prefs::PrefStore;
 
 /// Oldest Node.js for npm agents.
 pub const MIN_NODE: u32 = 20;
@@ -73,6 +76,9 @@ pub struct Custom {
     pub runtime: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub registry: Option<Source>,
+    /// A program that only works in a terminal.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub terminal: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -167,7 +173,10 @@ pub fn clean_input(input: &Value, existing: &[Custom]) -> Result<Custom> {
     let i = input.as_object().ok_or("Data agent tidak valid.")?;
     let word = |key: &str| i.get(key).filter(|v| !v.is_null()).map(|v| trim(&js_string(v)).to_owned()).unwrap_or_default();
     let (name, command) = (word("name"), word("command"));
-    let args: Vec<String> = list(input, "args").iter().map(js_string).filter(|a| !a.is_empty()).collect();
+    let args: Vec<String> = match &input["args"] {
+        Value::String(line) => split_args(line)?,
+        _ => list(input, "args").iter().map(js_string).filter(|a| !a.is_empty()).collect(),
+    };
     if name.is_empty() || len16(&name) > 40 {
         return Err("Nama agent wajib diisi (maksimal 40 huruf).".into());
     }
@@ -175,7 +184,8 @@ pub fn clean_input(input: &Value, existing: &[Custom]) -> Result<Custom> {
     if command.is_empty() || bad(&command) || args.iter().any(|a| bad(a)) {
         return Err("Perintah wajib diisi, satu baris, tanpa tanda kutip.".into());
     }
-    if args.is_empty() {
+    let terminal = input["terminal"] == true;
+    if args.is_empty() && !terminal {
         return Err("Isi argumen yang membuat agent berbicara ACP, mis. \"--acp\" untuk Qwen Code.".into());
     }
     let mut slug = String::new();
@@ -189,7 +199,7 @@ pub fn clean_input(input: &Value, existing: &[Custom]) -> Result<Custom> {
     let slug = Some(slug.trim_end_matches('-')).filter(|s| !s.is_empty()).unwrap_or("agent");
     let taken = |id: &String| existing.iter().any(|e| e.id == *id);
     let id = std::iter::once(format!("acp:{slug}")).chain((2..).map(|n| format!("acp:{slug}-{n}"))).find(|id| !taken(id)).unwrap_or_default();
-    Ok(Custom { id, name, command, args, env: None, runtime: None, registry: None })
+    Ok(Custom { id, name, command, args, env: None, runtime: None, registry: None, terminal })
 }
 
 /// The JavaScript file an installed npm package runs (field "bin" of its package.json).
@@ -211,6 +221,7 @@ pub struct Catalog {
     file: PathBuf,
     /// Version of a Node.js program that was good enough.
     nodes: Mutex<HashMap<String, u32>>,
+    pub prefs: PrefStore,
 }
 
 fn with(env: &Env, more: &[(String, String)]) -> Env {
@@ -218,8 +229,8 @@ fn with(env: &Env, more: &[(String, String)]) -> Env {
 }
 
 impl Catalog {
-    pub fn new(data_dir: &Path, home: PathBuf, env: Env) -> Self {
-        Catalog { env, home, tools: data_dir.join("tools"), file: data_dir.join("acp-agents.json"), nodes: Mutex::default() }
+    pub fn new(data_dir: &Path, home: PathBuf, env: Env, secrets: Arc<dyn SecretBox>) -> Self {
+        Catalog { env, home, tools: data_dir.join("tools"), file: data_dir.join("acp-agents.json"), nodes: Mutex::default(), prefs: PrefStore::new(data_dir, secrets) }
     }
 
     pub fn env(&self) -> &Env {
@@ -246,19 +257,41 @@ impl Catalog {
     }
 
     pub fn get(&self, id: &str) -> Option<Agent> {
-        builtin(id).or_else(|| self.custom().into_iter().find(|c| c.id == id).map(custom))
+        let mine = || self.custom().into_iter().find(|c| c.id == id).or_else(|| self.found(known(id)?));
+        builtin(id).or_else(|| mine().map(custom))
+    }
+
+    /// An agent whose program the user already has.
+    fn found(&self, k: &Known) -> Option<Custom> {
+        let command = Finder::here(&self.env).program(k.bin, "", &self.home.to_string_lossy())?;
+        let id = format!("acp:{}", k.id);
+        Some(Custom { id, name: k.name.into(), command, args: args(k.acp), env: None, runtime: None, registry: None, terminal: k.acp.is_empty() })
+    }
+
+    /// The agents of the user, and (true) those whose program was found.
+    pub(crate) fn mine(&self) -> Vec<(Custom, bool)> {
+        let mut all: Vec<(Custom, bool)> = self.custom().into_iter().map(|c| (c, false)).collect();
+        for c in KNOWN.iter().filter_map(|k| self.found(k)) {
+            if !all.iter().any(|(x, _)| x.id == c.id) {
+                all.push((c, true));
+            }
+        }
+        all
     }
 
     // ---------- Start ----------
 
     /// How to run an agent, or a text that says what is missing. `more` are extra variables, e.g. of an account.
     pub fn launch(&self, a: &Agent, more: &[(String, String)]) -> Result<Launch> {
+        if matches!(&a.kind, Kind::Custom(c) if c.terminal) {
+            return Err(format!("{} only works in a terminal, not as a chat.", a.name));
+        }
         self.launch_with(a, None, more)
     }
 
     /// `own`: arguments instead of the usual ones, for a login the agent offers itself.
     pub fn launch_with(&self, a: &Agent, own: Option<&[String]>, more: &[(String, String)]) -> Result<Launch> {
-        let env = with(&self.env, more);
+        let env = self.env_of(a, more)?;
         let find = Finder::here(&env);
         let missing = || format!("{} is not installed. {}", a.name, a.install_hint);
         match &a.kind {
@@ -269,6 +302,11 @@ impl Catalog {
             }
             Kind::Custom(c) => {
                 let own = own.unwrap_or(&c.args);
+                let command = self.prefs.get(&a.id).command;
+                if !command.is_empty() {
+                    let r = find.resolve(&command, own.to_vec()).map_err(|_| wrong_command(a, &command))?;
+                    return Ok(Launch { command: r.command, args: r.args, env });
+                }
                 let extra: Vec<(String, String)> = c.env.iter().flatten().map(|(k, v)| (k.clone(), js_string(v))).collect();
                 if c.runtime.as_deref() == Some("node") {
                     if !is_file(&c.command) {
@@ -299,13 +337,95 @@ impl Catalog {
         }
     }
 
+    /// The environment for an agent. A program the user chose in Settings > Agents goes in the variable for it.
+    fn env_of(&self, a: &Agent, more: &[(String, String)]) -> Result<Env> {
+        let mut env = with(&self.env, more);
+        let var = match &a.kind {
+            Kind::Adapter(ad) => ad.cli.path_var,
+            Kind::Program { path_var, .. } => path_var,
+            _ => return Ok(env),
+        };
+        let command = self.prefs.get(&a.id).command;
+        if !command.is_empty() {
+            let r = Finder::here(&env).resolve(&command, vec![]).map_err(|_| wrong_command(a, &command))?;
+            env.insert(var.into(), r.command);
+        }
+        Ok(env)
+    }
+
+    /// The screen of the agent itself, for a terminal session.
+    pub fn terminal(&self, a: &Agent, more: &[(String, String)]) -> Result<Launch> {
+        let mut l = match &a.kind {
+            Kind::Adapter(_) => {
+                let (command, env) = self.program(&a.id, more)?;
+                Launch { command, args: vec![], env }
+            }
+            Kind::Custom(c) => {
+                let own = self.terminal_args(c).ok_or(format!("{} only works as a chat.", a.name))?;
+                self.launch_with(a, Some(&own), more)?
+            }
+            _ => self.launch_with(a, Some(&[]), more)?,
+        };
+        let p = self.prefs.get(&a.id);
+        if p.full {
+            l.args.extend(args(full_access(&a.id)));
+        }
+        l.args.extend(split_args(&p.args)?);
+        Ok(self.for_terminal(l))
+    }
+
+    /// How an agent of the user starts in a terminal, or None when it only speaks ACP.
+    fn terminal_args(&self, c: &Custom) -> Option<Vec<String>> {
+        if c.terminal {
+            return Some(c.args.clone());
+        }
+        // Without the arguments that switch it to ACP, the same program shows its own screen.
+        if let Some(k) = known(&c.id) {
+            return (c.registry.is_some() || c.args == args(k.acp)).then(Vec::new);
+        }
+        c.registry.as_ref()?;
+        // `uvx package …` or a program in the tools folder. Packages named "…-acp" only connect another program.
+        let command = Path::new(&c.command);
+        let uvx = command.file_stem().is_some_and(|n| n == "uvx");
+        let keep = usize::from(uvx);
+        let package = if uvx { c.args.first()?.clone() } else { command.strip_prefix(&self.tools).ok()?.to_string_lossy().into_owned() };
+        (c.args.len() > keep && !package.contains("-acp")).then(|| c.args[..keep].to_vec())
+    }
+
+    /// Whether an agent can be talked to in a chat, and whether it has its own screen for a terminal.
+    fn ways(&self, a: &Agent) -> (bool, bool) {
+        match &a.kind {
+            Kind::Custom(c) => (!c.terminal, self.terminal_args(c).is_some()),
+            Kind::Retired => (false, false),
+            _ => (true, true),
+        }
+    }
+
+    /// The official command that updates an agent the user installed, for a terminal session.
+    pub fn update(&self, a: &Agent) -> Result<Launch> {
+        let (command, _) = updater(&a.id).ok_or(format!("Nayaka does not know how {} is updated. See its website.", a.name))?;
+        let (program, env) = self.program(&a.id, &[])?;
+        Ok(self.for_terminal(Launch { command: program, args: args(&[command]), env }))
+    }
+
+    /// The version a program of the user reports.
+    pub fn version(&self, a: &Agent) -> Option<String> {
+        let (program, env) = self.program(&a.id, &[]).ok()?;
+        let l = self.for_terminal(Launch { command: program, args: args(&["--version"]), env });
+        version_in(&answer(&l.command, &l.args, &l.env, Duration::from_secs(15))).map(Into::into)
+    }
+
     /// The program of an agent itself, without the adapter around it, and its environment.
     pub fn program(&self, id: &str, more: &[(String, String)]) -> Result<(String, Env)> {
         let a = self.get(id).ok_or("Unknown agent.")?;
-        let env = with(&self.env, more);
+        let env = self.env_of(&a, more)?;
         let found = match &a.kind {
             Kind::Adapter(ad) => self.cli(&ad.cli, &env),
             Kind::Program { bin, path_var, .. } => Finder::here(&env).program(bin, path_var, &self.home.to_string_lossy()),
+            Kind::Custom(c) if c.runtime.is_none() => {
+                let command = Some(self.prefs.get(id).command).filter(|p| !p.is_empty()).unwrap_or(c.command.clone());
+                Finder::here(&env).resolve(&command, vec![]).ok().map(|r| r.command)
+            }
             _ => None,
         };
         Ok((found.ok_or_else(|| format!("{} is not installed.", a.name))?, env))
@@ -379,7 +499,7 @@ impl Catalog {
 
     /// The official login command of an agent, for a terminal session.
     pub fn login(&self, a: &Agent, more: &[(String, String)]) -> Result<Launch> {
-        let env = with(&self.env, more);
+        let env = self.env_of(a, more)?;
         let (command, own) = match &a.kind {
             Kind::Adapter(ad) => (self.cli(&ad.cli, &env), ad.cli.login),
             Kind::Program { bin, path_var, login, .. } => (Finder::here(&env).program(bin, path_var, &self.home.to_string_lossy()), *login),
@@ -441,7 +561,7 @@ impl Catalog {
         Launch { command: cmd, args: [args(&["/d", "/c", &l.command]), l.args].concat(), env: l.env }
     }
 
-    /// The agents for the New session window.
+    /// The agents for the New session window and Settings > Agents.
     pub fn list(&self) -> Vec<Value> {
         let mut out = vec![];
         for a in BUILTIN.iter().filter_map(|id| builtin(id)).filter(|a| !matches!(a.kind, Kind::Retired)) {
@@ -451,55 +571,107 @@ impl Catalog {
                 (Kind::Adapter(_), Some(p)) => p,
                 _ => &a.install_hint,
             };
+            let command = match &a.kind {
+                Kind::Adapter(ad) => ad.cli.bin,
+                Kind::Program { bin, .. } => bin,
+                _ => "",
+            };
             out.push(json!({
                 "id": a.id, "name": a.name, "kind": "acp", "installed": problem.is_none(), "canLogin": self.login(&a, &[]).is_ok(),
-                "loginHint": a.login_hint, "installHint": hint,
+                "loginHint": a.login_hint, "installHint": hint, "command": command,
             }));
+            self.describe(&a, &mut out);
+            // The program is here and only its connection to a chat is missing: until then it opens in a terminal.
+            if let (Some(why), Kind::Adapter(_), Some(v)) = (problem, &a.kind, out.last_mut())
+                && self.program(&a.id, &[]).is_ok()
+            {
+                v["installed"] = true.into();
+                v["ways"] = json!(["cli"]);
+                v["cli"] = true.into();
+                v["chatMissing"] = why.into();
+            }
         }
-        for a in self.custom().into_iter().map(custom) {
-            let installed = self.launch(&a, &[]).is_ok();
+        for (c, found) in self.mine() {
+            let a = custom(c);
+            let installed = self.launch_with(&a, None, &[]).is_ok();
             let Kind::Custom(c) = &a.kind else { continue };
             let command = match &c.registry {
                 Some(r) => format!("ACP Registry · versi {}", r.version),
+                None if found => known(&a.id).map_or(&c.command[..], |k| k.bin).to_owned(),
                 None => [vec![c.command.clone()], c.args.clone()].concat().join(" "),
             };
             let mut v = json!({ "id": a.id, "name": a.name, "kind": "acp", "custom": true, "command": command });
             if let Some(r) = &c.registry {
                 v["registry"] = json!(r);
             }
+            if found {
+                v["found"] = true.into();
+            }
             v["installed"] = installed.into();
             v["canLogin"] = false.into();
-            v["loginHint"] = a.login_hint.into();
-            v["installHint"] = a.install_hint.into();
+            v["loginHint"] = a.login_hint.clone().into();
+            v["installHint"] = a.install_hint.clone().into();
             out.push(v);
+            self.describe(&a, &mut out);
         }
         out
     }
 
-    /// Installed agents besides `id`: id and name.
+    /// Adds what the user chose, and what can be chosen, to the last agent in the list.
+    fn describe(&self, a: &Agent, out: &mut [Value]) {
+        let (Some(v), p, (chat, cli)) = (out.last_mut(), self.prefs.get(&a.id), self.ways(a)) else { return };
+        v["ways"] = [("chat", chat), ("cli", cli)].iter().filter(|w| w.1).map(|w| w.0).collect();
+        v["cli"] = (cli && (p.cli || !chat)).into();
+        v["off"] = p.off.into();
+        v["full"] = p.full.into();
+        v["fullCli"] = (!full_access(&a.id).is_empty()).into();
+        v["ownCommand"] = p.command.into();
+        v["args"] = p.args.into();
+        v["env"] = p.env.into_keys().collect();
+        v["canUpdate"] = (updater(&a.id).is_some() && self.program(&a.id, &[]).is_ok()).into();
+        if let Some(s) = site(&a.id) {
+            v["site"] = s.into();
+        }
+        let icon = known(&a.id).map(|k| k.icon.to_owned()).filter(|i| !i.is_empty());
+        if let Some(icon) = icon.or_else(|| crate::acp_registry::saved_icon(&self.tools, a.id.strip_prefix("acp:")?)) {
+            v["icon"] = icon.into();
+        }
+    }
+
+    /// Installed agents besides `id` that can get a task: id and name.
     pub fn others(&self, id: &str) -> Vec<(String, String)> {
         let all = self.list();
-        let ready = all.iter().filter(|a| a["installed"] == true && a["id"] != id);
+        let ready = all.iter().filter(|a| a["installed"] == true && a["id"] != id && a["off"] != true && list(a, "ways").contains(&"chat".into()));
         ready.filter_map(|a| Some((text(a, "id")?.to_owned(), text(a, "name")?.to_owned()))).collect()
     }
+}
+
+fn wrong_command(a: &Agent, command: &str) -> String {
+    format!("The command \"{command}\" that was set for {} in Settings > Agents was not found.", a.name)
+}
+
+/// The little that a program prints within a time limit; empty when it cannot start.
+fn answer(command: &str, args: &[String], env: &Env, limit: Duration) -> String {
+    let mut cmd = std::process::Command::new(command);
+    cmd.args(args).env_clear().envs(env).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null());
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut cmd, 0x0800_0000);
+    let Ok(mut child) = cmd.spawn() else { return String::new() };
+    let end = Instant::now() + limit;
+    while matches!(child.try_wait(), Ok(None)) {
+        if Instant::now() > end {
+            // Not read: something it started can still hold the output open.
+            let _ = child.kill().and_then(|()| child.wait());
+            return String::new();
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    child.wait_with_output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default()
 }
 
 /// Main version of a Node.js program; 0 when it does not answer within 3 seconds.
 fn node_major(node: &str, env: &Env) -> u32 {
     static VERSION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^v(\d+)\.").expect("pattern"));
-    let mut cmd = std::process::Command::new(node);
-    cmd.arg("--version").env_clear().envs(env).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null());
-    #[cfg(windows)]
-    std::os::windows::process::CommandExt::creation_flags(&mut cmd, 0x0800_0000);
-    let Ok(mut child) = cmd.spawn() else { return 0 };
-    let end = Instant::now() + Duration::from_secs(3);
-    while matches!(child.try_wait(), Ok(None)) {
-        if Instant::now() > end {
-            let _ = child.kill();
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(5));
-    }
-    let out = child.wait_with_output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default();
+    let out = answer(node, &args(&["--version"]), env, Duration::from_secs(3));
     VERSION.captures(&out).and_then(|c| c[1].parse().ok()).unwrap_or(0)
 }

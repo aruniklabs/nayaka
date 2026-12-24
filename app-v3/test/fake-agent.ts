@@ -225,15 +225,16 @@ acp
     await say(client, sid, "Halo ");
     await say(client, sid, "dunia");
 
-    if (text === "minta izin") {
+    if (text.startsWith("minta izin")) {
       await client.notify(acp.methods.client.session.update, {
         sessionId: sid,
         update: { sessionUpdate: "tool_call", toolCallId: "t1", title: "Tulis file", kind: "edit", status: "pending" },
       });
       const res = await client.request(acp.methods.client.session.requestPermission, {
         sessionId: sid,
-        toolCall: { toolCallId: "t1", title: "Tulis file" },
+        toolCall: { toolCallId: "t1", title: "Tulis file", ...(text.endsWith("keluar rencana") ? { kind: "switch_mode" as const } : {}) },
         options: [
+          ...(text.endsWith("dengan pilihan") ? [{ optionId: "ok2", name: "Allow the other", kind: "allow_once" as const }] : []),
           { optionId: "ok", name: "Allow", kind: "allow_once" },
           { optionId: "no", name: "Deny", kind: "reject_once" },
         ],

@@ -15,6 +15,7 @@ pub mod quick_search;
 pub mod remote;
 pub mod router;
 pub mod scheduler;
+pub mod speech;
 pub mod usage_history;
 pub mod voice;
 pub mod webhooks;
@@ -43,6 +44,7 @@ use quick_search::{search_files, search_transcript};
 use remote::{PAIRING_MS, RemoteServer};
 use router::RouterStore;
 use scheduler::{Schedule, ScheduleStore, next_run};
+use speech::Speech;
 use usage_history::{Limit, quota_for, usage_history};
 use voice::VoiceStore;
 use webhooks::{WebhookServer, WebhookStore, send_outgoing};
@@ -70,6 +72,7 @@ struct Inner {
     remote_change: tokio::sync::Mutex<()>,
     control: ControlServer,
     voice: Mutex<VoiceStore>,
+    speech: Arc<Speech>,
     limits: tokio::sync::Mutex<Limits>,
 }
 
@@ -285,11 +288,11 @@ fn to_json(v: &impl serde::Serialize) -> Result<Value> {
 impl NayakaServices {
     /// The whole app without its window. `emit` gets every message for the window.
     pub fn new(data_dir: PathBuf, emit: Emit) -> Self {
-        Self::with(data_dir, emit, nayaka_agents::Options::default(), voice::GEMINI_URL)
+        Self::with(data_dir, emit, nayaka_agents::Options::default(), voice::GEMINI_URL, Default::default())
     }
 
     /// `options.host` is replaced.
-    pub fn with(data_dir: PathBuf, emit: Emit, options: nayaka_agents::Options, gemini: &str) -> Self {
+    pub fn with(data_dir: PathBuf, emit: Emit, options: nayaka_agents::Options, gemini: &str, speech: speech::Setup) -> Self {
         let file = |name: &str| data_dir.join(name);
         let inner = Arc::new_cyclic(|me: &Weak<Inner>| {
             let desk: Arc<dyn Desk> = Arc::new(Sessions(me.clone()));
@@ -310,6 +313,7 @@ impl NayakaServices {
                 remote_change: Default::default(),
                 control: ControlServer::new(desk, &data_dir),
                 voice: Mutex::new(VoiceStore::new(file("voice.json"), options.secrets.clone(), gemini)),
+                speech: Arc::new(Speech::new(file("speech"), speech, emit.clone())),
                 limits: Default::default(),
                 agents: NayakaAgents::with(data_dir.clone(), emit.clone(), nayaka_agents::Options { host: Arc::new(Link(me.clone())), ..options }),
                 emit,
@@ -337,6 +341,16 @@ impl NayakaServices {
             return Some(r);
         }
         i.agents.git().call(&format!("mao:{name}"), args).await
+    }
+
+    /// `wav`: 16 kHz, one channel, 16 bit.
+    pub async fn transcribe(&self, wav: Vec<u8>) -> Result<String> {
+        self.inner.transcribe(wav).await
+    }
+
+    /// The sound file of these words.
+    pub async fn speak(&self, words: String) -> Result<Vec<u8>> {
+        self.inner.speak(words).await
     }
 
     /// Starts what runs in the background. A server that cannot start does not stop the others.
@@ -371,6 +385,7 @@ impl NayakaServices {
         i.control.stop().await;
         i.remote.stop().await;
         i.agents.shutdown().await;
+        i.speech.close();
         let _ = lock(&i.costs).save();
     }
 }
@@ -420,17 +435,46 @@ impl Inner {
             "setVoice" => self.blocking(move |i| lock(&i.voice).set(&a)).await,
             // Sound goes over the bridge as base64.
             "transcribe" => {
+                let wav = BASE64_STANDARD.decode(a.as_str().unwrap_or_default()).map_err(|_| "The recording is empty or too long.".to_string());
+                match wav {
+                    Ok(wav) => self.transcribe(wav).await.map(Value::from),
+                    Err(e) => Err(e),
+                }
+            }
+            "speak" => {
+                self.speak(a.as_str().unwrap_or_default().into()).await.map(|s| BASE64_STANDARD.encode(s).into())
+            }
+            "getDictation" => Ok(self.dictation_view()),
+            "setDictation" => self.blocking(move |i| i.set_dictation(&a)).await,
+            "downloadSpeechModel" => {
                 self.blocking(move |i| {
-                    let wav = BASE64_STANDARD.decode(a.as_str().unwrap_or_default()).map_err(|_| "The recording is empty or too long.")?;
-                    let voice = lock(&i.voice).client();
-                    voice.transcribe(&wav).map(Value::from)
+                    let id = a.as_str().unwrap_or_default().to_owned();
+                    let me = i.me.clone();
+                    i.speech.download(&id.clone(), move |end| {
+                        let Some(i) = me.upgrade() else { return };
+                        // The first model is the one to use.
+                        let kept = if end == Ok(true) && !i.speech.installed(&lock(&i.voice).dictation().model) { i.set_dictation(&json!({ "model": id })).map(drop) } else { Ok(()) };
+                        (i.emit)(speech::EVENT, json!({ "id": id, "end": true, "error": end.and(kept).err() }));
+                    })?;
+                    Ok(i.dictation_view())
                 })
                 .await
             }
-            "speak" => {
+            "cancelSpeechModel" => self.blocking(move |i| i.speech.cancel(a.as_str().unwrap_or_default()).map(|()| i.dictation_view())).await,
+            "deleteSpeechModel" => {
                 self.blocking(move |i| {
-                    let voice = lock(&i.voice).client();
-                    voice.speak(a.as_str().unwrap_or_default()).map(|s| BASE64_STANDARD.encode(s).into())
+                    i.speech.delete(a.as_str().unwrap_or_default())?;
+                    if !i.speech.installed(&lock(&i.voice).dictation().model) {
+                        lock(&i.voice).set_dictation(&json!({ "model": i.speech.any().unwrap_or_default() }))?;
+                    }
+                    Ok(i.dictation_view())
+                })
+                .await
+            }
+            "prepareSpeech" => {
+                self.blocking(|i| {
+                    let d = lock(&i.voice).dictation().clone();
+                    if d.local { i.speech.prepare(&d.model) } else { Ok(()) }.map(|()| Value::Null)
                 })
                 .await
             }
@@ -461,6 +505,48 @@ impl Inner {
             "quickSearch" => Ok(self.quick_search(a.as_str(), b.as_str().unwrap_or_default()).await),
             _ => return None,
         })
+    }
+
+    // ---------- Dictation ----------
+
+    /// Makes text of a sound file, here or in the cloud as the user chose.
+    async fn transcribe(&self, wav: Vec<u8>) -> Result<String> {
+        self.blocking(move |i| {
+            let (voice, d) = {
+                let v = lock(&i.voice);
+                (v.client(), v.dictation().clone())
+            };
+            let language = Some(d.language.as_str()).filter(|l| !l.is_empty());
+            if d.local { i.speech.transcribe(&d.model, language, &wav) } else { voice.transcribe(&wav) }
+        })
+        .await
+    }
+
+    async fn speak(&self, words: String) -> Result<Vec<u8>> {
+        self.blocking(move |i| {
+            let voice = lock(&i.voice).client();
+            voice.speak(&words)
+        })
+        .await
+    }
+
+    fn dictation_view(&self) -> Value {
+        let (d, key) = {
+            let v = lock(&self.voice);
+            (v.dictation().clone(), v.has_key())
+        };
+        let mut out = d.view();
+        out["ready"] = (if d.local { self.speech.installed(&d.model) } else { key }).into();
+        out["speech"] = self.speech.view();
+        out
+    }
+
+    fn set_dictation(&self, v: &Value) -> Result<Value> {
+        if text(v, "model").is_some_and(|m| !self.speech.installed(m)) {
+            return Err("Download this speech model first.".into());
+        }
+        lock(&self.voice).set_dictation(v)?;
+        Ok(self.dictation_view())
     }
 
     // ---------- Costs and usage ----------

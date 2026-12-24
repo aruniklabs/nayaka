@@ -40,7 +40,7 @@ jobs:
         id: cache
         with:
           path: target
-          key: test-2-${{ matrix.os }}-${{ hashFiles('app-tauri/**/Cargo.lock') }}
+          key: test-3-${{ matrix.os }}-${{ hashFiles('app-tauri/**/Cargo.lock') }}
       # Some tests replay sessions with the agent protocol package of app-v3.
       - run: npm ci --no-audit --no-fund
         working-directory: app-v3
@@ -80,13 +80,17 @@ jobs:
         id: cache
         with:
           path: target
-          key: package-2-${{ matrix.os }}-${{ hashFiles('app-tauri/app/Cargo.lock') }}
+          # CMake keeps its first settings, such as the oldest macOS, so a change of those needs a new build.
+          key: package-5-${{ matrix.os }}-${{ hashFiles('app-tauri/app/Cargo.lock', 'app-tauri/app/tauri.conf.json', 'app-tauri/.cargo/config.toml') }}
       - run: npm ci --no-audit --no-fund
         working-directory: app-v3
       - name: Keep the folders of this computer out of the program
         run: |
           home=$(node -p "os.homedir()")
-          echo "RUSTFLAGS=--remap-path-prefix=$home=/build" >> "$GITHUB_ENV"
+          flags="--remap-path-prefix=$home=/build"
+          # This variable replaces the flags in app-tauri/.cargo/config.toml.
+          if [ "$RUNNER_OS" = Windows ]; then flags="$flags -Ctarget-feature=+crt-static"; fi
+          echo "RUSTFLAGS=$flags" >> "$GITHUB_ENV"
           if [ "$RUNNER_OS" = Windows ]; then
             # C code writes its own path into the program; here it is not below the home folder.
             echo 'CARGO_HOME=D:\cargo' >> "$GITHUB_ENV"
@@ -111,6 +115,8 @@ jobs:
             folder="$(cygpath -m "$RUNNER_TEMP/app")"
           fi
           node app-tauri/check-package.mjs "$folder"
+      - name: Turn speech into text
+        run: node app-tauri/check-speech.mjs target/release/nayaka
       - uses: actions/upload-artifact@v7
         with:
           name: nayaka-${{ matrix.os }}
@@ -151,6 +157,81 @@ jobs:
         with:
           name: window-${{ matrix.os }}
           path: window.png
+          if-no-files-found: ignore
+      - uses: actions/cache/save@v6
+        if: ${{ !cancelled() && steps.cache.outputs.cache-hit != 'true' }}
+        with:
+          path: target
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+  package-linux:
+    # The AppImage takes the libraries of this system along, and they do not start on an older one.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/cache/restore@v6
+        id: cache
+        with:
+          path: target
+          key: package-5-ubuntu-24.04-${{ hashFiles('app-tauri/app/Cargo.lock', 'app-tauri/app/tauri.conf.json', 'app-tauri/.cargo/config.toml') }}
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake curl file patchelf \
+            libasound2-dev libayatana-appindicator3-dev librsvg2-dev \
+            libssl-dev libwebkit2gtk-4.1-dev libxdo-dev libfuse2t64 rpm \
+            dbus-daemon imagemagick libegl-mesa0 libgl1-mesa-dri libgles2 xauth xdotool xvfb
+      - run: npm ci --no-audit --no-fund
+        working-directory: app-v3
+      - name: Keep the folders of this computer out of the program
+        run: |
+          home=$(node -p "os.homedir()")
+          echo "RUSTFLAGS=--remap-path-prefix=$home=/build" >> "$GITHUB_ENV"
+          echo "CFLAGS=-ffile-prefix-map=$home=/build" >> "$GITHUB_ENV"
+          echo "CXXFLAGS=-ffile-prefix-map=$home=/build" >> "$GITHUB_ENV"
+      - name: Build deb, rpm and AppImage packages
+        run: npx --yes @tauri-apps/cli@2.13.1 build --ci --bundles deb,rpm,appimage -- --locked
+        working-directory: app-tauri/app
+      - name: Check that nothing else is in the packages
+        run: |
+          cd target/release/bundle
+          mkdir "$RUNNER_TEMP"/{deb,rpm,appimage}
+          dpkg-deb -x deb/*.deb "$RUNNER_TEMP/deb"
+          rpm2archive -n - < rpm/*.rpm | tar -xf - -C "$RUNNER_TEMP/rpm"
+          chmod +x appimage/*.AppImage
+          image=$(realpath appimage/*.AppImage)
+          (cd "$RUNNER_TEMP/appimage" && "$image" --appimage-extract > /dev/null)
+          # The rest of the AppImage is system libraries of Ubuntu.
+          install -D "$RUNNER_TEMP/appimage/squashfs-root/usr/bin/nayaka" "$RUNNER_TEMP/program/usr/bin/nayaka"
+          cd "$GITHUB_WORKSPACE"
+          for folder in deb rpm program; do node app-tauri/check-package.mjs "$RUNNER_TEMP/$folder"; done
+      - name: Turn speech into text
+        run: node app-tauri/check-speech.mjs target/release/nayaka
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nayaka-linux-packages
+          path: |
+            target/release/bundle/deb/*.deb
+            target/release/bundle/rpm/*.rpm
+            target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+      - name: Start the app on Linux
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1
+        run: |
+          bash app-tauri/check-window.sh window-appimage.png "$(realpath target/release/bundle/appimage/*.AppImage)"
+          sudo apt-get install -y --no-install-recommends ./target/release/bundle/deb/*.deb
+          bash app-tauri/check-window.sh window-deb.png nayaka
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: window-linux
+          path: window-*.png
           if-no-files-found: ignore
       - uses: actions/cache/save@v6
         if: ${{ !cancelled() && steps.cache.outputs.cache-hit != 'true' }}

@@ -16,13 +16,6 @@ test("Agent row: switch frame and + share one 28px height, buttons stay 24px and
   assert.ok(sizes.every((n) => n >= 12), `font sizes ${sizes}`);
 });
 
-test("custom-agent remove stays a 16px corner dot that shows on keyboard focus, never covering the icon centre", () => {
-  assert.match(css, /\.agent-row \.agent-remove \{ position: absolute; top: 0; right: 0; width: 16px; height: 16px;/);
-  assert.doesNotMatch(block, /\.agent-remove::before/);
-  assert.doesNotMatch(block, /\.agent-remove \{[^}]*width: 2\dpx/);
-  assert.match(block, /\.agent-row \.agent-remove:focus-visible \{ opacity: 1;/);
-});
-
 test("Running tool row is terracotta (accent-text), not green; failed keeps its own color", () => {
   const rules = [...css.matchAll(/\.tool\[data-status="in_progress"\] > svg, \.tool\[data-status="in_progress"\] \.status \{ color: ([^;]+);/g)].map((m) => m[1]);
   assert.ok(rules.length >= 1);

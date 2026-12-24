@@ -22,7 +22,7 @@ fn session(key: &str) -> String {
 fn old_data() -> TempDir {
     let base = tempdir().unwrap();
     let old = base.path().join("Nayaka");
-    let at = |p: &str| old.join(p).to_string_lossy().into_owned();
+    let at = |p: &str| p.split('/').fold(old.clone(), |all, part| all.join(part)).to_string_lossy().into_owned();
     let registry = json!({ "version": 1, "skills": [], "mcpServers": [{
         "id": "m1", "name": "kit", "transport": "stdio", "command": "node", "args": [at("plugins/kit/server.js"), at("plugins-other")],
         "env": { "NEW": { "enc": "Xgnis" }, "OLD": { "plain": "synthetic-plain" } }, "agents": { "claude": true },
@@ -78,10 +78,10 @@ fn copies_checks_and_leaves_the_old_folder_alone() {
     }
     let reg = Registry::new(new.clone(), base.path().into(), Default::default(), std::sync::Arc::new(FakeBox::default())).unwrap();
     let m = reg.mcp_for("claude").unwrap().remove(0);
-    assert_eq!(m.args, [new.join("plugins/kit/server.js").to_string_lossy(), old.join("plugins-other").to_string_lossy()]);
+    assert_eq!(m.args.iter().map(Path::new).collect::<Vec<_>>(), [new.join("plugins/kit/server.js"), old.join("plugins-other")]);
     assert_eq!(m.env, [("NEW".to_owned(), "sing".to_owned()), ("OLD".to_owned(), "synthetic-plain".to_owned())]);
     let acp: Value = serde_json::from_str(&read(new.join("acp-agents.json"))).unwrap();
-    assert_eq!(acp[0]["command"], *new.join("tools/q/cli.js").to_string_lossy());
+    assert_eq!(Path::new(acp[0]["command"].as_str().unwrap()), new.join("tools/q/cli.js"));
 
     // Done once: a session that is deleted later does not come back.
     fs::remove_file(new.join("sessions/aaaaaaaa-1.json")).unwrap();

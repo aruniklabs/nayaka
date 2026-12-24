@@ -21,6 +21,8 @@ pub type Fut<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 /// Saves the whole conversation. False: it could not be saved, so the agent must not sleep.
 pub type SaveFn = Arc<dyn Fn() -> Fut<bool> + Send + Sync>;
 
+pub type AllowFn = Arc<dyn Fn() -> bool + Send + Sync>;
+
 #[derive(Debug, Clone, Copy)]
 pub struct Timing {
     /// An unused agent program is stopped after this time and started again with the next message.
@@ -63,6 +65,8 @@ pub struct Setup {
     pub memory: Option<Arc<ProjectMemory>>,
     /// Without it the agent never sleeps.
     pub save: Option<SaveFn>,
+    /// Asked at every question of the agent: true answers it with yes.
+    pub allow_all: Option<AllowFn>,
     pub timing: Timing,
 }
 
@@ -219,6 +223,7 @@ pub struct AgentSession {
     mcp: Vec<Value>,
     memory: Option<Arc<ProjectMemory>>,
     save: Option<SaveFn>,
+    allow_all: Option<AllowFn>,
     timing: Timing,
     st: Mutex<State>,
     wake: tokio::sync::Mutex<()>,
@@ -234,7 +239,7 @@ pub(crate) fn notice(level: &str, text: impl Into<String>) -> Value {
     json!({ "kind": "notice", "level": level, "text": text.into() })
 }
 
-fn to_choice(o: &Value) -> Value {
+pub(crate) fn to_choice(o: &Value) -> Value {
     let name = list(o, "options").iter().find(|x| x["value"] == o["currentValue"]).map_or_else(|| js_string(&o["currentValue"]), |x| js_string(&x["name"]));
     let mut c = json!({ "id": o["id"], "value": o["currentValue"] });
     if let Some(category) = o.get("category") {
@@ -245,7 +250,7 @@ fn to_choice(o: &Value) -> Value {
     c
 }
 
-fn offers(option: &Value, value: &Value) -> bool {
+pub(crate) fn offers(option: &Value, value: &Value) -> bool {
     if option["type"] == "boolean" { value.is_boolean() } else { list(option, "options").iter().any(|o| o["value"] == *value) }
 }
 
@@ -265,6 +270,7 @@ impl AgentSession {
             mcp: s.mcp,
             memory: s.memory,
             save: s.save,
+            allow_all: s.allow_all,
             timing: s.timing,
             st: Mutex::default(),
             wake: tokio::sync::Mutex::default(),
@@ -1342,6 +1348,17 @@ impl AgentSession {
     fn on_permission(&self, conn: &Arc<Conn>, rpc: Value, params: &Value) {
         let options: Vec<Value> =
             list(params, "options").iter().map(|o| json!({ "optionId": o["optionId"], "name": o["name"], "kind": o["kind"] })).collect();
+        let title = text(&params["toolCall"], "title").unwrap_or("Agent requests permission");
+        // A choice between several answers, and leaving plan mode, stay with the user.
+        let mut yes = options.iter().filter(|o| o["kind"] == "allow_once");
+        if let (Some(yes), None) = (yes.next(), yes.next())
+            && params["toolCall"]["kind"] != "switch_mode"
+            && self.allow_all.as_ref().is_some_and(|on| on())
+        {
+            conn.answer(&rpc, json!({ "outcome": { "outcome": "selected", "optionId": yes["optionId"] } }));
+            self.emit(json!({ "kind": "log", "text": format!("Allowed without asking (Full access): {title}"), "allowed": title }));
+            return;
+        }
         let id = {
             let mut st = lock(&self.st);
             st.permissions += 1;
@@ -1349,7 +1366,6 @@ impl AgentSession {
             st.pending.push((id.clone(), Permission { options: options.clone(), rpc, conn: conn.clone() }));
             id
         };
-        let title = text(&params["toolCall"], "title").unwrap_or("Agent requests permission");
         self.emit(json!({ "kind": "permission", "requestId": id, "title": title, "options": options }));
     }
 

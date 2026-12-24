@@ -1,5 +1,6 @@
 // Gives the window the same `window.mao` as the preload script of the Electron version.
 import type { LazySessionApi } from "../../../app-v3/src/main/preload";
+import type { AppApi } from "../../../app-v3/src/shared/types";
 
 interface Internals {
   invoke(command: string, args?: unknown): Promise<unknown>;
@@ -25,7 +26,7 @@ let dropped: string[] = [];
 /** Calls run side by side in the app, but keys must arrive in the order they were typed. */
 let typing: Promise<unknown> = Promise.resolve();
 
-const special: Partial<LazySessionApi> = {
+const special: Partial<LazySessionApi & AppApi> = {
   sendPrompt: (key, text, attachments, force) => call("sendPrompt", key, text, attachments ?? [], force === true),
   queuePrompt: (key, text, attachments) => call("queuePrompt", key, text, attachments ?? []),
   ptyWrite: (key, data) => {
@@ -43,13 +44,14 @@ const special: Partial<LazySessionApi> = {
   onScheduleDue: (f) => on("mao:scheduleDue", f),
   onAutomationDue: (f) => on("mao:automationDue", f),
   onRegistryLog: (f) => on("mao:registryLog", f),
+  onSpeechModel: (f) => on("mao:speechModel", f),
   onFocusSession: (f) => on("mao:focusSession", f),
   onEvent: (f) => on("mao:event", f),
   onPtyData: (f) => on("mao:pty", (v: { sessionKey: string; data: string }) => f(v.sessionKey, v.data)),
 };
 
 window.mao = new Proxy(special, {
-  get: (own, name: string) => own[name as keyof LazySessionApi] ?? ((...args: unknown[]) => call(name, ...args)),
+  get: (own, name: string) => own[name as keyof typeof own] ?? ((...args: unknown[]) => call(name, ...args)),
 }) as LazySessionApi;
 
 /** The system reports a file drag to the app; here it becomes the drag events the page knows. */

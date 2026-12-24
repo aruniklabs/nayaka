@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use tauri::{AppHandle, Manager, Url};
 use tauri_plugin_dialog::{DialogExt, FileDialogBuilder, FilePath};
 
-use crate::{App, notices::Job, preview};
+use crate::{App, notices::Job, preview, sound};
 
 #[tauri::command]
 pub async fn call(app: AppHandle, channel: String, args: Vec<Value>) -> Result<Value> {
@@ -83,6 +83,9 @@ async fn window(app: &AppHandle, name: &str, args: &[Value]) -> Option<Result<Va
         },
         "openPreview" => preview::open(app, a).await.map(|()| Value::Null),
         "designPick" => preview::pick(app).await,
+        "startRecording" | "recordingState" | "cancelRecording" | "finishRecording" | "playSound" | "loadReading" | "playReading" | "stopReading" => {
+            hear_and_play(&state, name, a.as_str().unwrap_or_default().to_owned()).await
+        }
         "setZoom" => {
             let zoom = a.as_f64().filter(|z| (0.8..=1.5).contains(z)).unwrap_or(1.0);
             app.get_webview_window("main").map_or(Ok(()), |w| w.set_zoom(zoom)).map(|()| Value::Null).map_err(|e| e.to_string())
@@ -111,6 +114,41 @@ impl IntoPicked<Vec<PathBuf>> for Option<Vec<PathBuf>> {
     fn picked(self) -> Self {
         self
     }
+}
+
+/// The microphone and the speaker.
+async fn hear_and_play(state: &App, name: &str, words: String) -> Result<Value> {
+    match name {
+        "startRecording" => {
+            let mic = blocking(sound::Microphone::listen).await?;
+            *lock(&state.microphone) = Some(mic);
+        }
+        "recordingState" => return lock(&state.microphone).as_ref().map_or(Ok(Value::Null), sound::Microphone::state),
+        "cancelRecording" => *lock(&state.microphone) = None,
+        // The text; null when the recording was too short to be meant.
+        "finishRecording" => {
+            let Some(mic) = lock(&state.microphone).take() else { return Ok(Value::Null) };
+            return match blocking(move || Ok(mic.finish())).await? {
+                None => Ok(Value::Null),
+                Some(wav) if wav.is_empty() => Ok("".into()),
+                Some(wav) => state.services.transcribe(wav).await.map(Value::from),
+            };
+        }
+        "playSound" => blocking(move || sound::beep(&words)).await?,
+        "loadReading" => state.speaker.load(state.services.speak(words).await?)?,
+        // Answers when it is over. False: it was stopped.
+        "playReading" => {
+            let speaker = state.speaker.clone();
+            return blocking(move || speaker.play()).await.map(Value::from);
+        }
+        _ => state.speaker.stop(),
+    }
+    Ok(Value::Null)
+}
+
+/// Work that waits for a device.
+async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
+    tauri::async_runtime::spawn_blocking(f).await.map_err(|e| e.to_string())?
 }
 
 /// Shows a dialog over the main window. None when the user cancels.

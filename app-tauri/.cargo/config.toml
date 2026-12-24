@@ -1,0 +1,8 @@
+# The speech engine must run on every computer, not only on the processor of the one that builds it. nayaka-services checks
+# that the processor has these parts before it offers the engine. The last one is only for Windows, and belongs to the
+# setting below: one file that also starts where the Visual C++ runtime is not installed.
+[env]
+TRANSCRIBE_CMAKE_ARGS = "-DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_BMI2=ON -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded"
+
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]

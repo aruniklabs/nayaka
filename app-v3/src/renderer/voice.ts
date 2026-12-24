@@ -1,14 +1,13 @@
-/** Suara: dikte ke kotak pesan, membacakan jawaban, dan bunyi pemberitahuan. */
-import { VOICE_PRESETS, type MaoApi, type UiEvent, type VoiceProvider } from "../shared/types";
+/** Suara: membacakan jawaban, obrolan suara, dan bunyi pemberitahuan. */
+import { VOICE_PRESETS, type AppApi, type MaoApi, type UiEvent, type VoiceProvider } from "../shared/types";
 
-type VoiceApi = Pick<MaoApi, "getVoice" | "setVoice" | "transcribe" | "speak" | "onEvent" | "openExternal">;
+type VoiceApi = Pick<MaoApi, "getVoice" | "setVoice" | "onEvent" | "openExternal"> &
+  Pick<AppApi, "getDictation" | "startRecording" | "recordingState" | "finishRecording" | "cancelRecording" | "playSound" | "loadReading" | "playReading" | "stopReading">;
 let api: VoiceApi;
 let sounds = true;
-let audio: AudioContext | undefined;
-let playing: { source: AudioBufferSourceNode; button?: HTMLButtonElement; done: () => void } | undefined;
+let playing: { button?: HTMLButtonElement } | undefined;
 
-const context = (): AudioContext => (audio ??= new AudioContext());
-const clean = (err: unknown): string => String(err).replace(/^Error: (Error invoking remote method '[^']+': )?(Error: )?/, "");
+const clean = (err: unknown): string => String(err).replace(/^(\w*Error: )?(Error invoking remote method '[^']+': )?(Error: )?/, "");
 
 function status(message: string): void {
   const box = document.getElementById("voice-status")!;
@@ -18,36 +17,24 @@ function status(message: string): void {
 
 // ---------- Bunyi ----------
 
-const TONES = { done: [660, 880], permission: [880, 880], error: [330, 220] };
+type Beep = "done" | "permission" | "error";
 let lastBeep = 0;
 
-function beep(kind: keyof typeof TONES): void {
+function beep(kind: Beep): void {
   if (!sounds || Date.now() - lastBeep < 1000) return;
   lastBeep = Date.now();
-  const ctx = context();
-  void ctx.resume();
-  TONES[kind].forEach((frequency, i) => {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    const at = ctx.currentTime + i * 0.16;
-    osc.frequency.value = frequency;
-    gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.exponentialRampToValueAtTime(0.12, at + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.14);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(at);
-    osc.stop(at + 0.15);
-  });
+  // Tanpa pengeras suara tidak ada yang perlu diberitahukan.
+  void api.playSound(kind).catch(() => undefined);
 }
 
-export function soundFor(event: UiEvent): keyof typeof TONES | undefined {
+export function soundFor(event: UiEvent): Beep | undefined {
   if (event.kind === "permission") return "permission";
   if (event.kind === "turn_end") return event.stopReason === "cancelled" ? undefined : event.stopReason === "end_turn" ? "done" : "error";
   if (event.kind === "state" && event.state === "error") return "error";
   return undefined;
 }
 
-// ---------- Dikte ----------
+// ---------- Nama agent ----------
 
 /** Ejaan yang sering keluar dari pengenal suara untuk nama agent. */
 const NAMES: [string, string][] = [
@@ -72,108 +59,22 @@ export function fixNames(text: string): string {
   return out;
 }
 
-/** WAV PCM 16-bit mono: format yang diterima semua penyedia suara ke teks. */
-export function wav(samples: Float32Array, rate: number): Uint8Array {
-  const out = new DataView(new ArrayBuffer(44 + samples.length * 2));
-  const ascii = (at: number, s: string) => [...s].forEach((c, i) => out.setUint8(at + i, c.charCodeAt(0)));
-  ascii(0, "RIFF");
-  out.setUint32(4, 36 + samples.length * 2, true);
-  ascii(8, "WAVEfmt ");
-  out.setUint32(16, 16, true);
-  out.setUint16(20, 1, true);
-  out.setUint16(22, 1, true);
-  out.setUint32(24, rate, true);
-  out.setUint32(28, rate * 2, true);
-  out.setUint16(32, 2, true);
-  out.setUint16(34, 16, true);
-  ascii(36, "data");
-  out.setUint32(40, samples.length * 2, true);
-  samples.forEach((s, i) => out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 32767, true));
-  return new Uint8Array(out.buffer);
-}
-
-async function toWav(blob: Blob): Promise<Uint8Array> {
-  const decoded = await context().decodeAudioData(await blob.arrayBuffer());
-  const offline = new OfflineAudioContext(1, Math.ceil(decoded.duration * 16000), 16000);
-  const source = offline.createBufferSource();
-  source.buffer = decoded;
-  source.connect(offline.destination);
-  source.start();
-  return wav((await offline.startRendering()).getChannelData(0), 16000);
-}
-
 function insert(prompt: HTMLTextAreaElement, text: string): void {
-  const start = prompt.selectionStart;
-  const space = start > 0 && !/\s/.test(prompt.value[start - 1]) ? " " : "";
-  prompt.setRangeText(space + text, start, prompt.selectionEnd, "end");
+  prompt.setRangeText(text, 0, prompt.value.length, "end");
   prompt.dispatchEvent(new Event("input"));
-  prompt.focus();
-}
-
-function micButton(prompt: HTMLTextAreaElement): HTMLButtonElement {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.id = "mic-btn";
-  button.className = "icon-btn";
-  button.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="5.8" y="1.8" width="4.4" height="7.8" rx="2.2"/><path d="M3.2 7.5a4.8 4.8 0 0 0 9.6 0M8 12.3v2"/></svg>';
-  const label = (s: string) => {
-    button.title = s;
-    button.setAttribute("aria-label", s);
-  };
-  label("Dictate a message (sends audio to the voice service)");
-  let recorder: MediaRecorder | undefined;
-  button.addEventListener("click", async () => {
-    if (recorder) return recorder.stop();
-    status("");
-    button.disabled = true;
-    try {
-      // Tanpa kunci, rekaman pasti ditolak: beri tahu sebelum mikrofon dinyalakan.
-      if (!(await api.getVoice()).hasKey) throw new Error("Add the voice service API key in Settings › Voice first.");
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const chunks: Blob[] = [];
-      const rec = new MediaRecorder(stream);
-      const limit = window.setTimeout(() => rec.state === "recording" && rec.stop(), 120_000);
-      rec.ondataavailable = (e) => chunks.push(e.data);
-      rec.onstop = async () => {
-        window.clearTimeout(limit);
-        stream.getTracks().forEach((t) => t.stop());
-        recorder = undefined;
-        button.classList.remove("recording");
-        button.disabled = true;
-        label("Dictate a message (sends audio to the voice service)");
-        status("Turning speech into text…");
-        try {
-          const text = fixNames(await api.transcribe(await toWav(new Blob(chunks, { type: rec.mimeType }))));
-          if (text) insert(prompt, text);
-          status(text ? "" : "No speech was heard.");
-        } catch (err) {
-          status(clean(err));
-        }
-        button.disabled = false;
-      };
-      rec.start();
-      recorder = rec;
-      button.classList.add("recording");
-      label("Stop recording");
-      status("Recording… click the microphone to stop.");
-    } catch (err) {
-      status(clean(err));
-    }
-    button.disabled = false;
-  });
-  return button;
 }
 
 // ---------- Membacakan jawaban ----------
 
-function stopReading(): void {
-  const now = playing;
+function silent(): void {
+  playing?.button?.setAttribute("aria-pressed", "false");
+  if (playing?.button) playing.button.title = "Read aloud";
   playing = undefined;
-  if (!now) return;
-  now.button?.setAttribute("aria-pressed", "false");
-  if (now.button) now.button.title = "Read aloud";
-  now.source.stop();
-  now.done();
+}
+
+function stopReading(): void {
+  if (playing) void api.stopReading();
+  silent();
 }
 
 /** Blok kode tidak dibacakan. */
@@ -185,23 +86,19 @@ const spoken = (prose: HTMLElement): string => {
 
 /** Selesai saat suara habis atau dihentikan. `wanted` false = dibatalkan selagi audio disiapkan. */
 async function read(text: string, button?: HTMLButtonElement, wanted: () => boolean = () => true): Promise<void> {
-  const bytes = await api.speak(text);
-  const ctx = context();
-  await ctx.resume();
-  const buffer = await ctx.decodeAudioData(new Uint8Array(bytes).buffer);
+  await api.loadReading(text);
   if (!wanted()) return;
-  stopReading();
-  await new Promise<void>((done) => {
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
-    source.connect(ctx.destination);
-    source.onended = () => playing?.source === source && stopReading();
-    playing = { source, button, done };
-    button?.setAttribute("aria-pressed", "true");
-    if (button) button.title = "Stop reading";
-    source.start();
-    status(button ? "" : "Reading the reply…");
-  });
+  // The next one stops the one before it.
+  silent();
+  const mine = (playing = { button });
+  button?.setAttribute("aria-pressed", "true");
+  if (button) button.title = "Stop reading";
+  status(button ? "" : "Reading the reply…");
+  try {
+    await api.playReading();
+  } finally {
+    if (playing === mine) silent();
+  }
 }
 
 /** Tombol di tiap jawaban agent. */
@@ -270,52 +167,45 @@ export interface Chat {
   active(): string | null;
   busy(key: string): boolean;
   replies(key: string): HTMLElement[];
+  /** Dictation has the microphone. */
+  dictating(): boolean;
 }
 
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
 /** Merekam satu ucapan; null kalau mode dimatikan atau tidak ada suara. */
-async function utterance(on: () => boolean): Promise<Uint8Array | null> {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  const ctx = context();
-  await ctx.resume();
-  const input = ctx.createMediaStreamSource(stream);
-  const analyser = ctx.createAnalyser();
-  input.connect(analyser);
-  const rec = new MediaRecorder(stream);
-  const chunks: Blob[] = [];
-  rec.ondataavailable = (e) => chunks.push(e.data);
-  const stopped = new Promise((r) => (rec.onstop = r));
-  rec.start();
-  const samples = new Float32Array(analyser.fftSize);
+async function utterance(on: () => boolean): Promise<string | null> {
+  await api.startRecording();
   const state = listening();
   let result: "send" | "idle" | undefined;
   while (on() && !result) {
     await sleep(100);
-    analyser.getFloatTimeDomainData(samples);
-    result = hear(state, Math.sqrt(samples.reduce((n, x) => n + x * x, 0) / samples.length));
+    const now = await api.recordingState();
+    if (!now) break;
+    result = hear(state, now.level);
   }
-  rec.stop();
-  await stopped;
-  input.disconnect();
-  stream.getTracks().forEach((t) => t.stop());
-  return on() && result === "send" ? toWav(new Blob(chunks, { type: rec.mimeType })) : null;
+  if (!on() || result !== "send") {
+    await api.cancelRecording();
+    return null;
+  }
+  status("Turning speech into text…");
+  return (await api.finishRecording()) ?? "";
 }
 
 /** Dengarkan, kirim, bacakan jawaban, ulangi. Izin agent tetap harus diklik sendiri. */
 async function converse(chat: Chat, prompt: HTMLTextAreaElement, on: () => boolean): Promise<string> {
   const key = chat.active();
   if (!key) throw new Error("Open a session first.");
+  if (chat.dictating()) throw new Error("Finish dictating first.");
   if (prompt.value.trim()) throw new Error("Send or clear the typed message first.");
   const here = () => on() && chat.active() === key;
   while (here()) {
     while (here() && chat.busy(key)) await sleep(300);
     if (!here()) break;
     status("Listening… pause to send.");
-    const audio = await utterance(here);
-    if (!audio) return here() ? "Voice chat stopped after a minute of silence." : "";
-    status("Turning speech into text…");
-    const text = fixNames(await api.transcribe(audio));
+    const heard = await utterance(here);
+    if (heard === null) return here() ? "Voice chat stopped after a minute of silence." : "";
+    const text = fixNames(heard);
     if (!here()) break;
     if (!text) continue;
     const before = new Set(chat.replies(key));
@@ -361,7 +251,8 @@ function talkButton(chat: Chat, prompt: HTMLTextAreaElement): HTMLButtonElement 
     const on = () => active && run === mine;
     let message = "";
     try {
-      if (!(await api.getVoice()).hasKey) throw new Error("Add the voice service API key in Settings › Voice first.");
+      if (!(await api.getVoice()).hasKey) throw new Error("Voice chat reads the replies with the cloud voice service. Add its API key in Settings › Voice first.");
+      if (!(await api.getDictation()).ready) throw new Error("Download a speech model in Settings › Voice first.");
       message = await converse(chat, prompt, on);
     } catch (err) {
       message = clean(err);
@@ -412,10 +303,18 @@ async function loadSettings(): Promise<void> {
   field("voice-key").placeholder = v.hasKey ? "Saved. Type to replace." : "Paste your API key";
 }
 
-export function initVoice(mao: VoiceApi, chat: Chat): void {
+export interface VoiceSetup {
+  /** The line above the message box that tells what happens. */
+  line: HTMLElement;
+  /** Settings > Voice is on screen. */
+  load(): void;
+}
+
+/** `saved`: the voice service or its key changed. */
+export function initVoice(mao: VoiceApi, chat: Chat, saved: () => void): VoiceSetup {
   api = mao;
   const prompt = document.getElementById("prompt") as HTMLTextAreaElement;
-  document.getElementById("send")!.before(micButton(prompt), talkButton(chat, prompt));
+  document.getElementById("send")!.before(talkButton(chat, prompt));
   const line = document.createElement("div");
   line.id = "voice-status";
   line.className = "voice-status";
@@ -433,6 +332,7 @@ export function initVoice(mao: VoiceApi, chat: Chat): void {
       await api.setVoice(input);
       await loadSettings();
       result.textContent = "Saved.";
+      saved();
     } catch (err) {
       result.textContent = clean(err);
     }
@@ -454,6 +354,6 @@ export function initVoice(mao: VoiceApi, chat: Chat): void {
   document.getElementById("voice-get-key")!.addEventListener("click", () =>
     void api.openExternal(keyPage(field("voice-provider").value, field("voice-url").value)));
   document.getElementById("voice-remove-key")!.addEventListener("click", () => void save({ removeKey: true }));
-  document.getElementById("open-settings")!.addEventListener("click", () => void loadSettings());
   void loadSettings();
+  return { line, load: () => void loadSettings() };
 }

@@ -7,26 +7,28 @@ use std::time::{Duration, Instant};
 
 use nayaka_data::attachments::describe;
 use nayaka_data::sessions::resume_blocker;
-use nayaka_data::settings::remember_default;
+use nayaka_data::settings::{default_choices, remember_default, set_default};
 use nayaka_data::util::{self, Result, cut16, len16, list, lock, text, trim};
 use nayaka_git::git::{self, Worktree};
 use nayaka_git::{MemberCopy, SessionInfo};
 use serde_json::{Map, Value, json};
 use uuid::Uuid;
 
-use crate::acp_registry::{self, pick_method, remove_files, target};
+use crate::acp_registry::{self, NPM_URL, fetch_icons, pick_method, remove_files, saved_icon, source, target};
 use crate::agents::{Agent, Custom, Source, builtin_name, clean_input};
 use crate::entry::{Entry, State, Work};
 use crate::group::{GroupSession, Layout, MAX_MEMBERS};
-use crate::session::AgentSession;
+use crate::known::{KNOWN, Known, known, newer, updater};
+use crate::session::{AgentSession, offers, to_choice};
 use crate::{Draft, Inner, Made, saved_info};
 
-const CHANNELS: [&str; 32] = [
+const CHANNELS: [&str; 40] = [
     "listAgents", "startSession", "startGroup", "inviteAgent", "setGroupSettings", "sendPrompt", "queuePrompt", "steerPrompt",
     "removeQueued", "sendQueuedNow", "resumeQueue", "editPrompt", "cancel", "answerPermission", "authenticate", "setConfigOption",
     "restartAgent", "closeSession", "resumeSession", "forgetSession", "cleanupWorktrees", "updateSession", "openShell", "startLogin",
     "startAuthTerminal", "installAgent", "addAcpAgent", "addSshAgent", "removeCustomAgent", "listRegistry", "installRegistryAgent",
-    "attachProjectFile",
+    "attachProjectFile", "startCli", "setAgentSettings", "setAgentDefault", "agentIcons", "getAgentUpdates", "setAgentUpdates",
+    "checkAgentUpdates", "updateAgent",
 ];
 const MAX_CUSTOM: usize = 20;
 const HELD: &str = "Resend or cancel the interrupted prompt first.";
@@ -152,6 +154,26 @@ impl Inner {
                 self.install_registry(id.to_owned()).await
             }
             "attachProjectFile" => self.attach(a(0), a(1)),
+            "startCli" => self.start_cli(a(0), a(1), *a(2) == true).await,
+            "setAgentSettings" => {
+                let (agent, patch) = (self.agent(a(0), "Unknown agent.")?, a(1).clone());
+                self.blocking(move |i| i.catalog.prefs.set(&agent.id, &patch)).await?;
+                self.agents().await
+            }
+            "setAgentDefault" => self.set_agent_default(a(0), a(1), a(2)).await,
+            "agentIcons" => self.agent_icons(*a(0) == true).await,
+            "getAgentUpdates" => Ok(self.catalog.prefs.updates().into()),
+            "setAgentUpdates" => self.catalog.prefs.set_updates(a(0).as_str().unwrap_or_default()).map(none),
+            "checkAgentUpdates" => {
+                let _once = self.once("updates".into(), "Nayaka is already checking for updates.")?;
+                self.check_updates(*a(0) == true).await
+            }
+            "updateAgent" => {
+                let agent = self.agent(a(0), "Unknown agent.")?;
+                let (title, log) = (format!("Update {}", agent.name), format!("update-{}", agent.id.replace(':', "-")));
+                let step = self.blocking(move |i| i.catalog.update(&agent)).await?;
+                Ok(self.start_terminal(title, vec![step], self.catalog.home().into(), log))
+            }
             _ => Err(format!("Unknown channel: {name}")),
         }
     }
@@ -201,6 +223,32 @@ impl Inner {
             self.git.start_setup(&key, &e.agent_cwd);
         }
         Ok(started(&key, false, ws.wt.as_ref(), &e.into))
+    }
+
+    /// Opens the program of an agent itself, in a terminal.
+    async fn start_cli(&self, agent: &Value, cwd: &Value, separate: bool) -> Result<Value> {
+        let agent = self.agent(agent, "Unknown agent.")?;
+        let cwd = valid_dir(cwd)?;
+        let (agent, launch) = self.blocking(move |i| i.catalog.terminal(&agent, &i.variables(&agent.id)?).map(|l| (agent, l))).await?;
+        let ws = self.git.prepare_workspace(&cwd, separate, &agent.id).await?;
+        let mut v = self.open_terminal(
+            Draft {
+                agent_id: Some(agent.id.clone()),
+                agent_name: agent.name.clone(),
+                cwd,
+                agent_cwd: ws.agent_cwd.clone(),
+                into: ws.into.clone(),
+                log: format!("cli-{}", agent.id.replace(':', "-")),
+                state: State { info: SessionInfo { wt: ws.wt.clone(), ..Default::default() }, ..Default::default() },
+                ..Default::default()
+            },
+            vec![launch],
+        );
+        if let Some(w) = &ws.wt {
+            v["worktree"] = json!({ "branch": w.branch, "into": ws.into });
+            self.git.start_setup(text(&v, "key").unwrap_or_default(), &ws.agent_cwd);
+        }
+        Ok(v)
     }
 
     async fn start_group(&self, ids: &Value, cwd: &Value, separate: bool, layout: &Value) -> Result<Value> {
@@ -757,7 +805,7 @@ impl Inner {
                     let store = lock(i.data.accounts());
                     account.map_or_else(|| store.env_active(&agent.id), |id| store.env_for(&agent.id, &id))?
                 };
-                i.catalog.login(&agent, &env)
+                i.catalog.login(&agent, &[env, i.catalog.prefs.env(&agent.id)?].concat())
             })
             .await?;
         Ok(self.start_terminal(title, vec![launch], self.catalog.home().into(), log))
@@ -772,7 +820,7 @@ impl Inner {
         let (title, log) = (format!("Login {}", agent.name), format!("login-{}", agent.id.replace(':', "-")));
         let launch = self
             .blocking(move |i| {
-                let env = [lock(i.data.accounts()).env_active(&agent.id)?, more].concat();
+                let env = [i.variables(&agent.id)?, more].concat();
                 i.catalog.launch_with(&agent, Some(&args), &env).map(|l| i.catalog.for_terminal(l))
             })
             .await?;
@@ -782,7 +830,115 @@ impl Inner {
     // ---------- Agents of the user and the ACP Registry ----------
 
     async fn agents(&self) -> Result<Value> {
-        self.blocking(|i| Ok(i.catalog.list().into())).await
+        self.blocking(|i| {
+            let (mut all, offered) = (i.catalog.list(), lock(&i.offered).clone());
+            let chosen = default_choices(&i.data_dir, i.data.store());
+            for a in &mut all {
+                let id = text(a, "id").unwrap_or_default().to_owned();
+                let mut options = list(&Value::Object(offered.clone()), &id).to_vec();
+                for o in &mut options {
+                    let now = chosen.get(&id).and_then(Value::as_array).and_then(|c| c.iter().find(|c| c["id"] == o["id"]));
+                    o["currentValue"] = now.map_or(Value::Null, |c| c["value"].clone());
+                }
+                if !options.is_empty() {
+                    a["options"] = options.into();
+                }
+            }
+            Ok(all.into())
+        })
+        .await
+    }
+
+    /// The model or effort for new sessions. Null: the agent decides.
+    async fn set_agent_default(&self, agent: &Value, id: &Value, value: &Value) -> Result<Value> {
+        let agent = self.agent(agent, "Unknown agent.")?.id;
+        let id = id.as_str().ok_or("Invalid settings.")?.to_owned();
+        let choice = if value.is_null() {
+            None
+        } else {
+            let offered = Value::Object(lock(&self.offered).clone());
+            let mut o = list(&offered, &agent).iter().find(|o| o["id"] == *id && offers(o, value)).cloned().ok_or("Invalid settings.")?;
+            o["currentValue"] = value.clone();
+            Some(to_choice(&o))
+        };
+        self.blocking(move |i| set_default(&i.data_dir, i.data.store(), &agent, &id, choice)).await?;
+        self.agents().await
+    }
+
+    /// Logos of the registry agents that are not on this computer yet.
+    async fn agent_icons(&self, fresh: bool) -> Result<Value> {
+        let all = self.registry_agents(false).await?;
+        self.blocking(move |i| {
+            let missing = |a: &Value| text(a, "id").is_some_and(|id| known(&format!("acp:{id}")).is_none() && (fresh || saved_icon(&i.catalog.tools, id).is_none()));
+            let want: Vec<Value> = all.into_iter().filter(missing).collect();
+            Ok(fetch_icons(&want, &i.catalog.tools, &*i.download).into())
+        })
+        .await
+    }
+
+    /// Looks for newer versions of the installed agents. `install`: also installs those that no open session uses.
+    async fn check_updates(&self, install: bool) -> Result<Value> {
+        let agents = self.blocking(|i| Ok(i.catalog.list())).await?;
+        let mine: Vec<Value> = agents.into_iter().filter(|a| a["installed"] == true && a["off"] != true).collect();
+        let registry = if mine.iter().any(|a| a["registry"].is_object()) { self.registry_agents(true).await? } else { vec![] };
+        let (found, failed) = self
+            .blocking(move |i| {
+                let look = |a: &Value| -> Option<Result<Value>> {
+                    let id = text(a, "id")?;
+                    let (now, new) = if let Some(now) = text(&a["registry"], "version") {
+                        (now.to_owned(), text(registry.iter().find(|r| r["id"] == a["registry"]["id"])?, "version")?.to_owned())
+                    } else {
+                        let package = updater(id)?.1?;
+                        let raw = match (i.download)(&format!("{NPM_URL}{package}/latest")) {
+                            Ok(raw) => raw,
+                            Err(e) => return Some(Err(e)),
+                        };
+                        let latest: Value = serde_json::from_slice(&raw).unwrap_or_default();
+                        (i.catalog.version(&i.catalog.get(id)?)?, text(&latest, "version")?.to_owned())
+                    };
+                    newer(&new, &now).then(|| Ok(json!({ "id": id, "name": a["name"], "from": now, "to": new, "registry": a["registry"]["id"] })))
+                };
+                let look = &look;
+                let all: Vec<Result<Value>> = std::thread::scope(|s| {
+                    let jobs: Vec<_> = mine.iter().map(|a| s.spawn(move || look(a))).collect();
+                    jobs.into_iter().filter_map(|j| j.join().ok().flatten()).collect()
+                });
+                let (good, bad): (Vec<_>, Vec<_>) = all.into_iter().partition(Result::is_ok);
+                Ok((good.into_iter().flatten().collect::<Vec<Value>>(), bad.into_iter().filter_map(Result::err).next()))
+            })
+            .await?;
+        if let Some(e) = failed.filter(|_| found.is_empty()) {
+            return Err(format!("Could not look for updates. Check your internet connection. ({e})"));
+        }
+        let (mut updates, mut done) = (vec![], vec![]);
+        for mut u in found {
+            let id = text(&u, "id").unwrap_or_default().to_owned();
+            let used = lock(&self.sessions).values().any(|e| e.uses(&id));
+            if !install || used {
+                u["inUse"] = used.into();
+                updates.push(u);
+                continue;
+            }
+            let work = async {
+                if let Some(r) = text(&u, "registry") {
+                    return self.install_registry(r.to_owned()).await.map(drop);
+                }
+                let agent = self.agent(&json!(id), "Unknown agent.")?;
+                let run = self.blocking(move |i| {
+                    let l = i.catalog.update(&agent)?;
+                    acp_registry::run(&l.command, &l.args, i.catalog.home(), &l.env, &|_| {})
+                });
+                tokio::time::timeout(Duration::from_secs(600), run).await.map_err(|_| "The update did not finish within 10 minutes.")?
+            };
+            match work.await {
+                Ok(()) => done.push(u),
+                Err(e) => {
+                    u["error"] = e.into();
+                    updates.push(u);
+                }
+            }
+        }
+        Ok(json!({ "updates": updates, "done": done }))
     }
 
     async fn add_agent(&self, input: Value) -> Result<Value> {
@@ -800,6 +956,7 @@ impl Inner {
         self.blocking(move |i| {
             let (gone, rest): (Vec<Custom>, Vec<Custom>) = i.catalog.custom().into_iter().partition(|c| c.id == id);
             i.catalog.save_custom(&rest)?;
+            gone.iter().try_for_each(|c| i.catalog.prefs.set(&c.id, &Value::Null))?;
             gone.iter().filter_map(|c| c.registry.as_ref()).for_each(|r| remove_files(&i.catalog.tools, &r.id, None));
             Ok(())
         })
@@ -818,7 +975,8 @@ impl Inner {
     }
 
     async fn list_registry(&self, fresh: bool) -> Result<Value> {
-        let (all, mine, here) = (self.registry_agents(fresh).await?, self.catalog.custom(), target());
+        let (all, here) = (self.registry_agents(fresh).await?, target());
+        let mine = self.blocking(|i| Ok(i.catalog.mine())).await?;
         let view = |a: &Value| {
             let id = text(a, "id").unwrap_or_default();
             let mut v = Value::Object(util::pick(a, &["id", "name", "version", "description"]));
@@ -829,16 +987,25 @@ impl Inner {
                 o.extend(util::pick(a, &["license", "authors"]));
             }
             v["method"] = json!(pick_method(a, &here).map(|m| m.name()));
-            if let Some((c, r)) = mine.iter().find_map(|c| c.registry.as_ref().filter(|r| r.id == id).map(|r| (c, r))) {
+            v["from"] = json!(source(a, &here));
+            if let Some((c, r)) = mine.iter().find_map(|(c, _)| c.registry.as_ref().filter(|r| r.id == id).map(|r| (c, r))) {
                 v["installedVersion"] = r.version.clone().into();
                 v["agentId"] = c.id.clone().into();
+            } else if let Some((c, _)) = mine.iter().find(|(c, found)| *found && c.id.strip_prefix("acp:") == Some(id)) {
+                v["agentId"] = c.id.clone().into();
+            }
+            if let Some(icon) = known(&format!("acp:{id}")).map(|k| k.icon.to_owned()).or_else(|| saved_icon(&self.catalog.tools, id)) {
+                v["icon"] = icon.into();
             }
             if let Some(name) = builtin_name(id) {
                 v["builtinName"] = name.into();
             }
             v
         };
-        Ok(all.iter().map(view).collect())
+        // Agents that are not in the registry come from their own website.
+        let there = |k: &&Known| all.iter().any(|a| a["id"] == k.id) || mine.iter().any(|(c, _)| c.id.strip_prefix("acp:") == Some(k.id));
+        let others = KNOWN.iter().filter(|k| !there(k)).map(|k| json!({ "id": k.id, "name": k.name, "website": k.site, "icon": k.icon }));
+        Ok(all.iter().map(view).chain(others).collect())
     }
 
     async fn install_registry(&self, id: String) -> Result<Value> {
@@ -851,6 +1018,10 @@ impl Inner {
                 return Err(format!("There is already a custom agent \"{}\" with the same name. Delete that agent first.", clash.name));
             }
             let log = |t: &str| (i.emit)("mao:registryLog", json!({ "id": id, "text": t }));
+            // The logo comes along; without it the app shows a letter.
+            if known(&agent_id).is_none() {
+                fetch_icons(std::slice::from_ref(&agent), &i.catalog.tools, &*i.download);
+            }
             let done = acp_registry::install(&agent, &target(), &i.catalog.tools, i.catalog.env(), &*i.download, &log)?;
             let rec = Custom {
                 id: agent_id,
@@ -860,6 +1031,7 @@ impl Inner {
                 env: Some(done.env).filter(|e| !e.is_empty()),
                 runtime: done.node.then(|| "node".into()),
                 registry: Some(Source { id: id.clone(), version: version.clone() }),
+                terminal: false,
             };
             // Read again: the installation took time.
             let mut mine = i.catalog.custom();

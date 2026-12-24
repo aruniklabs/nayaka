@@ -87,6 +87,27 @@ async fn permission_reaches_the_agent_and_a_wrong_option_counts_as_cancelled() {
 }
 
 #[tokio::test]
+async fn full_access_answers_yes_but_leaves_real_choices_to_the_user() {
+    let on = Arc::new(AtomicBool::new(true));
+    let read = on.clone();
+    let t = session_with(&[], Opts { allow_all: Some(Arc::new(move || read.load(SeqCst))), ..Default::default() });
+    t.session.start().await;
+    say(&t, "minta izin").await;
+    assert!(t.events.agent_text().ends_with("izin:ok") && t.events.of("permission").is_empty());
+    assert_eq!(t.events.of("log").iter().filter(|e| e["allowed"] == "Tulis file").count(), 1, "it can be read back");
+    // Two ways to say yes, the end of plan mode, and after it was turned off.
+    for (n, message) in ["minta izin dengan pilihan", "minta izin keluar rencana", "minta izin"].into_iter().enumerate() {
+        on.store(n < 2, SeqCst);
+        let (s, e) = (t.session.clone(), t.events.clone());
+        let turn = tokio::spawn(async move { s.prompt(message, &[], true).await });
+        let ask = until("permission", || e.of("permission").get(n).cloned()).await;
+        t.session.answer_permission(ask["requestId"].as_str().unwrap(), Some("no"));
+        turn.await.unwrap().unwrap();
+        assert!(e.agent_text().ends_with("izin:no"));
+    }
+}
+
+#[tokio::test]
 async fn login_before_the_session_and_at_the_first_message() {
     let t = session(&[("FAKE_REQUIRE_AUTH", "1")]);
     t.session.start().await;
@@ -173,7 +194,7 @@ async fn attachments_as_links_or_content_and_missing_ones_are_refused() {
     assert_eq!(t.events.agent_text(), "text,image,resource,resource_link");
 
     let t = ready(&[]).await;
-    assert!(t.session.prompt("halo", &["/not/there.txt".into()], true).await.unwrap_err().contains("Attachment not found"));
+    assert!(t.session.prompt("halo", &[dir.path().join("gone.txt").to_string_lossy().into_owned()], true).await.unwrap_err().contains("Attachment not found"));
     assert!(t.session.prompt("halo", &["relative.txt".into()], true).await.unwrap_err().contains("full path"));
     assert!(t.events.of("message").is_empty() && !t.session.is_busy());
 }
@@ -195,7 +216,7 @@ async fn token_counts_add_up() {
 async fn a_crash_hands_the_prompt_back_without_sending_it_again() {
     let t = ready(&[]).await;
     let s = t.session.clone();
-    let turn = tokio::spawn(async move { s.prompt("tunggu", &["/".into()], true).await.unwrap() });
+    let turn = tokio::spawn(async move { s.prompt("tunggu", &[std::env::temp_dir().to_string_lossy().into_owned()], true).await.unwrap() });
     t.events.state("busy").await;
     kill(&t);
     let i = turn.await.unwrap().interrupted.unwrap();

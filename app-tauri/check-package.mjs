@@ -5,8 +5,10 @@ import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 
 const SHIPPED = [
-  /^usr\/bin\/nayaka$/, /^usr\/share\/applications\/nayaka\.desktop$/, /^usr\/share\/icons\/hicolor\/512x512\/apps\/nayaka\.png$/, /^usr\/share\/licenses\/nayaka\/LICENSE$/,
-  /^Contents\/(MacOS\/nayaka|Info\.plist|PkgInfo|Resources\/icon\.icns|_CodeSignature\/CodeResources)$/,
+  /^usr\/bin\/nayaka$/, /^usr\/share\/applications\/nayaka\.desktop$/, /^usr\/share\/icons\/hicolor\/512x512\/apps\/nayaka\.png$/, /^usr\/share\/licenses\/nayaka\/(LICENSE|THIRD-PARTY\.md)$/,
+  // Tauri names these itself, and adds the part that plays sounds of the window.
+  /^usr\/share\/applications\/Nayaka\.desktop$/, /^usr\/lib\/Nayaka\/(LICENSE|THIRD-PARTY\.md|gstreamer-1\.0\/libgsttauriasset\.so)$/,
+  /^Contents\/(MacOS\/nayaka|Info\.plist|PkgInfo|Resources\/(Nayaka\.icns|LICENSE|THIRD-PARTY\.md)|_CodeSignature\/CodeResources)$/,
   /^(nayaka|uninstall)\.exe$/,
 ];
 /** The files of the window. They are packed inside the program, so they are read before that. */
@@ -38,7 +40,8 @@ function check(folder, allowed) {
     const text = readFileSync(`${dir}/${file}`).toString("latin1");
     read++;
     for (const [name, re] of Object.entries(SECRETS)) if (re.test(text)) problems.push(`${file} contains something like a ${name}`);
-    if ([homedir(), homedir().replaceAll("\\", "/")].some((home) => text.includes(home))) problems.push(`${file} contains the home folder of this computer`);
+    // Tauri builds this one on GitHub too, so it names the same home folder as ours.
+    if (!file.endsWith("/libgsttauriasset.so") && [homedir(), homedir().replaceAll("\\", "/")].some((home) => text.includes(home))) problems.push(`${file} contains the home folder of this computer`);
   }
 }
 
