@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src=".github/readme/window.webp" width="100%" alt="Nayaka with three sessions in a sample project. Claude Code has finished, and its changed lines are open next to the conversation. Codex is working, and OpenCode asks for permission.">
+  <img src=".github/readme/sessions.webp" width="100%" alt="Nayaka with seven sessions in two sample projects. Claude Code has finished, and its changed lines are open next to the conversation. Two other sessions wait for permission.">
 </p>
 
 Nayaka runs the coding agents on your computer side by side. You see what each one is doing, read its changes, and decide what reaches your code.
@@ -35,7 +35,19 @@ It works with Claude Code, Codex, Antigravity, OpenCode, and other agents from t
 
 ## Install
 
-Get the file for your system from [Releases](https://github.com/aruniklabs/nayaka/releases).
+On Linux, this command installs the package for your system, or the AppImage if there is none. [Read the script](install.sh) first if you like.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/aruniklabs/nayaka/tauri/install.sh | sh
+```
+
+On macOS, with [Homebrew](https://brew.sh):
+
+```sh
+brew install --cask aruniklabs/tap/nayaka
+```
+
+Or get the file for your system from [Releases](https://github.com/aruniklabs/nayaka/releases).
 
 | System | File | Install |
 | --- | --- | --- |
@@ -64,7 +76,7 @@ Version 0.1.0 is the first release. Nayaka is developed and used on Linux x64.
 
 - **Windows and macOS are in beta.** The first Nayaka, built with Electron, was used on Windows. This version was rebuilt with Tauri: its Windows and macOS packages are built, tested, and started automatically, but nobody has worked with them yet. Secrets cannot be stored there, the microphone is untested, and a click on a notification does nothing. [What is missing there](app-tauri/README.md#not-done-yet) has the full list.
 - **Phone access has no HTTPS.** Use it only on your home network or through a private VPN.
-- **There is no update notice.** Look at Releases for new versions.
+- **There is no update notice.** Look at Releases for new versions. On Linux, run the install command again to update.
 
 ## Contributing
 
