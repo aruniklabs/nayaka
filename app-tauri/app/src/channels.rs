@@ -187,7 +187,7 @@ fn info(data_dir: &Path) -> Value {
         "webview": format!("{engine} {}", tauri::webview_version().unwrap_or_default()),
         "platform": format!("{system} {cpu}"),
         "dataDir": data_dir,
-        "changelog": include_str!("../../../app-v3/CHANGELOG.md"),
+        "changelog": include_str!("../../../CHANGELOG.md"),
     })
 }
 

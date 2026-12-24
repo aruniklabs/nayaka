@@ -20,7 +20,6 @@ env:
   CARGO_TERM_COLOR: never
   CARGO_INCREMENTAL: 0
   CARGO_TARGET_DIR: ${{ github.workspace }}/target
-  ELECTRON_SKIP_BINARY_DOWNLOAD: 1
 
 jobs:
   test:
@@ -41,9 +40,9 @@ jobs:
         with:
           path: target
           key: test-3-${{ matrix.os }}-${{ hashFiles('app-tauri/**/Cargo.lock') }}
-      # Some tests replay sessions with the agent protocol package of app-v3.
+      # Some tests replay sessions with the agent protocol package of window.
       - run: npm ci --no-audit --no-fund
-        working-directory: app-v3
+        working-directory: window
       - name: Test the crates
         run: |
           failed=
@@ -83,7 +82,7 @@ jobs:
           # CMake keeps its first settings, such as the oldest macOS, so a change of those needs a new build.
           key: package-5-${{ matrix.os }}-${{ hashFiles('app-tauri/app/Cargo.lock', 'app-tauri/app/tauri.conf.json', 'app-tauri/.cargo/config.toml') }}
       - run: npm ci --no-audit --no-fund
-        working-directory: app-v3
+        working-directory: window
       - name: Keep the folders of this computer out of the program
         run: |
           home=$(node -p "os.homedir()")
@@ -187,7 +186,7 @@ jobs:
             libssl-dev libwebkit2gtk-4.1-dev libxdo-dev libfuse2t64 rpm \
             dbus-daemon imagemagick libegl-mesa0 libgl1-mesa-dri libgles2 xauth xdotool xvfb
       - run: npm ci --no-audit --no-fund
-        working-directory: app-v3
+        working-directory: window
       - name: Keep the folders of this computer out of the program
         run: |
           home=$(node -p "os.homedir()")

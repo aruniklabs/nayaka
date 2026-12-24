@@ -6,8 +6,10 @@ version=$(sed -n 's/^version = "\(.*\)"/\1/p' app/Cargo.toml | head -1)
 arch=$(uname -m)
 target=${CARGO_TARGET_DIR:-$PWD/app/target}
 # The program must not carry the folders, and so the user name, of the computer that built it.
-export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME=/build"
-export CFLAGS="${CFLAGS:-} -ffile-prefix-map=$HOME=/build" CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=$HOME=/build"
+source=$(realpath ..)
+export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME=/build --remap-path-prefix=$source=/build/nayaka"
+maps="-ffile-prefix-map=$HOME=/build -ffile-prefix-map=$source=/build/nayaka -ffile-prefix-map=$target=/build/target"
+export CFLAGS="${CFLAGS:-} $maps" CXXFLAGS="${CXXFLAGS:-} $maps"
 node app/ui/build.mjs
 cargo build --release --locked --manifest-path app/Cargo.toml
 dir=$(mktemp -d)
@@ -19,6 +21,7 @@ install -Dm644 app/nayaka.desktop "$root/usr/share/applications/nayaka.desktop"
 install -Dm644 ../LICENSE "$root/usr/share/licenses/nayaka/LICENSE"
 install -Dm644 THIRD-PARTY.md "$root/usr/share/licenses/nayaka/THIRD-PARTY.md"
 node check-package.mjs "$root"
+if grep -qaF -e "$source/" -e "$target/" "$root/usr/bin/nayaka"; then echo "The program names the folder it was built in."; exit 1; fi
 mkdir -p release
 tar -C "$dir" --owner=0 --group=0 -czf "release/nayaka-$version-linux-$arch.tar.gz" "nayaka-$version"
 ls -lh "release/nayaka-$version-linux-$arch.tar.gz"

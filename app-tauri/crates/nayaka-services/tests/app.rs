@@ -1,4 +1,4 @@
-//! Everything together, with the fake agent of the Electron tests.
+//! Everything together, with the fake agent.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -26,17 +26,17 @@ impl SecretBox for Plain {
     }
 }
 
-fn app_v3() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../app-v3")
+fn window() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../window")
 }
 
 fn fake() -> PathBuf {
     static FAKE: OnceLock<PathBuf> = OnceLock::new();
     FAKE.get_or_init(|| {
         let out = Path::new(env!("CARGO_TARGET_TMPDIR")).join("services-fake-agent.js");
-        let mut cmd = Command::new(app_v3().join(if cfg!(windows) { "node_modules/.bin/esbuild.cmd" } else { "node_modules/.bin/esbuild" }));
-        cmd.arg(app_v3().join("test/fake-agent.ts")).args(["--bundle", "--platform=node", "--format=cjs", "--log-level=error"]);
-        assert!(cmd.arg(format!("--outfile={}", out.display())).status().expect("esbuild from app-v3/node_modules is needed").success());
+        let mut cmd = Command::new(window().join(if cfg!(windows) { "node_modules/.bin/esbuild.cmd" } else { "node_modules/.bin/esbuild" }));
+        cmd.arg(window().join("test/fake-agent.ts")).args(["--bundle", "--platform=node", "--format=cjs", "--log-level=error"]);
+        assert!(cmd.arg(format!("--outfile={}", out.display())).status().expect("esbuild from window/node_modules is needed").success());
         out
     })
     .clone()
@@ -384,14 +384,15 @@ const WINDOW: [&str; 26] = [
 
 #[tokio::test(flavor = "multi_thread")]
 async fn every_channel_of_the_window_has_an_owner() {
-    let bridge = std::fs::read_to_string(app_v3().join("src/main/preload.ts")).unwrap();
-    let mut channels: Vec<&str> = bridge.split("invoke(\"mao:").skip(1).filter_map(|p| p.split('"').next()).collect();
-    // The channels only this app has.
-    let types = std::fs::read_to_string(app_v3().join("src/shared/types.ts")).unwrap();
-    let own = types.split("export interface AppApi {").nth(1).unwrap().split("\n}").next().unwrap();
-    let own: Vec<&str> = own.lines().filter_map(|l| l.strip_prefix("  ")?.split_once('(').map(|(name, _)| name)).filter(|n| n.bytes().all(|b| b.is_ascii_alphabetic()) && !n.starts_with("on")).collect();
-    assert!(own.contains(&"startCli") && own.contains(&"getDictation"), "{own:?}");
-    channels.extend(own);
+    let types = std::fs::read_to_string(window().join("src/shared/types.ts")).unwrap();
+    let mut channels: Vec<&str> = vec![];
+    for api in ["MaoApi", "LazySessionApi", "AppApi"] {
+        let body = types.split(&format!("export interface {api} ")).nth(1).unwrap().split("\n}").next().unwrap();
+        let names = body.lines().filter_map(|l| l.strip_prefix("  ")?.split_once('(').map(|(name, _)| name));
+        // Names with "on" are events to the window. The bridge answers `pathForFile` itself.
+        channels.extend(names.filter(|n| n.bytes().all(|b| b.is_ascii_alphabetic()) && !n.starts_with("on") && *n != "pathForFile"));
+    }
+    assert!(["startSession", "loadSavedEvents", "startCli"].iter().all(|c| channels.contains(c)), "{channels:?}");
     channels.sort();
     channels.dedup();
     assert!(channels.len() > 120, "{}", channels.len());

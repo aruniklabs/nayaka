@@ -4,7 +4,8 @@
 set -euo pipefail
 picture=$(realpath -m "$1"); shift
 home=$(mktemp -d)
-trap 'rm -rf "$home"' EXIT
+# A service the program started can still be writing there.
+trap 'rm -rf "$home" 2> /dev/null || { sleep 2; rm -rf "$home"; } || true' EXIT
 mkdir -m 700 "$home/run"
 env -u WAYLAND_DISPLAY HOME="$home" XDG_RUNTIME_DIR="$home/run" XDG_CONFIG_HOME="$home/.config" XDG_DATA_HOME="$home/.local/share" XDG_CACHE_HOME="$home/.cache" GDK_BACKEND=x11 \
   dbus-run-session -- xvfb-run -a -s "-screen 0 1280x800x24" bash -c '

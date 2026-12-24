@@ -1,0 +1,19 @@
+name: Feature
+description: Something Nayaka should be able to do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the problem first. The best solution may be a different one.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How should it work?
+  - type: textarea
+    id: now
+    attributes:
+      label: What do you do now instead?

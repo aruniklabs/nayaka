@@ -1,9 +1,9 @@
-// Builds the window from the sources of app-v3 into dist/.
+// Builds the window from the sources in ../../../window into dist/.
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
-process.chdir(fileURLToPath(new URL("../../../app-v3", import.meta.url)));
+process.chdir(fileURLToPath(new URL("../../../window", import.meta.url)));
 const { build } = createRequire(`${process.cwd()}/`)("esbuild");
 const page = "src/renderer";
 const out = fileURLToPath(new URL("../dist", import.meta.url));

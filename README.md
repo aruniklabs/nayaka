@@ -1,35 +1,52 @@
-# Nayaka
+<p align="center">
+  <img src="app-tauri/app/icons/icon.png" width="80" height="80" alt="">
+</p>
 
-Nayaka is a desktop app for running several coding agents side by side: Claude Code, Codex, Antigravity, OpenCode, and other agents from the ACP Registry. It talks to them through the [Agent Client Protocol](https://agentclientprotocol.com).
+<h1 align="center">Nayaka</h1>
 
-## Features
+<p align="center">One desktop window for all your coding agents.</p>
 
-- Run agents in separate sessions, or put several in one group to discuss, work in parallel, or follow a coordinator.
-- Give a session its own copy of your project, review the diff, and merge what you like.
-- Send line notes on a diff back to the agent, and return to the checkpoint saved with any message.
-- Watch daily costs, set limits, and use several accounts for one agent.
-- Share skills and MCP servers between Claude Code, Codex, Antigravity, and OpenCode.
-- Automate work with schedules, webhooks, and the `nayaka` command line.
+<p align="center">
+  <a href="https://github.com/aruniklabs/nayaka/releases"><strong>Download</strong></a> ·
+  <a href="#install">Install</a> ·
+  <a href="#first-steps">First steps</a> ·
+  <a href="CHANGELOG.md">Release notes</a> ·
+  <a href=".github/CONTRIBUTING.md">Contributing</a> ·
+  <a href=".github/SECURITY.md">Security</a>
+</p>
 
-See the [release notes](app-v3/CHANGELOG.md) for the full list.
+<p align="center">
+  <img src=".github/readme/window.webp" width="100%" alt="Nayaka with three sessions in a sample project. Claude Code has finished, and its changed lines are open next to the conversation. Codex is working, and OpenCode asks for permission.">
+</p>
 
-## Status
+Nayaka runs the coding agents on your computer side by side. You see what each one is doing, read its changes, and decide what reaches your code.
 
-Version 0.1.0. Developed and used on Linux x64. Windows and macOS packages are built automatically, but nobody has worked with them yet; see [what is missing there](app-tauri/README.md#not-done-yet).
+It works with Claude Code, Codex, Antigravity, OpenCode, and other agents from the ACP Registry. It talks to them through the [Agent Client Protocol](https://agentclientprotocol.com). Each agent uses your own account or API key.
 
-## Run from source
+## What you get
 
-The app is in `app-tauri`: a Rust program that shows its window in the system's own webview. The window's sources are in `app-v3`, the earlier Electron version.
+- **Sessions side by side.** Run agents in separate sessions, or put several in one group to discuss, work in parallel, or follow a coordinator.
+- **A copy per session.** A session can work in its own copy of your project. Review the diff, then merge what you like.
+- **Review that goes back.** Send notes on changed lines to the agent, or return to the checkpoint saved with any message.
+- **Costs in view.** Watch daily costs, set limits, and use several accounts for one agent.
+- **Shared tools.** Give Claude Code, Codex, Antigravity, and OpenCode the same skills and MCP servers.
+- **Automation.** Use schedules, webhooks, and the `nayaka` command line.
+- **Phone access.** Follow sessions and answer questions from your phone, over your home network or a private VPN.
 
-You need Git, Rust, and Node.js 22.12 or newer. [app-tauri/README.md](app-tauri/README.md) lists the libraries Linux needs.
+## Install
 
-```sh
-(cd app-v3 && npm ci)
-node app-tauri/app/ui/build.mjs
-(cd app-tauri/app && cargo run)
-```
+Get the file for your system from [Releases](https://github.com/aruniklabs/nayaka/releases).
 
-Each agent needs its own account or API key. Antigravity is installed separately.
+| System | File | Install |
+| --- | --- | --- |
+| Ubuntu 24.04, Debian 13 or later | `.deb` | `sudo apt install ./Nayaka_*_amd64.deb` |
+| Fedora 40 or later | `.rpm` | `sudo dnf install ./Nayaka-*.x86_64.rpm` |
+| Arch, CachyOS | `.pkg.tar.zst` | `sudo pacman -U nayaka-*.pkg.tar.zst` |
+| Other Linux with glibc 2.39 or later | `.AppImage` | `chmod +x Nayaka_*.AppImage`, then open it |
+| Windows, 64-bit (beta) | `-setup.exe` | Open it |
+| macOS 11 or later, Apple processors (beta) | `.dmg` | Open it and drag Nayaka to Applications |
+
+The packages are not signed by a known developer, so Windows and macOS stop them the first time. The release notes say how to open them.
 
 ## First steps
 
@@ -41,21 +58,25 @@ The Board shows these steps until you have done each of them once. Search (Ctrl 
 4. Send your first task. Say what should change, where, and how to check it.
 5. Open Review, read the changed lines, then merge or discard.
 
-## Test
+## Known limits
 
-```sh
-(cd app-v3 && npm run typecheck && npm test)
-for c in app-tauri/app app-tauri/crates/*; do (cd $c && cargo test); done
-```
+Version 0.1.0 is the first release. Nayaka is developed and used on Linux x64.
 
-## Build a package
+- **Windows and macOS are in beta.** The first Nayaka, built with Electron, was used on Windows. This version was rebuilt with Tauri: its Windows and macOS packages are built, tested, and started automatically, but nobody has worked with them yet. Secrets cannot be stored there, the microphone is untested, and a click on a notification does nothing. [What is missing there](app-tauri/README.md#not-done-yet) has the full list.
+- **Phone access has no HTTPS.** Use it only on your home network or through a private VPN.
+- **There is no update notice.** Look at Releases for new versions.
 
-```sh
-app-tauri/package-linux.sh   # tar.gz in app-tauri/release
-```
+## Contributing
+
+Bug reports and small fixes are welcome. Open an issue before you build a new feature.
+
+- [CONTRIBUTING.md](.github/CONTRIBUTING.md) explains how to run Nayaka from source, test it, and send a change.
+- Report a security problem privately, as described in [SECURITY.md](.github/SECURITY.md).
 
 ## License
 
-Nayaka's own code is under the [MIT License](LICENSE). Dependencies keep their own licenses. In particular, `@anthropic-ai/claude-agent-sdk` has separate terms, so check them before you redistribute a package.
+Nayaka's own code is under the [MIT License](LICENSE). The software inside the packages keeps its own licenses, listed in [THIRD-PARTY.md](app-tauri/THIRD-PARTY.md).
+
+The MIT License covers the code, not the Nayaka name and logo. If you publish your own version, give it another name and logo, and say that it is not the official one.
 
 Agent names and logos are trademarks of their owners. Nayaka is not affiliated with or endorsed by them.

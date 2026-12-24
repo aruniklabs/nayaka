@@ -1,5 +1,5 @@
 //! Agent side of Nayaka: starting coding agents over ACP, sessions and groups, the message queue, delegated tasks,
-//! terminals and the ACP Registry. Channels, data shapes and texts are those of the Electron version (`preload.ts`).
+//! terminals and the ACP Registry. Channels, data shapes and texts are those of the Electron version (`LazySessionApi` in `window/src/shared/types.ts`).
 
 pub mod acp;
 pub mod acp_registry;

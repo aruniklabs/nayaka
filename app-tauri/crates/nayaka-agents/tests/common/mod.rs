@@ -27,11 +27,11 @@ pub fn node() -> String {
     .clone()
 }
 
-/// The fake agent of the Electron tests, built outside the source folders.
+/// The fake agent, built outside the source folders.
 pub fn fake() -> PathBuf {
     static FAKE: OnceLock<PathBuf> = OnceLock::new();
     FAKE.get_or_init(|| {
-        let app = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../app-v3");
+        let app = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../window");
         let tmp = Path::new(env!("CARGO_TARGET_TMPDIR"));
         let (own, out) = (tmp.join(format!("fake-agent-{}.js", std::process::id())), tmp.join("fake-agent.js"));
         let done = Command::new(app.join(if cfg!(windows) { "node_modules/.bin/esbuild.cmd" } else { "node_modules/.bin/esbuild" }))
@@ -39,7 +39,7 @@ pub fn fake() -> PathBuf {
             .args(["--bundle", "--platform=node", "--format=cjs", "--log-level=error"])
             .arg(format!("--outfile={}", own.display()))
             .status()
-            .expect("esbuild from app-v3/node_modules is needed (npm ci in app-v3)");
+            .expect("esbuild from window/node_modules is needed (npm ci in window)");
         assert!(done.success());
         std::fs::rename(own, &out).unwrap();
         out

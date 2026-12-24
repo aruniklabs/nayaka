@@ -1,0 +1,52 @@
+name: Bug
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Remove keys, tokens, and private code before you send this. Issues are public.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Also say what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+      placeholder: |
+        1. Open …
+        2. Click …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Nayaka
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [Linux, Windows, macOS]
+    validations:
+      required: true
+  - type: input
+    id: package
+    attributes:
+      label: System version and package
+      placeholder: Ubuntu 24.04, deb
+  - type: input
+    id: agent
+    attributes:
+      label: Agent
+      description: Only if the problem is with one agent.
+      placeholder: Claude Code
+  - type: textarea
+    id: more
+    attributes:
+      label: Pictures or error text

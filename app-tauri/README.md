@@ -1,11 +1,11 @@
 # Nayaka on Tauri
 
-The same Nayaka as `../app-v3`, with the main process written in Rust and the system's own webview instead of Electron. The window is built from the sources in `../app-v3/src/renderer`.
+The program around the window: Rust, with the system's own webview. The window is built from the sources in `../window`. Nayaka was first built with Electron; that version is in the Git history.
 
 | Part | What it does |
 | --- | --- |
 | `app` | The program: windows, tray, dialogs, notifications, microphone and speaker, speech engine |
-| `app/ui` | Builds the window; `bridge.ts` gives it the same `window.mao` as Electron's preload script |
+| `app/ui` | Builds the window; `bridge.ts` gives it `window.mao`, its way to call the program |
 | `crates/nayaka-services` | Costs, schedules, webhooks, phone access, voice, command line |
 | `crates/nayaka-agents` | Sessions with agents over ACP, groups, terminals |
 | `crates/nayaka-data` | Saved data, secrets, extensions, the copy of the Electron version's data |
@@ -16,7 +16,7 @@ The same Nayaka as `../app-v3`, with the main process written in Rust and the sy
 You need Rust, Node.js 22, CMake and a C++ compiler (for the speech engine), and on Linux WebKitGTK 4.1, libayatana-appindicator and ALSA (`alsa-lib`, or `libasound2-dev` on Debian). Run cargo inside this folder: `.cargo/config.toml` has settings the program needs.
 
 ```sh
-(cd ../app-v3 && npm ci)          # the window's sources and build tool
+(cd ../window && npm ci)          # the window's sources and build tool
 node app/ui/build.mjs
 (cd app && cargo run)
 for c in app crates/*; do (cd $c && cargo test && cargo clippy --all-targets -- -D warnings); done
@@ -38,4 +38,4 @@ Nothing of these is in the package, and nothing is downloaded until the user cli
 
 - Voice was tried on Linux with a made-up microphone and the smallest model. On Windows and macOS only the speech engine is tested, not the microphone.
 - Memory: on a virtual display it uses about as much as the Electron version (320 MB and 309 MB). Not measured on a real screen.
-- Windows and macOS: GitHub builds, tests and starts them, but nobody has used them yet. Secrets cannot be stored there, a click on a notification does nothing, and Design Mode adds no picture. The packages are not signed.
+- Windows and macOS: GitHub builds, tests and starts them, but nobody has used them yet; only the Electron version was used on Windows. Secrets cannot be stored there, a click on a notification does nothing, and Design Mode adds no picture. The packages are not signed.

@@ -1,5 +1,5 @@
 //! Data side of Nayaka: saved sessions, MCP servers and skills, accounts, attachments, settings and the import of old
-//! sessions. Channels, data shapes, error texts and files are those of the Electron version (`preload.ts`).
+//! sessions. Channels, data shapes, error texts and files are those of the Electron version (`LazySessionApi` in `window/src/shared/types.ts`).
 
 pub mod accounts;
 pub mod attachments;

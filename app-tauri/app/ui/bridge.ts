@@ -1,6 +1,5 @@
-// Gives the window the same `window.mao` as the preload script of the Electron version.
-import type { LazySessionApi } from "../../../app-v3/src/main/preload";
-import type { AppApi } from "../../../app-v3/src/shared/types";
+// Gives the window `window.mao`, its way to call the program.
+import type { AppApi, LazySessionApi } from "../../../window/src/shared/types";
 
 interface Internals {
   invoke(command: string, args?: unknown): Promise<unknown>;

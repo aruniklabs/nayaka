@@ -1,6 +1,6 @@
 // node third-party.mjs
 // Writes THIRD-PARTY.md: the license texts of everything from others inside the packages. Run it after a change of
-// dependencies; it needs `npm ci` in app-v3 and the sources of the Rust packages (cargo gets them).
+// dependencies; it needs `npm ci` in window and the sources of the Rust packages (cargo gets them).
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
-const v3 = join(here, "../app-v3");
+const v3 = join(here, "../window");
 const FILE = /^(licen[sc]es?|copying|copyright|notice|unlicense|third-party-licen[sc]es)([-._].*)?$/i;
 const MIT = `Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 

@@ -1,5 +1,5 @@
 //! Git and file side of Nayaka: working copies, changes, merging, checkpoints, pull requests, workspace files and
-//! project scripts. Channels, data shapes and error texts are those of the Electron version (`preload.ts`).
+//! project scripts. Channels, data shapes and error texts are those of the Electron version (`LazySessionApi` in `window/src/shared/types.ts`).
 //!
 //! The session crate registers every open session with [`NayakaGit::open`]; the channels work on that session.
 
