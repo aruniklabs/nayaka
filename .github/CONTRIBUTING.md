@@ -8,7 +8,7 @@ Did you find a security problem? Do not open an issue. Report it privately, as d
 
 - **A bug:** [open an issue](https://github.com/aruniklabs/nayaka/issues/new/choose) with the steps to see it. A small fix for an obvious bug can come without an issue.
 - **A new feature:** open an issue first and wait for an answer before you build it. A pull request for a feature that was not discussed can be closed.
-- **Windows and macOS:** nobody has worked with these packages of the Tauri version yet. A report of what works and what does not is very useful.
+- **Windows and macOS:** both work, but they have had far less use than Linux. A report of what works and what does not is very useful.
 
 ## Run from source
 

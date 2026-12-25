@@ -77,7 +77,7 @@ fn copies_checks_and_leaves_the_old_folder_alone() {
         assert!(!all.contains(secret), "{secret}");
     }
     let reg = Registry::new(new.clone(), base.path().into(), Default::default(), std::sync::Arc::new(FakeBox::default())).unwrap();
-    let m = reg.mcp_for("claude").unwrap().remove(0);
+    let m = reg.mcp_for("claude").remove(0).unwrap();
     assert_eq!(m.args.iter().map(Path::new).collect::<Vec<_>>(), [new.join("plugins/kit/server.js"), old.join("plugins-other")]);
     assert_eq!(m.env, [("NEW".to_owned(), "sing".to_owned()), ("OLD".to_owned(), "synthetic-plain".to_owned())]);
     let acp: Value = serde_json::from_str(&read(new.join("acp-agents.json"))).unwrap();

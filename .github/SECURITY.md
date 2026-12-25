@@ -39,7 +39,7 @@ These are not vulnerabilities. If one of them behaves worse than described here,
 - **What a paired phone can do.** It can read conversations, send prompts, stop agents, and answer permission questions.
 - **Webhook text.** A webhook starts an agent with text from outside. Nayaka marks that text as data, but an agent can still be misled by it. Use a signing secret, and do not give such an agent full access.
 - **Tokens in files.** The tokens for phone access and webhooks are in files in the data folder, not in the system keyring. On Linux and macOS only your user can read them.
-- **MCP secrets.** On Linux the system keyring protects them. On Windows and macOS Nayaka refuses to save them.
+- **MCP secrets.** On Linux the system keyring protects them, on Windows the encryption of your Windows account (DPAPI). On macOS Nayaka refuses to save them.
 - **Unsigned packages.** Compare a download with `SHA256SUMS` in the release.
 
 Report problems in an agent, Git, or another program to its own maintainers, unless Nayaka makes the problem worse.

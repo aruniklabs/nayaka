@@ -19,7 +19,7 @@ import { termSearch } from "./term-search";
 import { keyText, modKey } from "./keys";
 import { renderMarkdown } from "./markdown";
 import { plural, importedText } from "./ext-text";
-import { CATALOG, hueFor, nameKey, type CatalogEntry } from "./plugin-catalog";
+import { brandIcon, CATALOG, logoFile, nameKey, type CatalogEntry } from "./plugin-catalog";
 import { isLive, sessionStatus, sessionToLane, STATE_LABEL as CARD_LABEL, toCard, toTile, type SessionPermission, type SessionViewInput } from "./views/model";
 import { renderMembers } from "./views/members";
 import { enhanceSelect } from "./views/select";
@@ -5376,7 +5376,8 @@ const plSearch = $<HTMLInputElement>("pl-search");
 const plDetectedMore = $<HTMLButtonElement>("pl-detected-more");
 const AGENT_ORDER: BuiltinAgentId[] = ["claude", "codex", "antigravity", "opencode"];
 const AGENT_NAME: Record<BuiltinAgentId, string> = { claude: "Claude Code", codex: "Codex", antigravity: "Antigravity", opencode: "OpenCode", deepseek: "DeepSeek Harness", pi: "Pi" };
-const DETECTED_PREVIEW = 6;
+const DETECTED_PREVIEW = 8;
+const plTabs = [...document.querySelectorAll<HTMLButtonElement>(".pl-tabs [data-tab]")];
 
 let plFilter: "all" | "mcp" | "skill" = "all";
 let lastRegistry: RegistryView | null = null;
@@ -5442,9 +5443,11 @@ function renderDrift(drift: ExtensionDriftView[]): void {
   refresh.addEventListener("click", () => void loadInventory());
   if (!drift.length) {
     const p = el("p", "pl-drift-text", "No changes since you last checked.");
+    box.classList.add("is-quiet");
     box.replaceChildren(p, refresh);
     return;
   }
+  box.classList.remove("is-quiet");
   const head = el("p", "pl-drift-text", `${drift.length} ${drift.length === 1 ? "change" : "changes"} since you last checked`);
   // Per-agent indicator: which agent's skills or MCP servers moved, and how many.
   const perAgent = new Map<string, number>();
@@ -5509,27 +5512,49 @@ const FORMAT_LABEL = { claude: "Claude Code plugin", antigravity: "Antigravity p
 
 function renderRegistry(reg: RegistryView): void {
   lastRegistry = reg;
-  $<HTMLParagraphElement>("secrets-warning").hidden = reg.secretsEncrypted;
+  const warning = $<HTMLParagraphElement>("secrets-warning");
+  warning.hidden = reg.secretsEncrypted;
+  warning.textContent = navigator.userAgent.includes("Mac")
+    ? "Nayaka cannot save tokens on macOS yet. Connectors that need no token work."
+    : "Tokens cannot be saved while your system keyring is locked. Unlock it and try again.";
   renderPluginPage();
 }
 
-/** Icon tile: the first letter of the name on a color that is always the same for that name. No logo comes from the internet. */
-function plTile(name: string, hue = hueFor(name)): HTMLSpanElement {
-  const t = el("span", "pl-tile", (name.trim()[0] ?? "?").toUpperCase());
-  t.style.setProperty("--h", String(hue));
+const KIND_GLYPH = {
+  plugin: '<path d="M2.5 5 8 2l5.5 3v6L8 14l-5.5-3V5ZM2.5 5 8 8l5.5-3M8 8v6"/>',
+  mcp: '<path d="M6 2v3M10 2v3M4 5h8v3a4 4 0 0 1-8 0V5ZM8 12v2"/>',
+  skill: '<path d="M4 2h5.5L12.5 5v9H4V2ZM9.5 2v3h3M6.5 8.5h3.5M6.5 11h3.5"/>',
+};
+
+/** The logo of the maker, which is part of the app; nothing is fetched. Without a known logo: a sign for the kind. */
+function plTile(kind: keyof typeof KIND_GLYPH, file?: string): HTMLSpanElement {
+  const t = el("span", !file ? "pl-tile" : file.includes(".tile.") ? "pl-tile has-logo fills" : "pl-tile has-logo");
   t.setAttribute("aria-hidden", "true");
+  if (file) {
+    const img = el("img");
+    img.src = `brand-icons/${file}`;
+    img.alt = "";
+    img.width = img.height = 24;
+    t.append(img);
+  } else t.innerHTML = `<svg class="i" viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${KIND_GLYPH[kind]}</svg>`;
   return t;
 }
 
-function catalogEntryFor(name: string): CatalogEntry | undefined {
-  const k = nameKey(name);
-  for (const g of CATALOG) for (const it of g.items) if (nameKey(it.name) === k || nameKey(it.id) === k) return it;
-  return undefined;
+function rowTile(row: PlRow): HTMLSpanElement {
+  return plTile(row.kind, brandIcon(row.name, row.kind));
 }
 
-/** Tile for a list row: uses the catalog color when the name matches. */
-function rowTile(name: string): HTMLSpanElement {
-  return plTile(name, catalogEntryFor(name)?.hue);
+/** The agents that have it, as their logos. */
+function agentMarks(ids: AgentId[]): HTMLSpanElement {
+  const names = ids.map((a) => AGENT_NAME[a as BuiltinAgentId]).join(", ");
+  const box = el("span", "pl-agents", ids.length ? "" : "Off");
+  if (ids.length) {
+    box.setAttribute("role", "img");
+    box.setAttribute("aria-label", names);
+    box.title = names;
+    box.append(...ids.map((a) => logo(a)));
+  }
+  return box;
 }
 
 interface PlRow {
@@ -5538,6 +5563,8 @@ interface PlRow {
   name: string;
   /** Small line under the name. */
   sub: string;
+  /** Agents that have it. Not set when that does not apply. */
+  agents?: AgentId[];
   /** More text for the search. */
   search: string;
   detail: () => HTMLElement[];
@@ -5562,7 +5589,8 @@ function plRowEl(row: PlRow): HTMLLIElement {
   const name = el("span", "pl-row-name", row.name);
   name.setAttribute("data-raw", "");
   text.append(name, el("span", "pl-row-sub", row.sub));
-  main.append(rowTile(row.name), text);
+  main.append(rowTile(row), text);
+  if (row.agents) main.append(agentMarks(row.agents));
   head.append(main);
   const body = el("div", "pl-row-body");
   body.hidden = !open;
@@ -5640,7 +5668,6 @@ function mineRows(reg: RegistryView): PlRow[] {
   }
   for (const m of reg.mcpServers) {
     const detail = m.transport === "stdio" ? [m.command, ...(m.args ?? [])].join(" ") : m.url ?? "";
-    const on = AGENT_ORDER.filter((a) => m.agents[a]).map((a) => AGENT_NAME[a]);
     const owner = pluginOfMcp.get(m.name);
     const setAgents = async (next: Partial<AgentToggles>) => {
       const r = await guarded(() => mao.setMcpAgents(m.id, next));
@@ -5654,7 +5681,8 @@ function mineRows(reg: RegistryView): PlRow[] {
       key: `mcp:${m.id}`,
       kind: "mcp",
       name: m.name,
-      sub: `Connector · ${owner ? `from plugin ${owner}` : TRANSPORT_LABEL[m.transport]} · ${on.length ? on.join(", ") : "disabled"}`,
+      sub: `Connector · ${owner ? `from plugin ${owner}` : TRANSPORT_LABEL[m.transport]}`,
+      agents: AGENT_ORDER.filter((a) => m.agents[a]),
       search: detail,
       detail: () => {
         const out: HTMLElement[] = [detailLine(m.transport === "stdio" ? "Command" : "Address", detail, true)];
@@ -5678,12 +5706,12 @@ function mineRows(reg: RegistryView): PlRow[] {
       const r = await guarded(() => mao.removeSkill(sk.name));
       if (r) renderRegistry(r);
     };
-    const installed = sk.installedFor.map((a) => AGENT_NAME[a]);
     rows.push({
       key: `skill:${sk.name}`,
       kind: "skill",
       name: sk.name,
-      sub: `Skill · ${owner ? `from plugin ${owner} · ` : ""}${installed.length ? installed.join(", ") : "not installed yet"}`,
+      sub: ["Skill", owner && `from plugin ${owner}`, sk.description].filter(Boolean).join(" · "),
+      agents: sk.installedFor,
       search: sk.description,
       detail: () => {
         const out: HTMLElement[] = [];
@@ -5714,12 +5742,12 @@ function detectedRows(inv: ExtensionInventory): PlRow[] {
       else groups.set(key, { item, agents: [item.agent] });
     }
     for (const [key, { item, agents }] of groups) {
-      const owners = AGENT_ORDER.filter((a) => agents.includes(a)).map((a) => AGENT_NAME[a]).join(", ");
       rows.push({
         key: `detected:${kind}:${key}`,
         kind,
         name: item.name,
-        sub: `${kind === "mcp" ? "Connectors" : "Skill"} · ${owners}${item.enabled ? "" : " · inactive"}`,
+        sub: [kind === "mcp" ? "Connector" : "Skill", item.enabled ? "" : "inactive", item.description].filter(Boolean).join(" · "),
+        agents: AGENT_ORDER.filter((a) => agents.includes(a)),
         search: `${item.source} ${item.description ?? ""}`,
         detail: () => {
           const out: HTMLElement[] = [];
@@ -5781,15 +5809,10 @@ function catalogCard(entry: CatalogEntry, have: Set<string>): HTMLLIElement {
   const name = el("div", "pl-card-name", entry.name);
   name.setAttribute("data-raw", "");
   const desc = el("div", "pl-card-desc", entry.desc);
-  desc.title = entry.desc;
   text.append(name, desc);
-  li.append(plTile(entry.name, entry.hue), text);
+  li.append(plTile(entry.kind === "mcp" ? "mcp" : "skill", logoFile(entry.icon)), text);
   if (isInstalled(entry, have)) {
-    const done = el("span", "pl-card-done");
-    done.title = "Already installed";
-    done.setAttribute("aria-label", "Already installed");
-    done.append(icon("check", 16));
-    li.append(done);
+    li.append(el("span", "pl-card-done", "Installed"));
   } else {
     const add = el("button", "ghost icon-only pl-card-add");
     add.type = "button";
@@ -5804,18 +5827,15 @@ function catalogCard(entry: CatalogEntry, have: Set<string>): HTMLLIElement {
 
 function renderPluginPage(): void {
   const q = plSearch.value.trim().toLowerCase();
-  let shown = 0;
 
   const mine = lastRegistry ? mineRows(lastRegistry).filter((r) => matches(r, q)) : [];
   plMine.replaceChildren(...mine.map(plRowEl));
-  shown += mine.length;
   $<HTMLParagraphElement>("pl-mine-empty").hidden = mine.length > 0 || Boolean(q) || plFilter !== "all";
   plMine.closest("section")!.hidden = mine.length === 0 && (Boolean(q) || plFilter !== "all");
 
   const detected = lastInventory ? detectedRows(lastInventory).filter((r) => matches(r, q)) : [];
   const limit = showAllDetected || q ? detected.length : DETECTED_PREVIEW;
   plDetected.replaceChildren(...detected.slice(0, limit).map(plRowEl));
-  shown += detected.length;
   plDetectedMore.hidden = detected.length <= DETECTED_PREVIEW || Boolean(q);
   plDetectedMore.firstChild!.textContent = showAllDetected ? "Show less " : `Show all (${detected.length}) `;
   $<HTMLParagraphElement>("pl-detected-empty").hidden = true;
@@ -5823,18 +5843,49 @@ function renderPluginPage(): void {
 
   const have = installedNames();
   const groups = CATALOG.map((g) => ({ g, items: g.items.filter((e) => matches({ kind: e.kind === "mcp" ? "mcp" : "skill", name: e.name, search: `${e.desc} ${e.by}` }, q)) })).filter((x) => x.items.length);
-  $<HTMLDivElement>("pl-catalog").replaceChildren(...groups.map(({ g, items }) => {
+  $<HTMLDivElement>("pl-browse").replaceChildren(...groups.map(({ g, items }) => {
     const sec = el("section", "pl-section");
     const head = el("div", "pl-head");
     head.append(el("h2", "", g.title));
-    sec.append(head, el("p", "pl-sub", g.desc));
+    sec.append(head);
+    if (g.desc) sec.append(el("p", "pl-sub", g.desc));
     const grid = el("ul", "pl-grid");
     grid.append(...items.map((e) => catalogCard(e, have)));
     sec.append(grid);
-    shown += items.length;
     return sec;
   }));
-  $<HTMLParagraphElement>("pl-none").hidden = shown > 0 || !q;
+
+  const count = { browse: groups.reduce((n, x) => n + x.items.length, 0), installed: mine.length + detected.length };
+  for (const b of plTabs) {
+    const tab = b.dataset.tab as PlTab;
+    b.setAttribute("aria-selected", String(tab === plTab));
+    b.tabIndex = tab === plTab ? 0 : -1;
+    // Browse gets a number only during a search, to show where the matches are.
+    b.querySelector(".pl-tab-count")!.textContent = q || tab === "installed" ? String(count[tab]) : "";
+    $<HTMLElement>(`pl-${tab}`).hidden = tab !== plTab;
+  }
+  const other = plTab === "browse" ? "installed" : "browse";
+  const none = $<HTMLParagraphElement>("pl-none");
+  none.hidden = count[plTab] > 0 || !q;
+  none.textContent = count[other] ? `Nothing here matches. ${other === "browse" ? "Browse" : "Installed"} has ${count[other]} ${count[other] === 1 ? "match" : "matches"}.` : "Nothing matches your search.";
+}
+
+type PlTab = "browse" | "installed";
+let plTab: PlTab = "browse";
+
+function showPlTab(tab: PlTab): void {
+  plTab = tab;
+  renderPluginPage();
+}
+
+for (const b of plTabs) {
+  b.addEventListener("click", () => showPlTab(b.dataset.tab as PlTab));
+  b.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const next = plTabs.find((o) => o !== b)!;
+    showPlTab(next.dataset.tab as PlTab);
+    next.focus();
+  });
 }
 
 plSearch.addEventListener("input", () => renderPluginPage());
@@ -7920,6 +7971,7 @@ for (const link of document.querySelectorAll<HTMLButtonElement>(".section-link[d
   link.addEventListener("click", () => {
     const heading = document.getElementById(link.dataset.section!);
     if (!heading) return;
+    if (heading.closest("#pl-installed")) showPlTab("installed");
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
     heading.closest("section")?.scrollIntoView({ block: "start" });

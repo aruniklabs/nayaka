@@ -855,7 +855,7 @@ body.side-full .full-off { display: block; }
 .pl-search:focus-within { box-shadow: inset 0 0 0 1px var(--accent); }
 .pl-filter { display: flex; gap: 2px; padding: 2px; border-radius: 10px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--hairline); }
 .pl-forms { display: flex; flex-direction: column; gap: 12px; }
-.pl-forms:not(:has(> :not([hidden]):not(:empty))) { display: none; }
+.pl-forms:not(:has(> :not([hidden]):not(:empty):not(.ext-warning))) { display: none; }
 .pl-section[hidden] { display: none; }
 .pl-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .pl-sub { margin: -4px 0 4px; color: var(--muted); font-size: 13px; }
@@ -863,7 +863,12 @@ body.side-full .full-off { display: block; }
 .pl-link:hover:not(:disabled) { background: transparent; color: var(--secondary); }
 .pl-link[hidden] { display: none; }
 .pl-add { display: inline-flex; align-items: center; gap: 6px; }
-.pl-tile { --h: 200; width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; font-weight: 600; font-size: 15px; color: hsl(var(--h) 70% 82%); background: hsl(var(--h) 28% 22%); box-shadow: inset 0 0 0 1px hsl(var(--h) 40% 40% / .35); }
+.pl-tile { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 10px; color: var(--secondary); background: var(--raised); }
+/* White under every logo: many are black, and are made for a white page. */
+.pl-tile.has-logo { background: #fff; box-shadow: inset 0 0 0 1px var(--hairline); }
+.pl-tile { overflow: hidden; }
+.pl-tile img { width: 24px; height: 24px; object-fit: contain; }
+.pl-tile.fills img { width: 100%; height: 100%; }
 .pl-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .pl-row { border-bottom: 1px solid var(--hairline); }
 .pl-row:last-child { border-bottom: none; }
@@ -875,7 +880,7 @@ body.side-full .full-off { display: block; }
 .pl-row-name { font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-row-sub { font-size: 12px; line-height: 16px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-row-more { flex: none; color: var(--muted); }
-.pl-row-body { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 14px 48px; }
+.pl-row-body { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 14px 52px; }
 .pl-row-body[hidden] { display: none; }
 .pl-detail-desc { margin: 0; color: var(--secondary); font-size: 13px; max-width: 72ch; }
 .pl-detail-note { margin: 0; color: var(--muted); font-size: 12px; }
@@ -884,15 +889,25 @@ body.side-full .full-off { display: block; }
 .pl-detail-value { min-width: 0; color: var(--secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-detail-value.mono { font-family: var(--mono); }
 .pl-detail-agents { display: flex; align-items: center; gap: 12px; font-size: 12px; }
-.pl-catalog { display: flex; flex-direction: column; gap: 28px; }
-.pl-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); column-gap: 32px; row-gap: 4px; }
-.pl-card { display: flex; align-items: center; gap: 12px; padding: 10px 8px; margin: 0 -8px; border-radius: 10px; }
-.pl-card:hover { background: var(--panel); }
+.pl-pane { display: flex; flex-direction: column; gap: 32px; }
+.pl-pane[hidden] { display: none; }
+.pl-tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--hairline); }
+.pl-tabs button { height: 36px; padding: 0; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--secondary); font-size: 14px; }
+.pl-tabs button:hover:not(:disabled) { background: transparent; color: var(--text); }
+.pl-tabs button[aria-selected="true"] { color: var(--text); font-weight: 500; border-bottom-color: var(--text); }
+.pl-tab-count { margin-left: 2px; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.pl-agents { display: flex; flex: none; gap: 6px; margin-left: auto; padding-left: 12px; color: var(--muted); font-size: 12px; }
+.pl-agents .logo { width: 16px; height: 16px; background: var(--secondary); }
+.pl-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); column-gap: 32px; row-gap: 4px; }
+.pl-card { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 8px; margin: 0 -8px; border-radius: 10px; }
+.pl-card:has(.pl-card-add):hover { background: var(--panel); }
 .pl-card-text { flex: 1; min-width: 0; }
 .pl-card-name { font-weight: 500; color: var(--text); }
-.pl-card-desc { font-size: 12px; line-height: 16px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-card-desc { font-size: 12px; line-height: 16px; color: var(--muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .pl-card-add { flex: none; color: var(--secondary); }
-.pl-card-done { flex: none; width: 32px; display: grid; place-items: center; color: var(--ok); }
+/* The whole card is the button. */
+.pl-card-add::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+.pl-card-done { flex: none; font-size: 12px; color: var(--ok); }
 .gh-panel { display: flex; flex-direction: column; gap: 6px; min-width: 520px; max-height: 60vh; overflow: auto; }
 .gh-repo { font-weight: 600; }
 .gh-head { margin-top: 8px; font-size: 12px; color: var(--muted); }
@@ -1196,7 +1211,7 @@ dialog::backdrop { background: rgb(0 0 0 / 0.55); }
 
 /* Pages: Settings, Costs, Automations, Extensions */
 .ext-inner { max-width: 960px; padding: 24px 32px 48px; gap: 16px; }
-.ext-section, .pl-section { padding: 16px 20px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--hairline); }
+.ext-section { padding: 16px 20px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--hairline); }
 .set-row { min-height: 44px; border-bottom-color: var(--hairline); }
 .set-row select, .set-row input[type="text"], .set-row input[type="password"],
 .ext-form input, .ext-form select, .ext-form textarea, .budget-row input, .rule input, .rule select, .fallback-row select, .hook-port input, .diff-source-label select, .diff-table tr.review-form textarea { background: var(--bg); border-color: var(--hairline); }

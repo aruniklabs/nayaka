@@ -56,8 +56,8 @@ Or get the file for your system from [Releases](https://github.com/aruniklabs/na
 | Fedora 40 or later | `.rpm` | `sudo dnf install ./Nayaka-*.x86_64.rpm` |
 | Arch, CachyOS | `.pkg.tar.zst` | `sudo pacman -U nayaka-*.pkg.tar.zst` |
 | Other Linux with glibc 2.39 or later | `.AppImage` | `chmod +x Nayaka_*.AppImage`, then open it |
-| Windows, 64-bit (beta) | `-setup.exe` | Open it |
-| macOS 11 or later, Apple processors (beta) | `.dmg` | Open it and drag Nayaka to Applications |
+| Windows, 64-bit | `-setup.exe` | Open it |
+| macOS 11 or later, Apple processors | `.dmg` | Open it and drag Nayaka to Applications |
 
 The packages are not signed by a known developer, so Windows and macOS stop them the first time. The release notes say how to open them.
 
@@ -73,9 +73,9 @@ The Board shows these steps until you have done each of them once. Search (Ctrl 
 
 ## Known limits
 
-Version 0.1.0 is the first release. Nayaka is developed and used on Linux x64.
+Nayaka is developed on Linux x64. The Windows and macOS packages are built, tested and started automatically, and both were also tried by hand and work.
 
-- **Windows and macOS are in beta.** The first Nayaka, built with Electron, was used on Windows. This version was rebuilt with Tauri: its Windows and macOS packages are built, tested, and started automatically, but nobody has worked with them yet. Secrets cannot be stored there, the microphone is untested, and a click on a notification does nothing. [What is missing there](app-tauri/README.md#not-done-yet) has the full list.
+- **Windows and macOS:** the microphone is untested, and a click on a notification does nothing. On macOS, Nayaka cannot store tokens yet, so a connector that needs one cannot be added there. [What is missing](app-tauri/README.md#not-done-yet) has the full list.
 - **Phone access has no HTTPS.** Use it only on your home network or through a private VPN.
 - **There is no update notice.** Look at Releases for new versions. On Linux, run the install command again to update.
 

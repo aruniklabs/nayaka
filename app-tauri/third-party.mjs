@@ -95,7 +95,7 @@ Nayaka's own license is in \`LICENSE\`. The packages also contain the parts belo
 - The parts under the Mozilla Public License 2.0 are used unchanged; their source is at the address in the list.
 - transcribe.cpp turns speech into text. It is in the Rust package transcribe-cpp-sys, with the parts named after its license.
 - The deb, rpm and AppImage packages contain \`libgsttauriasset.so\` of Tauri (MIT or Apache-2.0). The AppImage also contains system libraries of Ubuntu, such as WebKitGTK and GTK (LGPL). Their licenses are in \`usr/share/doc\` of the AppImage, and Ubuntu publishes their source.
-- The logos of agents come from the ACP Registry (Apache-2.0) and LobeHub Icons (MIT). Names and logos belong to their owners.
+- The logos of agents come from the ACP Registry (Apache-2.0) and LobeHub Icons (MIT). The logos of connectors and skills come from the makers themselves, the plugin directory of Claude, svgl (MIT) and Simple Icons (CC0). Names and logos belong to their owners.
 - Speech models are not included. Settings › Voice shows the source and license of each before you download it.
 
 ## Window

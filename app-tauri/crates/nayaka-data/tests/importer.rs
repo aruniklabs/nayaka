@@ -143,7 +143,7 @@ fn plugin_from_import_to_removal() {
     assert!(s.home.join(".claude/skills/struk").join(MANAGED_MARKER).exists());
     let copied = s.data.join("plugins/kasir-toko");
     for agent in ["claude", "codex", "antigravity", "opencode"] {
-        let m = reg.mcp_for(agent).unwrap().remove(0);
+        let m = reg.mcp_for(agent).remove(0).unwrap();
         assert_eq!(m.args.iter().map(std::path::Path::new).collect::<Vec<_>>(), [copied.join("server.js")]);
         assert_eq!(m.env, [("DB_TOKEN".to_owned(), "t0ken".to_owned()), ("MODE".to_owned(), "prod".to_owned())]);
     }

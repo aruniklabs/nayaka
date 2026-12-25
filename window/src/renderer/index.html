@@ -114,7 +114,7 @@
       </nav>
       <nav class="section-nav section-nav-auto" aria-label="Automations &amp; schedules"><h2>Automations &amp; schedules</h2><button type="button" class="section-link" data-section="sched-title">Schedule</button><button type="button" class="section-link" data-section="hook-title">Webhooks</button><button type="button" class="section-link" data-section="foreign-title">Old Claude Code and Codex sessions</button></nav>
       <nav class="section-nav section-nav-cost" aria-label="Costs &amp; router"><h2>Costs &amp; router</h2><button type="button" class="section-link" data-section="today-title">Today</button><button type="button" class="section-link" data-section="days-title">Last 14 days</button><button type="button" class="section-link" data-section="usage-title">Usage from agent history</button><button type="button" class="section-link" data-section="router-title">Router for Automatic mode</button></nav>
-      <nav class="section-nav section-nav-ext" aria-label="Extensions &amp; MCP"><h2>Extensions &amp; MCP</h2><button type="button" class="section-link" data-section="pl-mine-title">Your plugins</button><button type="button" class="section-link" data-section="pl-detected-title">Detected from agents</button></nav>
+      <nav class="section-nav section-nav-ext" aria-label="Extensions &amp; MCP"><h2>Extensions &amp; MCP</h2><button type="button" class="section-link" data-section="pl-mine-title">Added in Nayaka</button><button type="button" class="section-link" data-section="pl-detected-title">Found in your agents</button></nav>
       <nav class="nav-group" aria-label="Page">
         <button id="open-cost" type="button" class="nav-btn" aria-pressed="false"><span class="nav-label">Costs</span>
           <span class="nav-sub" id="cost-summary"></span>
@@ -549,6 +549,11 @@
             </div>
           </div>
 
+          <div class="pl-tabs" role="tablist" aria-label="Extensions &amp; MCP">
+            <button id="pl-tab-browse" type="button" role="tab" data-tab="browse" aria-controls="pl-browse" aria-selected="true">Browse <span class="pl-tab-count"></span></button>
+            <button id="pl-tab-installed" type="button" role="tab" data-tab="installed" aria-controls="pl-installed" aria-selected="false" tabindex="-1">Installed <span class="pl-tab-count"></span></button>
+          </div>
+
           <div class="pl-bar">
             <label class="pl-search"><svg class="i" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><input id="pl-search" type="search" placeholder="Search" aria-label="Search plugins, connectors, or skills" spellcheck="false" autocomplete="off" /></label>
             <div class="pl-filter" role="group" aria-label="Type">
@@ -560,9 +565,9 @@
 
           <p id="inventory-status" class="ext-note" role="status"></p>
           <div id="ext-error" class="error-text" role="alert"></div>
-          <p id="secrets-warning" class="ext-warning" hidden>MCP secrets cannot be saved because system encryption is unavailable. Unlock your system keyring and try again.</p>
 
           <div class="pl-forms">
+            <p id="secrets-warning" class="ext-warning" hidden></p>
             <form id="import-url-form" class="ext-form" hidden>
               <label for="import-url">Git repo address (https)</label>
               <input id="import-url" type="url" spellcheck="false" placeholder="https://github.com/owner/repo or .../tree/main/skills/name" />
@@ -608,27 +613,29 @@
             </form>
           </div>
 
+          <div id="pl-browse" class="pl-pane" role="tabpanel" aria-labelledby="pl-tab-browse"></div>
+
+          <div id="pl-installed" class="pl-pane" role="tabpanel" aria-labelledby="pl-tab-installed" hidden>
           <section class="pl-section" aria-labelledby="pl-mine-title">
             <div class="pl-head">
-              <h2 id="pl-mine-title">Your plugins</h2>
+              <h2 id="pl-mine-title">Added in Nayaka</h2>
             </div>
             <ul id="pl-mine" class="pl-list"></ul>
-            <p id="pl-mine-empty" class="ext-empty" hidden>Nothing yet. Pick from the list below, or click Add.</p>
+            <p id="pl-mine-empty" class="ext-empty" hidden>Nothing yet. Pick something under Browse, or click Add.</p>
           </section>
 
           <section class="pl-section" aria-labelledby="pl-detected-title">
             <div class="pl-head">
-              <h2 id="pl-detected-title">Detected from agents</h2>
+              <h2 id="pl-detected-title">Found in your agents</h2>
               <button id="pl-detected-more" type="button" class="pl-link" hidden>Show all <svg class="i" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
             </div>
-            <p class="pl-sub">Installed directly in the Claude Code, Codex, Antigravity, or OpenCode configuration. Click to see the details.</p>
+            <p class="pl-sub">Installed in the agents themselves, so you manage these there.</p>
             <div id="pl-drift" class="pl-drift" role="status" hidden></div>
             <ul id="pl-detected" class="pl-list"></ul>
             <p id="pl-detected-empty" class="ext-empty" hidden>None.</p>
           </section>
-
-          <div id="pl-catalog" class="pl-catalog"></div>
-          <p id="pl-none" class="ext-empty" hidden>Nothing matches your search.</p>
+          </div>
+          <p id="pl-none" class="ext-empty" hidden></p>
         </div>
       </section>
 

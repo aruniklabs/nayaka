@@ -561,7 +561,14 @@ impl Inner {
         if agent.starts_with("acp:") {
             return Ok((out, notes));
         }
-        for m in self.data.registry(|r| r.mcp_for(agent))? {
+        for m in self.data.registry(|r| Ok(r.mcp_for(agent)))? {
+            let m = match m {
+                Ok(m) => m,
+                Err(e) => {
+                    notes.push(notice("error", format!("{e} This session runs without it.")));
+                    continue;
+                }
+            };
             if m.transport != "stdio" {
                 out.push(json!({ "type": m.transport, "name": m.name, "url": m.url, "headers": pairs(&m.headers) }));
                 continue;

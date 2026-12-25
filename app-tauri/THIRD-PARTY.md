@@ -5,7 +5,7 @@ Nayaka's own license is in `LICENSE`. The packages also contain the parts below,
 - The parts under the Mozilla Public License 2.0 are used unchanged; their source is at the address in the list.
 - transcribe.cpp turns speech into text. It is in the Rust package transcribe-cpp-sys, with the parts named after its license.
 - The deb, rpm and AppImage packages contain `libgsttauriasset.so` of Tauri (MIT or Apache-2.0). The AppImage also contains system libraries of Ubuntu, such as WebKitGTK and GTK (LGPL). Their licenses are in `usr/share/doc` of the AppImage, and Ubuntu publishes their source.
-- The logos of agents come from the ACP Registry (Apache-2.0) and LobeHub Icons (MIT). Names and logos belong to their owners.
+- The logos of agents come from the ACP Registry (Apache-2.0) and LobeHub Icons (MIT). The logos of connectors and skills come from the makers themselves, the plugin directory of Claude, svgl (MIT) and Simple Icons (CC0). Names and logos belong to their owners.
 - Speech models are not included. Settings › Voice shows the source and license of each before you download it.
 
 ## Window
@@ -22,7 +22,9 @@ Nayaka's own license is in `LICENSE`. The packages also contain the parts below,
 Not every package is in the program for every system.
 
 - adler2 2.0.1 (0BSD OR MIT OR Apache-2.0): https://crates.io/crates/adler2/2.0.1
+- aead 0.6.1 (MIT OR Apache-2.0): https://crates.io/crates/aead/0.6.1
 - aes 0.9.4 (MIT OR Apache-2.0): https://crates.io/crates/aes/0.9.4
+- aes-gcm 0.11.1 (Apache-2.0 OR MIT): https://crates.io/crates/aes-gcm/0.11.1
 - aho-corasick 1.1.5 (Unlicense OR MIT): https://crates.io/crates/aho-corasick/1.1.5
 - alloc-no-stdlib 3.0.0 (BSD-3-Clause): https://crates.io/crates/alloc-no-stdlib/3.0.0
 - alloc-stdlib 0.3.0 (BSD-3-Clause): https://crates.io/crates/alloc-stdlib/0.3.0
@@ -91,6 +93,7 @@ Not every package is in the program for every system.
 - crypto-common 0.2.2 (MIT OR Apache-2.0): https://crates.io/crates/crypto-common/0.2.2
 - cssparser 0.38.0 (MPL-2.0): https://crates.io/crates/cssparser/0.38.0
 - ctor 1.0.15 (Apache-2.0 OR MIT): https://crates.io/crates/ctor/1.0.15
+- ctr 0.10.1 (MIT OR Apache-2.0): https://crates.io/crates/ctr/0.10.1
 - ctutils 0.4.9 (Apache-2.0 OR MIT): https://crates.io/crates/ctutils/0.4.9
 - dasp_sample 0.11.0 (MIT OR Apache-2.0): https://crates.io/crates/dasp_sample/0.11.0
 - dbus 0.9.12 (Apache-2.0/MIT): https://crates.io/crates/dbus/0.9.12
@@ -151,6 +154,7 @@ Not every package is in the program for every system.
 - getrandom 0.4.4 (MIT OR Apache-2.0): https://crates.io/crates/getrandom/0.4.4
 - getrandom 0.3.4 (MIT OR Apache-2.0): https://crates.io/crates/getrandom/0.3.4
 - getrandom 0.2.17 (MIT OR Apache-2.0): https://crates.io/crates/getrandom/0.2.17
+- ghash 0.6.0 (Apache-2.0 OR MIT): https://crates.io/crates/ghash/0.6.0
 - gio 0.22.11 (MIT): https://crates.io/crates/gio/0.22.11
 - gio-sys 0.22.11 (MIT): https://crates.io/crates/gio-sys/0.22.11
 - glib 0.22.11 (MIT): https://crates.io/crates/glib/0.22.11
@@ -271,6 +275,7 @@ Not every package is in the program for every system.
 - plist 1.11.0 (MIT): https://crates.io/crates/plist/1.11.0
 - png 0.18.1 (MIT OR Apache-2.0): https://crates.io/crates/png/0.18.1
 - polling 3.12.0 (Apache-2.0 OR MIT): https://crates.io/crates/polling/3.12.0
+- polyval 0.7.3 (Apache-2.0 OR MIT): https://crates.io/crates/polyval/0.7.3
 - portable-pty 0.9.0 (MIT): https://crates.io/crates/portable-pty/0.9.0
 - potential_utf 0.1.6 (Unicode-3.0): https://crates.io/crates/potential_utf/0.1.6
 - powerfmt 0.2.1 (MIT OR Apache-2.0): https://crates.io/crates/powerfmt/0.2.1
@@ -282,6 +287,7 @@ Not every package is in the program for every system.
 - quote 1.0.47 (MIT OR Apache-2.0): https://crates.io/crates/quote/1.0.47
 - rand 0.8.8 (MIT OR Apache-2.0): https://crates.io/crates/rand/0.8.8
 - rand_chacha 0.3.1 (MIT OR Apache-2.0): https://crates.io/crates/rand_chacha/0.3.1
+- rand_core 0.10.1 (MIT OR Apache-2.0): https://crates.io/crates/rand_core/0.10.1
 - rand_core 0.6.4 (MIT OR Apache-2.0): https://crates.io/crates/rand_core/0.6.4
 - raw-window-handle 0.6.2 (MIT OR Apache-2.0 OR Zlib): https://crates.io/crates/raw-window-handle/0.6.2
 - regex 1.13.2 (MIT OR Apache-2.0): https://crates.io/crates/regex/1.13.2
@@ -374,6 +380,7 @@ Not every package is in the program for every system.
 - typenum 1.20.1 (MIT OR Apache-2.0): https://crates.io/crates/typenum/1.20.1
 - unicode-ident 1.0.27 ((MIT OR Apache-2.0) AND Unicode-3.0): https://crates.io/crates/unicode-ident/1.0.27
 - unicode-segmentation 1.14.0 (MIT OR Apache-2.0): https://crates.io/crates/unicode-segmentation/1.14.0
+- universal-hash 0.6.1 (MIT OR Apache-2.0): https://crates.io/crates/universal-hash/0.6.1
 - untrusted 0.9.0 (ISC): https://crates.io/crates/untrusted/0.9.0
 - ureq 3.6.0 (MIT OR Apache-2.0): https://crates.io/crates/ureq/3.6.0
 - ureq-proto 0.7.2 (MIT OR Apache-2.0): https://crates.io/crates/ureq-proto/0.7.2
@@ -738,11 +745,72 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
+### aead 0.6.1
+
+````text
+Copyright (c) 2019-2026 The RustCrypto Project Developers
+Copyright (c) 2019 MobileCoin, LLC
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+````
+
 ### aes 0.9.4
 
 ````text
 Copyright (c) 2018-2024 The RustCrypto Project Developers
 Copyright (c) 2018 Artyom Pavlov
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+````
+
+### aes-gcm 0.11.1, ghash 0.6.0, polyval 0.7.3
+
+````text
+Copyright (c) 2019-2026 The RustCrypto Project Developers
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -1747,7 +1815,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-### cbc 0.2.1
+### cbc 0.2.1, ctr 0.10.1
 
 ````text
 Copyright (c) 2018-2022 RustCrypto Developers
@@ -6666,6 +6734,36 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
+### rand_core 0.10.1
+
+````text
+Copyright (c) 2018-2026 The Rand Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+````
+
 ### raw-window-handle 0.6.2
 
 ````text
@@ -8434,6 +8532,36 @@ Except as contained in this notice, the name of a copyright holder shall
 not be used in advertising or otherwise to promote the sale, use or other
 dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
+````
+
+### universal-hash 0.6.1
+
+````text
+Copyright (c) 2019-2025 RustCrypto Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
 ````
 
 ### untrusted 0.9.0

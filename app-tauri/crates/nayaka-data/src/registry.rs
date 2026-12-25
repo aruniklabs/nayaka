@@ -260,7 +260,7 @@ impl Registry {
         values
             .iter()
             .map(|(k, v)| {
-                let enc = self.try_encrypt(v).ok_or("Cannot encrypt MCP secrets. Unlock your system keyring and try again.")?;
+                let enc = self.try_encrypt(v).ok_or(crate::secrets::NOT_SAVED)?;
                 Ok((k.clone(), json!({ "enc": enc })))
             })
             .collect()
@@ -402,7 +402,8 @@ impl Registry {
     }
 
     /// The servers that are on for an agent. `${NAME}` is filled from the environment, like in Claude Code's .mcp.json.
-    pub fn mcp_for(&self, agent: &str) -> Result<Vec<ResolvedMcp>> {
+    /// One answer per server: a secret that does not open keeps out only its own server.
+    pub fn mcp_for(&self, agent: &str) -> Vec<Result<ResolvedMcp>> {
         let x = |v: &String| expand_vars(v, &self.env);
         let on = self.data.mcp_servers.iter().filter(|m| m.agents.get(agent) == Some(&Value::Bool(true)));
         on.map(|m| {

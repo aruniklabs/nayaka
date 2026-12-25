@@ -31,7 +31,7 @@ fn a_secret_is_encrypted_on_disk_hidden_in_the_view_and_open_for_the_agent() {
     assert_eq!(v["envKeys"], json!(["TOKEN"]));
     assert!(!reg.view().to_string().contains("rahasia123"));
     assert!(!read(s.data.join("registry.json")).contains("rahasia123"));
-    assert_eq!(reg.mcp_for("claude").unwrap()[0].env, [("TOKEN".to_owned(), "rahasia123".to_owned())]);
+    assert_eq!(reg.mcp_for("claude")[0].as_ref().unwrap().env, [("TOKEN".to_owned(), "rahasia123".to_owned())]);
 }
 
 #[test]
@@ -57,10 +57,10 @@ fn the_choice_per_agent_decides_which_servers_are_sent() {
     let mut reg = s.registry(&[]);
     let v = reg.add_mcp(web("a", "https://a.test/mcp")).unwrap();
     reg.set_mcp_agents(v["id"].as_str().unwrap(), &only("codex", false)).unwrap();
-    assert_eq!((reg.mcp_for("claude").unwrap().len(), reg.mcp_for("codex").unwrap().len()), (1, 0));
+    assert_eq!((reg.mcp_for("claude").len(), reg.mcp_for("codex").len()), (1, 0));
     assert_eq!(reg.add_mcp(web("b", "file:///etc/passwd")).unwrap_err(), "MCP server URL must be http or https.");
     reg.remove_mcp(v["id"].as_str().unwrap()).unwrap();
-    assert!(reg.mcp_for("claude").unwrap().is_empty());
+    assert!(reg.mcp_for("claude").is_empty());
 }
 
 #[test]
@@ -172,7 +172,7 @@ fn old_gemini_choices_move_to_antigravity() {
     tree(&old, &[("nota-pdf/SKILL.md", "lama\n"), (&format!("nota-pdf/{MANAGED_MARKER}"), ""), ("milik-user/SKILL.md", "punya user\n")]);
     let reg = s.registry(&[]);
     assert_eq!(reg.view()["mcpServers"][0]["agents"], json!({ "claude": true, "codex": false, "antigravity": true, "opencode": false }));
-    assert_eq!(reg.mcp_for("antigravity").unwrap().len(), 1);
+    assert_eq!(reg.mcp_for("antigravity").len(), 1);
     assert!(!old.join("nota-pdf").exists() && old.join("milik-user/SKILL.md").exists());
     assert!(s.home.join(".gemini/antigravity-cli/skills/nota-pdf").join(MANAGED_MARKER).exists());
     assert!(!read(s.data.join("registry.json")).contains("gemini"));
@@ -190,7 +190,7 @@ fn a_locked_keyring_refuses_secrets_but_not_other_servers_or_old_values() {
     let mut old: Value = serde_json::from_str(&read(&file)).unwrap();
     old["mcpServers"][0]["env"] = json!({ "TOKEN": { "plain": "legacy" } });
     fs::write(&file, old.to_string()).unwrap();
-    assert_eq!(s.registry(&[]).mcp_for("claude").unwrap()[0].env, [("TOKEN".to_owned(), "legacy".to_owned())]);
+    assert_eq!(s.registry(&[]).mcp_for("claude")[0].as_ref().unwrap().env, [("TOKEN".to_owned(), "legacy".to_owned())]);
 }
 
 #[test]
@@ -222,7 +222,7 @@ fn secrets_encrypted_follows_the_real_state_of_the_keyring() {
     assert_eq!(reg.view()["secretsEncrypted"], true);
     assert!(!s.data.join("registry.json").exists());
     reg.add_mcp(local("demo", &[("KEY", "synthetic")])).unwrap();
-    assert_eq!(reg.mcp_for("claude").unwrap()[0].env[0].1, "synthetic");
+    assert_eq!(reg.mcp_for("claude")[0].as_ref().unwrap().env[0].1, "synthetic");
 }
 
 #[test]
@@ -233,10 +233,25 @@ fn a_secret_that_cannot_be_opened_is_named_without_its_value() {
     let reg = s.registry(&[]);
     let text = "MCP server \"docs\", BAD: The saved secret cannot be opened. Enter it again.";
     assert_eq!(reg.secret_problems(), [text]);
-    assert_eq!(reg.mcp_for("claude").err().unwrap(), text);
+    assert_eq!(reg.mcp_for("claude").remove(0).err().unwrap(), text);
 }
 
 #[test]
 fn variables() {
     assert_eq!(expand_vars("a=${A} b=${B:-dua} c=${C}", &env(&[("A", "satu")])), "a=satu b=dua c=");
+}
+
+#[test]
+fn a_secret_that_does_not_open_keeps_out_only_its_own_server() {
+    let s = setup();
+    let mut reg = s.registry(&[]);
+    reg.add_mcp(local("broken", &[("TOKEN", "synthetic")])).unwrap();
+    reg.add_mcp(local("fine", &[])).unwrap();
+    let file = s.data.join("registry.json");
+    let mut all: Value = serde_json::from_str(&read(&file)).unwrap();
+    all["mcpServers"][0]["env"]["TOKEN"] = json!({ "enc": "djEwb2xk" });
+    fs::write(&file, all.to_string()).unwrap();
+    let got = s.registry(&[]).mcp_for("claude");
+    assert_eq!(got[0].as_ref().err().unwrap(), "MCP server \"broken\", TOKEN: The saved secret cannot be opened. Enter it again.");
+    assert_eq!(got[1].as_ref().unwrap().name, "fine");
 }

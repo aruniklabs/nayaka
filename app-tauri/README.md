@@ -38,4 +38,4 @@ Nothing of these is in the package, and nothing is downloaded until the user cli
 
 - Voice was tried on Linux with a made-up microphone and the smallest model. On Windows and macOS only the speech engine is tested, not the microphone.
 - Memory: on a virtual display it uses about as much as the Electron version (320 MB and 309 MB). Not measured on a real screen.
-- Windows and macOS: GitHub builds, tests and starts them, but the Windows version has had a first try by hand, the macOS version has not. Secrets cannot be stored there, a click on a notification does nothing, and Design Mode adds no picture. The packages are not signed.
+- Windows and macOS: GitHub builds, tests and starts them, and both were tried by hand. macOS cannot store secrets yet. On both, a click on a notification does nothing, and Design Mode adds no picture. The packages are not signed.

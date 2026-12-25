@@ -28,5 +28,9 @@ sha1 = "0.11.0"
 zbus = { version = "6.8.0", default-features = false, features = ["default-rt", "proxy"] }
 zruntime = { version = "0.2.5", features = ["helper"] }
 
+[target."cfg(windows)".dependencies]
+aes-gcm = "0.11"
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
+
 [dev-dependencies]
 tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "time"] }

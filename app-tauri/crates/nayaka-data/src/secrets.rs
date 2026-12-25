@@ -20,6 +20,12 @@ pub trait SecretBox: Send + Sync {
 }
 
 pub const LOCKED: &str = "The system keyring did not open. Unlock it and try again.";
+#[cfg(target_os = "linux")]
+pub const NOT_SAVED: &str = "Cannot encrypt MCP secrets. Unlock your system keyring and try again.";
+#[cfg(windows)]
+pub const NOT_SAVED: &str = "Windows did not encrypt the secret, so it was not saved.";
+#[cfg(not(any(target_os = "linux", windows)))]
+pub const NOT_SAVED: &str = "This version cannot store secrets on this system yet.";
 pub const UNREADABLE: &str = "The saved secret cannot be opened. Enter it again.";
 
 type Ask = Arc<dyn Fn() -> Result<String> + Send + Sync>;
@@ -71,8 +77,14 @@ pub fn system() -> Arc<dyn SecretBox> {
     Arc::new(linux::OsCrypt::new(Password::new(|| linux::keyring_password(linux::is_kde(|k| std::env::var(k).ok())))))
 }
 
-/// shortcut: secrets are refused on Windows and macOS, add DPAPI and Keychain when those packages are built and tested.
-#[cfg(not(target_os = "linux"))]
+/// The secret box of this system.
+#[cfg(windows)]
+pub fn system() -> Arc<dyn SecretBox> {
+    Arc::new(windows::Dpapi)
+}
+
+/// shortcut: secrets are refused on macOS, add the Keychain when that can be tested.
+#[cfg(not(any(target_os = "linux", windows)))]
 pub fn system() -> Arc<dyn SecretBox> {
     struct NoBox;
     impl SecretBox for NoBox {
@@ -80,7 +92,7 @@ pub fn system() -> Arc<dyn SecretBox> {
             false
         }
         fn encrypt(&self, _: &str) -> Result<String> {
-            Err("This version cannot store secrets on this system yet.".into())
+            Err(NOT_SAVED.into())
         }
         fn decrypt(&self, _: &str) -> Result<String> {
             Err(UNREADABLE.into())
@@ -254,6 +266,113 @@ pub mod linux {
             assert_eq!(on(&[("XDG_CURRENT_DESKTOP", "ubuntu:GNOME"), ("DESKTOP_SESSION", "kde")]), None);
             assert_eq!(on(&[("DESKTOP_SESSION", "kde-plasma"), ("KDE_SESSION_VERSION", "5")]).as_deref(), Some("5"));
             assert_eq!(on(&[]), None);
+        }
+    }
+}
+
+/// Windows encrypts for the signed-in user itself (DPAPI), so there is no password to keep.
+#[cfg(windows)]
+pub mod windows {
+    use std::path::{Path, PathBuf};
+    use std::ptr::{null, null_mut};
+
+    use aes_gcm::aead::{Aead, KeyInit};
+    use aes_gcm::{Aes256Gcm, Nonce};
+    use base64::Engine;
+    use base64::engine::general_purpose::STANDARD;
+    use windows_sys::Win32::Foundation::LocalFree;
+    use windows_sys::Win32::Security::Cryptography::{CRYPT_INTEGER_BLOB, CRYPTPROTECT_UI_FORBIDDEN, CryptProtectData, CryptUnprotectData};
+
+    use super::*;
+
+    /// Marks a value of this version. The Electron version wrote `v10`.
+    const OWN: &[u8] = b"dp1";
+
+    pub struct Dpapi;
+
+    fn dpapi(protect: bool, data: &[u8]) -> Option<Vec<u8>> {
+        let input = CRYPT_INTEGER_BLOB { cbData: data.len().try_into().ok()?, pbData: data.as_ptr().cast_mut() };
+        let mut out = CRYPT_INTEGER_BLOB { cbData: 0, pbData: null_mut() };
+        // SAFETY: `input` points to `data` for the whole call and is only read. Windows fills `out`, which is copied and then freed once.
+        unsafe {
+            let ok = if protect {
+                CryptProtectData(&input, null(), null(), null(), null(), CRYPTPROTECT_UI_FORBIDDEN, &mut out)
+            } else {
+                CryptUnprotectData(&input, null_mut(), null(), null(), null(), CRYPTPROTECT_UI_FORBIDDEN, &mut out)
+            };
+            if ok == 0 || out.pbData.is_null() {
+                return None;
+            }
+            let copy = std::slice::from_raw_parts(out.pbData, out.cbData as usize).to_vec();
+            LocalFree(out.pbData.cast());
+            Some(copy)
+        }
+    }
+
+    /// The key of the Electron version. Chromium keeps it in "Local State", itself encrypted with DPAPI.
+    fn electron_key(state: &Path) -> Option<Vec<u8>> {
+        let state: serde_json::Value = serde_json::from_slice(&std::fs::read(state).ok()?).ok()?;
+        let raw = STANDARD.decode(state["os_crypt"]["encrypted_key"].as_str()?).ok()?;
+        dpapi(false, raw.strip_prefix(b"DPAPI")?)
+    }
+
+    fn open_electron(key: &[u8], data: &[u8]) -> Option<Vec<u8>> {
+        let (nonce, sealed) = data.split_at_checked(12)?;
+        Aes256Gcm::new_from_slice(key).ok()?.decrypt(&Nonce::try_from(nonce).ok()?, sealed).ok()
+    }
+
+    fn electron_state() -> Option<PathBuf> {
+        Some(PathBuf::from(std::env::var_os("APPDATA")?).join("Nayaka").join("Local State"))
+    }
+
+    impl SecretBox for Dpapi {
+        fn available(&self) -> bool {
+            true
+        }
+
+        fn encrypt(&self, plain: &str) -> Result<String> {
+            let sealed = dpapi(true, plain.as_bytes()).ok_or(NOT_SAVED)?;
+            Ok(STANDARD.encode([OWN, &sealed].concat()))
+        }
+
+        fn decrypt(&self, cipher: &str) -> Result<String> {
+            let raw = STANDARD.decode(cipher).map_err(|_| UNREADABLE)?;
+            let plain = match raw.split_at_checked(3) {
+                Some((OWN, d)) => dpapi(false, d),
+                Some((b"v10", d)) => electron_state().and_then(|s| open_electron(&electron_key(&s)?, d)),
+                _ => None,
+            };
+            plain.and_then(|p| String::from_utf8(p).ok()).ok_or_else(|| UNREADABLE.into())
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn round_trip_and_damaged_values() {
+            let c = Dpapi.encrypt("rahasia é").unwrap();
+            assert!(!String::from_utf8_lossy(&STANDARD.decode(&c).unwrap()).contains("rahasia"));
+            assert_eq!(Dpapi.decrypt(&c).unwrap(), "rahasia é");
+            let mut broken = STANDARD.decode(&c).unwrap();
+            *broken.last_mut().unwrap() ^= 1;
+            for bad in ["", "%%", "dGVzdA==", &STANDARD.encode("dp1short"), &STANDARD.encode("v10short"), &STANDARD.encode(broken)] {
+                assert_eq!(Dpapi.decrypt(bad).unwrap_err(), UNREADABLE);
+            }
+        }
+
+        #[test]
+        fn opens_values_of_the_electron_version() {
+            let (key, nonce) = ([7u8; 32], [9u8; 12]);
+            let dir = tempfile::tempdir().unwrap();
+            let state = dir.path().join("Local State");
+            let sealed_key = STANDARD.encode([b"DPAPI".as_slice(), &dpapi(true, &key).unwrap()].concat());
+            std::fs::write(&state, serde_json::json!({ "os_crypt": { "encrypted_key": sealed_key } }).to_string()).unwrap();
+            let sealed = Aes256Gcm::new_from_slice(&key).unwrap().encrypt(&Nonce::from(nonce), b"Bearer x".as_slice()).unwrap();
+            assert_eq!(electron_key(&state).unwrap(), key);
+            assert_eq!(open_electron(&key, &[nonce.as_slice(), &sealed].concat()).unwrap(), b"Bearer x");
+            assert_eq!(open_electron(&[8; 32], &[nonce.as_slice(), &sealed].concat()), None);
         }
     }
 }
