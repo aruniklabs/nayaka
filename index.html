@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nayaka: run coding agents side by side</title>
+<meta name="description" content="Nayaka is a free, open source desktop app that runs Claude Code, Codex, Antigravity, OpenCode and other coding agents side by side. Review their changes, then merge what you like.">
+<meta name="theme-color" content="#1C2233">
+<!-- Shared links need a full address. Change these three lines if the page moves. -->
+<link rel="canonical" href="https://aruniklabs.github.io/nayaka/">
+<meta property="og:url" content="https://aruniklabs.github.io/nayaka/">
+<meta property="og:image" content="https://aruniklabs.github.io/nayaka/img/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Nayaka N next to the words: Run your coding agents side by side. Merge only what you like. Below them, the app window.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Nayaka">
+<meta property="og:title" content="Run your coding agents side by side">
+<meta property="og:description" content="A free, open source desktop app for Claude Code, Codex, Antigravity, OpenCode and other agents. Review their changes, then merge what you like.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.png" type="image/png">
+<link rel="preload" href="fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="top wrap">
+  <a class="brand" href="#main">
+    <svg viewBox="120 113 272 286" width="27" height="28" aria-hidden="true"><path fill="#F4EEEC" d="M120 184 199 113V392H120ZM313 120H392V328L313 399Z"/><path fill="#C24A2E" d="M199 113H263L313 305V399H256L199 199Z"/></svg>
+    <span>Nayaka <small>by Aruniklabs</small></span>
+  </a>
+  <nav aria-label="Main">
+    <a href="#groups">Groups</a>
+    <a href="#review">Review</a>
+    <a href="#install">Install</a>
+    <a href="#questions">Questions</a>
+    <a href="https://github.com/aruniklabs/nayaka">GitHub</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero wrap">
+    <div class="hero-text">
+      <h1><span>Run your coding agents side&nbsp;by&nbsp;side.</span> <span>Merge only what you like.</span></h1>
+      <p class="lead">Nayaka is a free, open source desktop app. Give each agent session its own copy of your project, then read its changes before they reach your code.</p>
+      <div class="actions">
+        <a class="button" id="main-action" href="#install">Install Nayaka</a>
+        <a class="text-link" href="https://github.com/aruniklabs/nayaka">Read the source on GitHub</a>
+      </div>
+    </div>
+
+    <!-- The app icon, drawn as the way a task moves: project, copy, merge. -->
+    <svg class="letter" viewBox="120 113 272 286" role="img" aria-label="The Nayaka N, a folded strip in three parts. The left stroke is your project, the diagonal is the agent's own copy, the right stroke is your code after you merge.">
+      <g class="stroke left"><path class="paper" d="M120 184 199 113V399H120Z"/><text x="129" y="362">Your<tspan x="129" dy="17">project</tspan></text></g>
+      <g class="stroke middle"><path class="rust" d="M199 113H263L313 305V399H256L199 199Z"/><text class="light" text-anchor="middle" dy=".32em" transform="translate(258 256) rotate(75)">The agent’s own copy</text></g>
+      <g class="stroke right"><path class="paper" d="M313 120H392V328L313 399Z"/><text x="322" y="145">You<tspan x="322" dy="17">merge</tspan></text></g>
+    </svg>
+  </section>
+
+  <figure class="window wrap">
+    <picture>
+      <source media="(max-width: 700px)" srcset="img/window-small.webp" width="524" height="975">
+      <img src="img/window-1440.webp" srcset="img/window-1440.webp 1440w, img/window.webp 2880w" sizes="(max-width: 1330px) 94vw, 1240px" width="1440" height="900" fetchpriority="high" alt="The Nayaka window with seven sessions in two sample projects. Claude Code has limited login attempts in shop-api, and its three changed files are open next to the conversation. Two other sessions need approval.">
+    </picture>
+    <figcaption>Seven sessions in two sample projects. Claude Code has finished one task, and two OpenCode sessions wait for an answer.</figcaption>
+  </figure>
+
+  <section class="agents wrap" aria-labelledby="agents-title">
+    <h2 id="agents-title">Use the agents you already have</h2>
+    <ul class="agent-list">
+      <li><img src="img/agents/claude.svg" width="40" height="40" alt=""><h3>Claude Code</h3><p>Your Claude subscription or a Claude Console account</p></li>
+      <li><img src="img/agents/codex.svg" width="40" height="40" alt=""><h3>Codex</h3><p>Your ChatGPT plan or an API key</p></li>
+      <li><img src="img/agents/antigravity.svg" width="40" height="40" alt=""><h3>Antigravity</h3><p>Your Google account or a Gemini API key</p></li>
+      <li><img src="img/agents/opencode.svg" width="40" height="40" alt=""><h3>OpenCode</h3><p>The model provider you choose</p></li>
+    </ul>
+    <p class="agents-more">Nayaka also runs agents from the <a href="https://agentclientprotocol.com">ACP Registry</a>, and any other agent that speaks the Agent Client Protocol. Missing one of the four? Nayaka can install it for you if you have Node.js.</p>
+  </section>
+
+  <section class="groups wrap" id="groups" aria-labelledby="groups-title">
+    <div class="groups-head">
+      <h2 id="groups-title">Put two to six agents on one task</h2>
+      <p>A group is one session with several agents in it, from the same company or from different ones. Choose a way of working to see who does what.</p>
+    </div>
+
+    <!-- One list item is one turn. --lane is who (1 is you), --at is when. -->
+    <div class="demo">
+      <div class="tabs" role="tablist" aria-label="Ways of working" aria-orientation="vertical" hidden>
+        <button role="tab" id="tab-review" aria-controls="mode-review" aria-selected="true">Do and review</button>
+        <button role="tab" id="tab-parallel" aria-controls="mode-parallel" aria-selected="false" tabindex="-1">Parallel</button>
+        <button role="tab" id="tab-coordinator" aria-controls="mode-coordinator" aria-selected="false" tabindex="-1">Coordinator</button>
+        <button role="tab" id="tab-discuss" aria-controls="mode-discuss" aria-selected="false" tabindex="-1">Discuss</button>
+        <button role="tab" id="tab-automatic" aria-controls="mode-automatic" aria-selected="false" tabindex="-1">Automatic</button>
+      </div>
+
+      <div class="modes">
+        <div class="panel" id="mode-review">
+          <h3>Do and review</h3>
+          <p>One agent does the work and the others review it. It fixes what they found, then they check the fixes.</p>
+          <div class="flow" style="--steps: 8">
+            <div class="lanes" aria-hidden="true"><span style="--lane: 1">You</span><span style="--lane: 2">Claude Code</span><span style="--lane: 3">Codex</span><span style="--lane: 4">OpenCode</span></div>
+            <ol role="list">
+              <li class="you" style="--lane: 1; --at: 1"><span class="sr">You: </span>Ask</li>
+              <li class="write" style="--lane: 2; --at: 2"><span class="sr">Claude Code: </span>Works</li>
+              <li style="--lane: 3; --at: 3"><span class="sr">Codex: </span>Reviews</li>
+              <li style="--lane: 4; --at: 4"><span class="sr">OpenCode: </span>Reviews</li>
+              <li class="write" style="--lane: 2; --at: 5"><span class="sr">Claude Code: </span>Fixes</li>
+              <li style="--lane: 3; --at: 6"><span class="sr">Codex: </span>Checks</li>
+              <li style="--lane: 4; --at: 7"><span class="sr">OpenCode: </span>Checks</li>
+              <li class="you" style="--lane: 1; --at: 8"><span class="sr">You: </span>Decide</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="panel" id="mode-parallel">
+          <h3>Parallel</h3>
+          <p>All agents do the same task at the same time, each in its own copy. One of them can compare the results, and you merge the one you prefer.</p>
+          <div class="flow" style="--steps: 4">
+            <div class="lanes" aria-hidden="true"><span style="--lane: 1">You</span><span style="--lane: 2">Claude Code</span><span style="--lane: 3">Codex</span><span style="--lane: 4">OpenCode</span></div>
+            <ol role="list">
+              <li class="you" style="--lane: 1; --at: 1"><span class="sr">You: </span>Ask</li>
+              <li class="write" style="--lane: 2; --at: 2"><span class="sr">Claude Code: </span>Works in copy one</li>
+              <li class="write" style="--lane: 3; --at: 2"><span class="sr">Codex, at the same time: </span>Works in copy two</li>
+              <li class="write" style="--lane: 4; --at: 2"><span class="sr">OpenCode, at the same time: </span>Works in copy three</li>
+              <li style="--lane: 3; --at: 3"><span class="sr">Codex: </span>Compares all three</li>
+              <li class="you" style="--lane: 1; --at: 4"><span class="sr">You: </span>Merge one copy</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="panel" id="mode-coordinator">
+          <h3>Coordinator</h3>
+          <p>One agent plans the work and gives the others their tasks. When they are done, it checks the results and writes you a summary.</p>
+          <div class="flow" style="--steps: 5">
+            <div class="lanes" aria-hidden="true"><span style="--lane: 1">You</span><span style="--lane: 2">Claude Code</span><span style="--lane: 3">Codex</span><span style="--lane: 4">OpenCode</span></div>
+            <ol role="list">
+              <li class="you" style="--lane: 1; --at: 1"><span class="sr">You: </span>Ask</li>
+              <li style="--lane: 2; --at: 2"><span class="sr">Claude Code: </span>Splits the work</li>
+              <li class="write" style="--lane: 3; --at: 3"><span class="sr">Codex: </span>Adds the login limit</li>
+              <li class="write" style="--lane: 4; --at: 3"><span class="sr">OpenCode, at the same time: </span>Writes the docs</li>
+              <li style="--lane: 2; --at: 4"><span class="sr">Claude Code: </span>Checks and sums up</li>
+              <li class="you" style="--lane: 1; --at: 5"><span class="sr">You: </span>Merge</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="panel" id="mode-discuss">
+          <h3>Discuss</h3>
+          <p>The agents answer one after another. Each one reads what the others said, and says where it disagrees.</p>
+          <div class="flow" style="--steps: 5">
+            <div class="lanes" aria-hidden="true"><span style="--lane: 1">You</span><span style="--lane: 2">Claude Code</span><span style="--lane: 3">Codex</span><span style="--lane: 4">OpenCode</span></div>
+            <ol role="list">
+              <li class="you" style="--lane: 1; --at: 1"><span class="sr">You: </span>Ask</li>
+              <li style="--lane: 2; --at: 2"><span class="sr">Claude Code: </span>Answers first</li>
+              <li style="--lane: 3; --at: 3"><span class="sr">Codex: </span>Has read one answer</li>
+              <li style="--lane: 4; --at: 4"><span class="sr">OpenCode: </span>Has read both</li>
+              <li class="you" style="--lane: 1; --at: 5"><span class="sr">You: </span>Reply or decide</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="panel" id="mode-automatic">
+          <h3>Automatic</h3>
+          <p>Nayaka picks one agent for each message, from word rules you can change. Here “review” goes to Codex and “layout” goes to Claude Code.</p>
+          <div class="flow" style="--steps: 4">
+            <div class="lanes" aria-hidden="true"><span style="--lane: 1">You</span><span style="--lane: 2">Claude Code</span><span style="--lane: 3">Codex</span><span style="--lane: 4">OpenCode</span></div>
+            <ol role="list">
+              <li class="you" style="--lane: 1; --at: 1"><span class="sr">You: </span>“Review the login code”</li>
+              <li style="--lane: 3; --at: 2"><span class="sr">Codex: </span>Reviews it</li>
+              <li class="you" style="--lane: 1; --at: 3"><span class="sr">You: </span>“Fix the form layout”</li>
+              <li class="write" style="--lane: 2; --at: 4"><span class="sr">Claude Code: </span>Changes the form</li>
+            </ol>
+          </div>
+        </div>
+
+        <p class="key"><span class="write">Changes files</span> <span class="read">Reads and writes an answer</span> An example with three agents.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="waiting wrap" aria-labelledby="waiting-title">
+    <div class="waiting-text">
+      <h2 id="waiting-title">See which agent is waiting for you</h2>
+      <p>The board puts sessions that need an answer first. Allow or deny a command there, without opening the session.</p>
+      <p>Work in progress and finished changes have their own columns. Open sessions come back after you restart the app.</p>
+    </div>
+    <picture>
+      <source media="(max-width: 700px)" srcset="img/board-small.webp" width="770" height="880">
+      <img src="img/board.webp" width="2350" height="1124" loading="lazy" alt="The board with three columns. Needs you: two OpenCode sessions with Allow once and Deny buttons. Working: two Codex sessions. In review: three Claude Code sessions.">
+    </picture>
+  </section>
+
+  <section class="review wrap" id="review" aria-labelledby="review-title">
+    <h2 id="review-title">Read every changed line before it lands</h2>
+    <picture>
+      <source media="(max-width: 700px)" srcset="img/review-small.webp" width="960" height="640">
+      <img src="img/review.webp" width="2350" height="960" loading="lazy" alt="The review page of one session: three changed files on the left, the added lines of src/rate-limit.js in the middle, and the Merge into main button on the right.">
+    </picture>
+    <div class="notes">
+      <p>Every file the session touched, with its added and removed lines.</p>
+      <p>Write a note on any line and send it to the agent. If it took a wrong turn, go back to the checkpoint saved with an earlier message.</p>
+      <p>Merge the copy into your branch, or discard it. Until then your own files stay as they were.</p>
+    </div>
+  </section>
+
+  <section class="more wrap" aria-labelledby="more-title">
+    <h2 id="more-title">Around the sessions</h2>
+    <div class="more-list">
+      <p><strong>Costs.</strong> See usage per agent per day and set a daily limit. At the limit, Nayaka asks before it sends the next message. Only costs that an agent reports in US dollars count, not estimates.</p>
+      <p><strong>Skills and MCP servers.</strong> Add them once and share them with Claude Code, Codex, Antigravity, and OpenCode.</p>
+      <p><strong>Schedules and webhooks.</strong> While Nayaka is open, it can start a session at a set time or when another service calls. From a terminal, use <code>nayaka run</code>.</p>
+      <p><strong>Other computers.</strong> Reach agents on a server over SSH, and answer questions from your phone at home or through a private VPN.</p>
+    </div>
+  </section>
+
+  <section class="install" id="install" aria-labelledby="install-title">
+    <div class="wrap install-grid">
+      <div class="install-head">
+        <h2 id="install-title">Install Nayaka 0.1.0</h2>
+        <p>Nayaka is developed on Linux, and runs on Windows and macOS too.</p>
+      </div>
+
+      <div class="systems">
+        <div class="tabs" role="tablist" aria-label="Your system" hidden>
+          <button role="tab" id="tab-linux" aria-controls="linux" aria-selected="true">Linux</button>
+          <button role="tab" id="tab-macos" aria-controls="macos" aria-selected="false" tabindex="-1">macOS</button>
+          <button role="tab" id="tab-windows" aria-controls="windows" aria-selected="false" tabindex="-1">Windows</button>
+        </div>
+
+        <!-- Package links carry the version. Change them, and the heading, with each release. -->
+        <div class="panel" id="linux">
+          <h3>Linux</h3>
+          <p>This command picks the package for your system, checks it, and installs it.</p>
+          <div class="command"><code>curl -fsSL https://raw.githubusercontent.com/aruniklabs/nayaka/tauri/install.sh | sh</code><button type="button" class="copy" hidden>Copy</button></div>
+          <p>It needs a 64-bit Intel or AMD processor and glibc 2.39 or later, as in Ubuntu 24.04, Debian 13, Fedora 40, and Arch. You can <a href="https://github.com/aruniklabs/nayaka/blob/tauri/install.sh">read the script</a> first, or download a package:</p>
+          <ul class="files">
+            <li><a href="https://github.com/aruniklabs/nayaka/releases/download/v0.1.0/Nayaka_0.1.0_amd64.deb">.deb for Ubuntu and Debian</a></li>
+            <li><a href="https://github.com/aruniklabs/nayaka/releases/download/v0.1.0/Nayaka-0.1.0-1.x86_64.rpm">.rpm for Fedora</a></li>
+            <li><a href="https://github.com/aruniklabs/nayaka/releases/download/v0.1.0/nayaka-0.1.0-1-x86_64.pkg.tar.zst">.pkg.tar.zst for Arch</a></li>
+            <li><a href="https://github.com/aruniklabs/nayaka/releases/download/v0.1.0/Nayaka_0.1.0_amd64.AppImage">AppImage for other systems</a></li>
+          </ul>
+        </div>
+
+        <div class="panel" id="macos">
+          <h3>macOS</h3>
+          <p>With <a href="https://brew.sh">Homebrew</a>:</p>
+          <div class="command"><code>brew install --cask aruniklabs/tap/nayaka</code><button type="button" class="copy" hidden>Copy</button></div>
+          <p>It needs macOS 11 or later and an Apple processor. Without Homebrew, <a href="https://github.com/aruniklabs/nayaka/releases/download/v0.1.0/Nayaka_0.1.0_aarch64.dmg">download the .dmg</a> and drag Nayaka to Applications.</p>
+          <p>Apple has not checked this app, so macOS blocks it the first time. Close the message, go to System Settings, Privacy &amp; Security, and choose Open Anyway.</p>
+        </div>
+
+        <div class="panel" id="windows">
+          <h3>Windows</h3>
+          <p><a class="button" href="https://github.com/aruniklabs/nayaka/releases/download/v0.1.0/Nayaka_0.1.0_x64-setup.exe">Download the installer</a></p>
+          <p>It needs 64-bit Windows. The installer is not signed yet, so Windows shows “Windows protected your PC”. Choose More info, then Run anyway.</p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <section class="questions wrap" id="questions" aria-labelledby="questions-title">
+    <h2 id="questions-title">Questions before you install</h2>
+    <div class="question-list">
+      <details open>
+        <summary>What does it cost?</summary>
+        <p>Nayaka is free, under the MIT License. You keep paying the makers of your agents as you do now, through a subscription or an API key.</p>
+      </details>
+      <details>
+        <summary>Does my code go to a Nayaka server?</summary>
+        <p>No. There is no Nayaka server and no Nayaka account. The app runs on your computer, and each agent sends what it needs to its own provider, as it does in a terminal.</p>
+      </details>
+      <details>
+        <summary>Does my project have to use Git?</summary>
+        <p>For separate copies, the list of changes, and checkpoints, yes. If the folder does not use Git yet, Nayaka can turn it on. It saves the current contents as the starting point and leaves your files as they are. Without Git, the agent works directly in your folder.</p>
+      </details>
+      <details>
+        <summary>Can I continue sessions I started in a terminal?</summary>
+        <p>Yes, for Claude Code and Codex. Import an old session and it appears in your list. The agent gets a summary of the conversation, and the original file does not change.</p>
+      </details>
+      <details>
+        <summary>Why do Windows and macOS warn me about it?</summary>
+        <p>The packages are not signed, so neither system can tell who made it. The source is public, and each release has a <a href="https://github.com/aruniklabs/nayaka/releases/download/v0.1.0/SHA256SUMS">list of checksums</a> to compare your download with.</p>
+      </details>
+      <details>
+        <summary>How do I get a new version?</summary>
+        <p>There is no update notice yet, so look at <a href="https://github.com/aruniklabs/nayaka/releases">Releases</a>. On Linux, run the install command again. On macOS, run <code>brew upgrade --cask nayaka</code>. On Windows, download the new installer.</p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p class="maker">Nayaka is made by <a href="https://github.com/aruniklabs"><img src="img/aruniklabs.svg" width="162" height="36" loading="lazy" alt="Aruniklabs"></a></p>
+  <p><a href="https://github.com/aruniklabs/nayaka/issues">Report a bug</a> <a href="https://github.com/aruniklabs/nayaka/blob/tauri/.github/SECURITY.md">Report a security problem</a></p>
+  <p><a href="https://github.com/aruniklabs/nayaka/blob/tauri/CHANGELOG.md">Release notes</a> <a href="https://github.com/aruniklabs/nayaka/blob/tauri/.github/CONTRIBUTING.md">Contributing</a> <a href="https://github.com/aruniklabs/nayaka/blob/tauri/LICENSE">MIT License</a></p>
+  <p class="owners">Agent names and logos are trademarks of their owners. Nayaka is not affiliated with or endorsed by them.</p>
+</footer>
+<p class="sr" role="status" id="status"></p>
+</body>
+</html>
