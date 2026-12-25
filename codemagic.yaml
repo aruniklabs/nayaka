@@ -1,5 +1,5 @@
-# Makes the macOS disk image on Codemagic, for days when GitHub has no free Mac. Start it there by hand.
-# Codemagic does not allow pictures of the screen, so only GitHub makes those. It needs no keys and no passwords. The steps are those of .github/workflows/packages.yml.
+# Tests Nayaka on macOS and makes the disk image. Start it on Codemagic by hand.
+# Codemagic does not allow pictures of the screen, so there are none. It needs no keys and no passwords. The steps are like those of .github/workflows/packages.yml.
 workflows:
   build-nayaka:
     name: Build Nayaka for macOS

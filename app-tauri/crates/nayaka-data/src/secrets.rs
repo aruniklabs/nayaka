@@ -17,6 +17,18 @@ pub trait SecretBox: Send + Sync {
     fn available(&self) -> bool;
     fn encrypt(&self, plain: &str) -> Result<String>;
     fn decrypt(&self, cipher: &str) -> Result<String>;
+    /// What the system said when its keyring did not open.
+    fn problem(&self) -> Option<String> {
+        None
+    }
+}
+
+/// `text`, followed by what the system said about its keyring.
+pub fn with_problem(text: &str, secrets: &dyn SecretBox) -> String {
+    match secrets.problem() {
+        Some(why) => format!("{text} The system says: {why}"),
+        None => text.into(),
+    }
 }
 
 pub const LOCKED: &str = "The system keyring did not open. Unlock it and try again.";
@@ -41,7 +53,7 @@ enum State {
     Asking(Receiver<Result<String>>),
     Ready(String),
     /// Not asked again right away, or every look at the settings would show the unlock window.
-    Failed(Instant),
+    Failed(Instant, String),
 }
 
 const ASK_AGAIN: Duration = Duration::from_secs(30);
@@ -54,7 +66,7 @@ impl Password {
     /// The password, or None when it did not come within `wait`. A late answer is used by the next call.
     pub fn get(&self, wait: Duration) -> Option<String> {
         let mut state = lock(&self.state);
-        if matches!(&*state, State::Idle) || matches!(&*state, State::Failed(at) if at.elapsed() > ASK_AGAIN) {
+        if matches!(&*state, State::Idle) || matches!(&*state, State::Failed(at, _) if at.elapsed() > ASK_AGAIN) {
             let (tx, rx) = channel();
             let ask = self.ask.clone();
             thread::spawn(move || tx.send(ask()));
@@ -64,10 +76,19 @@ impl Password {
             match rx.recv_timeout(wait) {
                 Ok(Ok(p)) => *state = State::Ready(p),
                 Err(RecvTimeoutError::Timeout) => {}
-                Ok(Err(_)) | Err(RecvTimeoutError::Disconnected) => *state = State::Failed(Instant::now()),
+                Ok(Err(why)) => *state = State::Failed(Instant::now(), why),
+                Err(RecvTimeoutError::Disconnected) => *state = State::Failed(Instant::now(), String::new()),
             }
         }
         if let State::Ready(p) = &*state { Some(p.clone()) } else { None }
+    }
+
+    /// Why the last question failed.
+    pub fn problem(&self) -> Option<String> {
+        match &*lock(&self.state) {
+            State::Failed(_, why) if !why.is_empty() => Some(why.clone()),
+            _ => None,
+        }
     }
 }
 
@@ -113,6 +134,10 @@ mod os_crypt {
         pub fn new(password: Password) -> Self {
             OsCrypt { password }
         }
+
+        fn password(&self) -> Result<String> {
+            self.password.get(Duration::from_secs(60)).ok_or_else(|| with_problem(LOCKED, self))
+        }
     }
 
     /// PBKDF2-HMAC-SHA1. 16 bytes fit in its first block.
@@ -145,7 +170,7 @@ mod os_crypt {
         }
 
         fn encrypt(&self, plain: &str) -> Result<String> {
-            let password = self.password.get(Duration::from_secs(60)).ok_or(LOCKED)?;
+            let password = self.password()?;
             let mut out = PREFIX.to_vec();
             out.extend(cbc::Encryptor::<aes::Aes128>::new(&key(&password, ROUNDS).into(), &IV.into()).encrypt_padded_vec::<Pkcs7>(plain.as_bytes()));
             Ok(STANDARD.encode(out))
@@ -155,17 +180,28 @@ mod os_crypt {
             let raw = STANDARD.decode(cipher).map_err(|_| UNREADABLE)?;
             let (password, data) = match raw.split_at_checked(3) {
                 Some((b"v10", d)) if cfg!(target_os = "linux") => ("peanuts".to_owned(), d),
-                Some((PREFIX, d)) => (self.password.get(Duration::from_secs(60)).ok_or(LOCKED)?, d),
+                Some((PREFIX, d)) => (self.password()?, d),
                 _ => return Err(UNREADABLE.into()),
             };
             // Some old Chromium versions used an empty password by mistake.
             open(&password, data).or_else(|| open("", data)).ok_or_else(|| UNREADABLE.into())
+        }
+
+        fn problem(&self) -> Option<String> {
+            self.password.problem()
         }
     }
 
     #[cfg(test)]
     mod tests {
         use super::*;
+
+        #[test]
+        fn says_why_the_keyring_did_not_open() {
+            let shut = OsCrypt::new(Password::new(|| Err("Wrong password.".into())));
+            assert_eq!(shut.encrypt("x").unwrap_err(), format!("{LOCKED} The system says: Wrong password."));
+            assert_eq!(with("one").problem(), None);
+        }
 
         fn with(password: &'static str) -> OsCrypt {
             OsCrypt::new(Password::new(move || Ok(password.into())))

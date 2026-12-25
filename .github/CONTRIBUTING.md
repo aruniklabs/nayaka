@@ -14,7 +14,7 @@ Did you find a security problem? Do not open an issue. Report it privately, as d
 
 The app is in `app-tauri`: a Rust program that shows its window in the system's own webview. The sources of the window are in `window`. [app-tauri/README.md](../app-tauri/README.md) explains the parts.
 
-You need Git, Rust, Node.js 22.12 or newer, CMake, and a C++ compiler. On Linux you also need the development files of WebKitGTK 4.1, libayatana-appindicator, and ALSA.
+You need Git, Rust, Node.js 22 or newer, CMake, and a C++ compiler. On Linux you also need the development files of WebKitGTK 4.1, libayatana-appindicator, and ALSA.
 
 ```sh
 (cd window && npm ci)
@@ -37,7 +37,7 @@ for c in app-tauri/app app-tauri/crates/*; do     # the Rust program
 done
 ```
 
-GitHub builds the packages and tests them on Windows and macOS only after a change is merged, so say in the pull request what you ran and on which system.
+The packages are built and tested on Windows (GitHub) and macOS (Codemagic) only after a change is merged, so say in the pull request what you ran and on which system.
 
 ## Rules for code
 

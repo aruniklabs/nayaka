@@ -15,7 +15,7 @@ const HELP: &str = "nayaka: control Nayaka from the terminal
   nayaka wait <key> [--output TEXT] [--timeout SECONDS]
                                            wait until the agent is ready, asks permission, or output contains TEXT
   nayaka run <agent> <text...> [--cwd FOLDER] [--worktree]
-                                           start a new session (agent: claude, codex, antigravity, opencode, deepseek, pi)
+                                           start a new session (agent: claude, codex, antigravity, opencode)
   nayaka pair                          one-time link to open Nayaka from your phone
   nayaka ping                          check the connection";
 

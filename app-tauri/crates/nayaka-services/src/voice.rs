@@ -9,7 +9,7 @@ use std::time::Duration;
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use nayaka_data::accounts::write_private;
-use nayaka_data::secrets::SecretBox;
+use nayaka_data::secrets::{SecretBox, with_problem};
 use nayaka_data::util::{Result, cut16, list, parse_json, read_json, text, trim, truthy};
 use regex::Regex;
 use serde_json::{Value, json};
@@ -176,7 +176,7 @@ impl VoiceStore {
         }
         if let Some(k) = text(v, "key").map(trim).filter(|k| !k.is_empty() && !remove) {
             if !self.secrets.available() {
-                return Err("This computer cannot encrypt the key, so it was not saved.".into());
+                return Err(with_problem("This computer cannot encrypt the key, so it was not saved.", &*self.secrets));
             }
             next.key = Some(self.secrets.encrypt(k)?);
         }

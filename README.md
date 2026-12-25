@@ -28,8 +28,8 @@ It works with Claude Code, Codex, Antigravity, OpenCode, and other agents from t
 
 - **Sessions side by side.** Run agents in separate sessions, or put several in one group to discuss, work in parallel, or follow a coordinator.
 - **A copy per session.** A session can work in its own copy of your project. Review the diff, then merge what you like.
-- **Review that goes back.** Send notes on changed lines to the agent, or return to the checkpoint saved with any message.
-- **Costs in view.** Watch daily costs, set limits, and use several accounts for one agent.
+- **Review that goes back.** Send notes on changed lines to the agent, or return to the checkpoint saved with a message. Checkpoints need a folder that uses Git; the last 200 of a session are kept.
+- **Costs in view.** Watch daily costs, set a daily limit, and use several accounts for Claude Code, Codex, or Antigravity. The limit counts only costs that an agent reports in US dollars, not estimates.
 - **Shared tools.** Give Claude Code, Codex, Antigravity, and OpenCode the same skills and MCP servers.
 - **Automation.** Use schedules, webhooks, and the `nayaka` command line.
 - **Phone access.** Follow sessions and answer questions from your phone, over your home network or a private VPN.
@@ -59,13 +59,16 @@ Or get the file for your system from [Releases](https://github.com/aruniklabs/na
 | Windows, 64-bit | `-setup.exe` | Open it |
 | macOS 11 or later, Apple processors | `.dmg` | Open it and drag Nayaka to Applications |
 
-The packages are not signed by a known developer, so Windows and macOS stop them the first time. The release notes say how to open them.
+The packages are not signed by a known developer, so Windows and macOS stop them the first time. To open them:
+
+- **Windows:** in the message "Windows protected your PC", choose More info, then Run anyway.
+- **macOS:** open Nayaka once and close the message. Then go to System Settings › Privacy & Security and choose Open Anyway. On macOS 11 and 12 this is in System Preferences › Security & Privacy › General.
 
 ## First steps
 
-The Board shows these steps until you have done each of them once. Search (Ctrl K) has "Show getting started" to bring them back.
+The Board shows these steps until you have done each of them once, or hide them. Search (Ctrl K) has "Show getting started" to bring them back.
 
-1. Connect an agent. Nayaka installs it for you; sign in when its first session asks.
+1. Connect an agent. Nayaka installs it for you; sign in when its first session asks. Claude Code, Codex, and OpenCode need [Node.js](https://nodejs.org) 22 or newer on your computer first.
 2. Choose your project folder.
 3. Start a session. If the folder uses Git, keep "Work in a separate copy" on.
 4. Send your first task. Say what should change, where, and how to check it.
@@ -75,7 +78,7 @@ The Board shows these steps until you have done each of them once. Search (Ctrl 
 
 Nayaka is developed on Linux x64. The Windows and macOS packages are built, tested and started automatically, and both were also tried by hand and work.
 
-- **Windows and macOS:** a click on a notification does nothing. The microphone was tried on Windows, not yet on macOS. After an update, macOS asks once if Nayaka may use its password in the Keychain: choose Always Allow, or saved tokens stay closed. [What is missing](app-tauri/README.md#not-done-yet) has the full list.
+- **Windows and macOS:** the microphone was tried on Windows, not yet on macOS. After an update, macOS asks once if Nayaka may use its password in the Keychain: choose Always Allow, or saved tokens stay closed. [What is missing](app-tauri/README.md#not-done-yet) has the full list.
 - **Phone access has no HTTPS.** Use it only on your home network or through a private VPN.
 - **There is no update notice.** Look at Releases for new versions. On Linux, run the install command again to update.
 

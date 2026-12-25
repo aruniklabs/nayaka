@@ -33,6 +33,9 @@ impl SecretBox for FakeBox {
         let c = cipher.strip_prefix('X').ok_or(nayaka_data::secrets::UNREADABLE)?;
         Ok(c.chars().rev().collect())
     }
+    fn problem(&self) -> Option<String> {
+        (self.0.load(Ordering::SeqCst) == LOCKED).then(|| "Wrong password.".into())
+    }
 }
 
 pub fn tree(root: &Path, files: &[(&str, &str)]) {

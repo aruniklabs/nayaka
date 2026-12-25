@@ -85,28 +85,116 @@ fn tell(app: &AppHandle, v: &Value, throttle: &mut Throttle) {
 }
 
 /// Shows a notification; a click opens the session.
-/// On Windows and macOS a click does nothing yet, add it when those packages are built and tested.
+#[cfg(target_os = "linux")]
 fn notify(app: &AppHandle, n: Notice, session: Option<String>) {
     let mut shown = notify_rust::Notification::new();
     shown.appname("Nayaka").summary(&n.title).body(&n.body);
-    #[cfg(target_os = "linux")]
-    {
-        shown.icon("nayaka").action("default", "Open").hint(notify_rust::Hint::DesktopEntry("nayaka".into()));
-        let app = app.clone();
-        // Waits until the notification is gone.
-        thread::spawn(move || {
-            if let Ok(shown) = shown.show() {
-                shown.wait_for_action(|action| {
-                    if action == "default" {
-                        crate::show(&app, session.as_deref());
-                    }
-                });
-            }
-        });
+    shown.icon("nayaka").action("default", "Open").hint(notify_rust::Hint::DesktopEntry("nayaka".into()));
+    let app = app.clone();
+    // Waits until the notification is gone.
+    thread::spawn(move || {
+        if let Ok(shown) = shown.show() {
+            shown.wait_for_action(|action| {
+                if action == "default" {
+                    crate::show(&app, session.as_deref());
+                }
+            });
+        }
+    });
+}
+
+/// Shows a notification; a click opens the session.
+/// Windows finds the name and icon through the Start menu entry, which the installer marks with the same ID.
+#[cfg(windows)]
+fn notify(app: &AppHandle, n: Notice, session: Option<String>) {
+    let app = app.clone();
+    let clicked = move |_| {
+        crate::show(&app, session.as_deref());
+        Ok(())
+    };
+    let _ = tauri_winrt_notification::Toast::new(crate::ID).title(&n.title).text1(&n.body).on_activated(clicked).show();
+}
+
+/// Shows a notification; a click opens the session.
+#[cfg(target_os = "macos")]
+fn notify(app: &AppHandle, n: Notice, session: Option<String>) {
+    let me = app.clone();
+    let _ = app.run_on_main_thread(move || macos::show(&me, &n, session.as_deref()));
+}
+
+/// The older notification center: the newer UserNotifications framework is made for apps with a developer signature.
+#[cfg(target_os = "macos")]
+#[allow(deprecated)]
+mod macos {
+    use std::cell::OnceCell;
+
+    use nayaka_services::notify::Notice;
+    use objc2::rc::Retained;
+    use objc2::runtime::{AnyObject, NSObject, NSObjectProtocol, ProtocolObject};
+    use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
+    use objc2_foundation::{NSDictionary, NSString, NSUserNotification, NSUserNotificationCenter, NSUserNotificationCenterDelegate, ns_string};
+    use tauri::AppHandle;
+
+    thread_local! {
+        /// The center does not keep its delegate alive.
+        static CLICKS: OnceCell<Retained<Clicks>> = const { OnceCell::new() };
     }
-    #[cfg(not(target_os = "linux"))]
-    {
-        let _ = (app, session, shown.show());
+
+    define_class!(
+        // SAFETY: NSObject has no rules for subclasses, and Clicks does not implement Drop.
+        #[unsafe(super(NSObject))]
+        #[thread_kind = MainThreadOnly]
+        #[ivars = AppHandle]
+        struct Clicks;
+
+        // SAFETY: NSObjectProtocol has no rules.
+        unsafe impl NSObjectProtocol for Clicks {}
+
+        // SAFETY: the methods have the types of the protocol.
+        unsafe impl NSUserNotificationCenterDelegate for Clicks {
+            #[unsafe(method(userNotificationCenter:didActivateNotification:))]
+            fn clicked(&self, center: &NSUserNotificationCenter, n: &NSUserNotification) {
+                let session = n.userInfo().and_then(|i| i.objectForKey(ns_string!("session")));
+                let session = session.and_then(|s| s.downcast::<NSString>().ok()).map(|s| s.to_string());
+                center.removeDeliveredNotification(n);
+                crate::show(self.ivars(), session.as_deref());
+            }
+
+            /// Otherwise macOS hides a notification about another session while Nayaka is in front.
+            #[unsafe(method(userNotificationCenter:shouldPresentNotification:))]
+            fn present(&self, _: &NSUserNotificationCenter, _: &NSUserNotification) -> bool {
+                true
+            }
+        }
+    );
+
+    impl Clicks {
+        fn new(app: AppHandle, here: MainThreadMarker) -> Retained<Self> {
+            let this = Self::alloc(here).set_ivars(app);
+            // SAFETY: `init` of NSObject takes nothing and returns the object.
+            unsafe { msg_send![super(this), init] }
+        }
+    }
+
+    pub fn show(app: &AppHandle, n: &Notice, session: Option<&str>) {
+        let Some(here) = MainThreadMarker::new() else { return };
+        // SAFETY: the types are right. There is no center when the program runs outside its .app.
+        let center: Option<Retained<NSUserNotificationCenter>> = unsafe { msg_send![objc2::class!(NSUserNotificationCenter), defaultUserNotificationCenter] };
+        let Some(center) = center else { return };
+        let shown = NSUserNotification::new();
+        shown.setTitle(Some(&NSString::from_str(&n.title)));
+        shown.setInformativeText(Some(&NSString::from_str(&n.body)));
+        if let Some(key) = session {
+            let info = NSDictionary::<NSString, AnyObject>::from_slices(&[ns_string!("session")], &[NSString::from_str(key).as_ref()]);
+            // SAFETY: a dictionary with only text can be saved, as the center requires.
+            unsafe { shown.setUserInfo(Some(&info)) };
+        }
+        CLICKS.with(|c| {
+            let clicks = c.get_or_init(|| Clicks::new(app.clone(), here));
+            // SAFETY: CLICKS keeps the delegate alive as long as the main thread.
+            unsafe { center.setDelegate(Some(ProtocolObject::from_ref(&**clicks))) };
+        });
+        center.deliverNotification(&shown);
     }
 }
 

@@ -183,7 +183,8 @@ fn a_locked_keyring_refuses_secrets_but_not_other_servers_or_old_values() {
     s.secrets.0.store(LOCKED, Ordering::SeqCst);
     let mut reg = s.registry(&[]);
     let file = s.data.join("registry.json");
-    assert_eq!(reg.add_mcp(local("local", &[("TOKEN", "synthetic")])).unwrap_err(), NOT_SAVED);
+    assert_eq!(reg.add_mcp(local("local", &[("TOKEN", "synthetic")])).unwrap_err(), format!("{NOT_SAVED} The system says: Wrong password."));
+    assert_eq!(reg.view()["secretsProblem"], "Wrong password.");
     assert!(!file.exists());
     reg.add_mcp(local("local", &[])).unwrap();
     let mut old: Value = serde_json::from_str(&read(&file)).unwrap();

@@ -617,6 +617,8 @@ export interface RegistryView {
   skills: SkillView[];
   plugins: PluginView[];
   secretsEncrypted: boolean;
+  /** What the system said when its keyring did not open. */
+  secretsProblem?: string | null;
 }
 
 export interface ImportItem {

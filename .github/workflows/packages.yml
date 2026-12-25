@@ -1,4 +1,5 @@
-name: Windows and macOS
+# Codemagic builds and tests on macOS (codemagic.yaml): GitHub seldom has a free Mac, and its minutes cost more.
+name: Windows and Linux
 
 on:
   push:
@@ -23,11 +24,7 @@ env:
 
 jobs:
   test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-15]
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
     timeout-minutes: 30
     steps:
       - run: git config --global core.autocrlf false
@@ -39,7 +36,7 @@ jobs:
         id: cache
         with:
           path: target
-          key: test-3-${{ matrix.os }}-${{ hashFiles('app-tauri/**/Cargo.lock') }}
+          key: test-3-windows-latest-${{ hashFiles('app-tauri/**/Cargo.lock') }}
       # Some tests replay sessions with the agent protocol package of window.
       - run: npm ci --no-audit --no-fund
         working-directory: window
@@ -59,15 +56,7 @@ jobs:
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
   package:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            bundles: nsis
-          - os: macos-15
-            bundles: app
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
     timeout-minutes: 45
     steps:
       - run: git config --global core.autocrlf false
@@ -79,59 +68,36 @@ jobs:
         id: cache
         with:
           path: target
-          # CMake keeps its first settings, such as the oldest macOS, so a change of those needs a new build.
-          key: package-5-${{ matrix.os }}-${{ hashFiles('app-tauri/app/Cargo.lock', 'app-tauri/app/tauri.conf.json', 'app-tauri/.cargo/config.toml') }}
+          # CMake keeps its first settings, so a change of those needs a new build.
+          key: package-5-windows-latest-${{ hashFiles('app-tauri/app/Cargo.lock', 'app-tauri/app/tauri.conf.json', 'app-tauri/.cargo/config.toml') }}
       - run: npm ci --no-audit --no-fund
         working-directory: window
       - name: Keep the folders of this computer out of the program
         run: |
           home=$(node -p "os.homedir()")
-          flags="--remap-path-prefix=$home=/build"
           # This variable replaces the flags in app-tauri/.cargo/config.toml.
-          if [ "$RUNNER_OS" = Windows ]; then flags="$flags -Ctarget-feature=+crt-static"; fi
-          echo "RUSTFLAGS=$flags" >> "$GITHUB_ENV"
-          if [ "$RUNNER_OS" = Windows ]; then
-            # C code writes its own path into the program; here it is not below the home folder.
-            echo 'CARGO_HOME=D:\cargo' >> "$GITHUB_ENV"
-          else
-            echo "CFLAGS=-ffile-prefix-map=$home=/build" >> "$GITHUB_ENV"
-            echo "CXXFLAGS=-ffile-prefix-map=$home=/build" >> "$GITHUB_ENV"
-          fi
+          echo "RUSTFLAGS=--remap-path-prefix=$home=/build -Ctarget-feature=+crt-static" >> "$GITHUB_ENV"
+          # C code writes its own path into the program; here it is not below the home folder.
+          echo 'CARGO_HOME=D:\cargo' >> "$GITHUB_ENV"
       - name: Build the package
-        run: npx --yes @tauri-apps/cli@2.13.1 build --ci --bundles ${{ matrix.bundles }} -- --locked
+        run: npx --yes @tauri-apps/cli@2.13.1 build --ci --bundles nsis -- --locked
         working-directory: app-tauri/app
-      - name: Make the disk image
-        if: runner.os == 'macOS'
-        run: bash app-tauri/scripts/make-dmg.sh
       - name: Check that nothing else is in the package
         run: |
-          if [ "$RUNNER_OS" = macOS ]; then
-            hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" target/release/bundle/dmg/*.dmg
-            ls -la "$RUNNER_TEMP/dmg"
-            # Finder keeps the look of the window in these two.
-            test -s "$RUNNER_TEMP/dmg/.DS_Store"
-            test -s "$RUNNER_TEMP/dmg/.background.tiff"
-            folder="$RUNNER_TEMP/dmg/Nayaka.app"
-          else
-            7z x -y -o"$RUNNER_TEMP/setup" target/release/bundle/nsis/*.exe > "$RUNNER_TEMP/7z.log"
-            find "$RUNNER_TEMP/setup" -type f
-            mkdir "$RUNNER_TEMP/app"
-            cp "$RUNNER_TEMP"/setup/*.exe "$RUNNER_TEMP/app"
-            folder="$(cygpath -m "$RUNNER_TEMP/app")"
-          fi
-          node app-tauri/scripts/check-package.mjs "$folder"
+          7z x -y -o"$RUNNER_TEMP/setup" target/release/bundle/nsis/*.exe > "$RUNNER_TEMP/7z.log"
+          find "$RUNNER_TEMP/setup" -type f
+          mkdir "$RUNNER_TEMP/app"
+          cp "$RUNNER_TEMP"/setup/*.exe "$RUNNER_TEMP/app"
+          node app-tauri/scripts/check-package.mjs "$(cygpath -m "$RUNNER_TEMP/app")"
       - name: Turn speech into text
         run: node app-tauri/scripts/check-speech.mjs target/release/nayaka
       - uses: actions/upload-artifact@v7
         with:
-          name: nayaka-${{ matrix.os }}
-          path: |
-            target/release/bundle/nsis/*.exe
-            target/release/bundle/dmg/*.dmg
+          name: nayaka-windows-latest
+          path: target/release/bundle/nsis/*.exe
           if-no-files-found: error
       # Only pictures for a person to look at, so a missed key does not stop the build.
       - name: Take pictures of the installer pages
-        if: runner.os == 'Windows'
         continue-on-error: true
         timeout-minutes: 3
         shell: pwsh
@@ -159,19 +125,7 @@ jobs:
           Start-Sleep 5; Photo 6-uninstall
           $keys::SendWait('%u'); Start-Sleep 4; Photo 7-uninstalled
           $keys::SendWait('{ENTER}'); Start-Sleep 2
-      - name: Take a picture of the disk image
-        if: runner.os == 'macOS'
-        continue-on-error: true
-        timeout-minutes: 2
-        run: |
-          hdiutil detach "$RUNNER_TEMP/dmg"
-          hdiutil attach -readonly target/release/bundle/dmg/*.dmg
-          open /Volumes/Nayaka
-          sleep 6
-          screencapture -x installer-dmg.png
-          hdiutil detach /Volumes/Nayaka
       - name: Start the app on Windows
-        if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $setup = Get-ChildItem target/release/bundle/nsis/*.exe
@@ -189,19 +143,12 @@ jobs:
           if ($app.HasExited) { throw "Nayaka stopped with code $($app.ExitCode)" }
           "Window: '$($app.MainWindowTitle)'"
           if (-not $app.MainWindowTitle) { throw "Nayaka has no window" }
-      - name: Start the app on macOS
-        if: runner.os == 'macOS'
-        run: |
-          codesign -dv --entitlements - target/release/bundle/macos/Nayaka.app
-          open -n target/release/bundle/macos/Nayaka.app
-          sleep 20
-          screencapture -x window.png || true
-          ls "$HOME/Library/Application Support/id.aruniklabs.nayaka"
-          pgrep -x nayaka
+          # Windows shows a notification only for a program with this ID in the Start menu.
+          "Start menu: $(Get-StartApps | Where-Object AppID -eq 'id.aruniklabs.nayaka' | Out-String)"
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: window-${{ matrix.os }}
+          name: window-windows-latest
           path: |
             window.png
             installer-*.png

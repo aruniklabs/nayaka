@@ -6,6 +6,8 @@ The files of 0.1.0 were replaced. The version number is the same, so an installe
 
 - **Sessions start again when a connector is broken.** A saved token that could not be opened stopped every new session. Now only that connector is left out, and the session says so.
 - **Windows and macOS can store tokens.** Windows encrypts them for your account, macOS with a password in the Keychain. Tokens from the earlier Nayaka open again. After an update macOS asks once for that password: choose Always Allow.
+- **A click on a notification opens the session on Windows and macOS too.** Notifications there now carry the name and icon of Nayaka.
+- When the keyring of the system does not open, the message also says the reason the system gave.
 - **Extensions & MCP is easier to read.** What you can add and what you have are now two tabs, search shows how many matches each has, and descriptions are no longer cut to one line.
 - **Real logos.** 261 products have their own logo there. The logos are part of the app, so nothing is downloaded to show them.
 - Every text in the app is in English. Some buttons and messages were still in Indonesian.
@@ -22,7 +24,7 @@ To replace an installed copy:
 
 Your sessions and settings stay.
 
-## 0.1.0 · 22 December 2026
+## 0.1.0 · 24 December 2026
 
 Meet Nayaka: one desk for all your coding agents. Run them side by side, see what each one is doing, and stay in charge of what reaches your code.
 
@@ -38,7 +40,7 @@ Meet Nayaka: one desk for all your coding agents. Run them side by side, see wha
 - Go back to the checkpoint saved with any message.
 - Preview images, Markdown and PDF files.
 - Point at an element in a web preview and hand it to the agent with Design Mode.
-- Follow pull requests, CI status and issues from the GitHub panel.
+- Follow pull requests, CI status and issues from the GitHub panel. On GitLab, Nayaka can open a merge request.
 
 ### Always know where things stand
 - The sidebar puts the sessions that need you first.

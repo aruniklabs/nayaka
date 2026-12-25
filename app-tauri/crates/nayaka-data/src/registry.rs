@@ -12,7 +12,7 @@ use url::Url;
 use uuid::Uuid;
 
 use crate::importer::{PluginScan, ScanResult, SkillScan};
-use crate::secrets::SecretBox;
+use crate::secrets::{NOT_SAVED, SecretBox, with_problem};
 use crate::util::{Result, copy_tree, io_text, js_string, make_dir, parse_json, read, remove, squeeze, text, trim, write_pretty};
 
 pub const AGENT_IDS: [&str; 4] = ["claude", "codex", "antigravity", "opencode"];
@@ -248,7 +248,7 @@ impl Registry {
 
     // Secrets
 
-    /// Errors of the keyring are dropped: they can contain the value.
+    /// An error about this value is dropped: it can contain the value.
     fn try_encrypt(&self, value: &str) -> Option<String> {
         if !self.secrets.available() {
             return None;
@@ -260,7 +260,7 @@ impl Registry {
         values
             .iter()
             .map(|(k, v)| {
-                let enc = self.try_encrypt(v).ok_or(crate::secrets::NOT_SAVED)?;
+                let enc = self.try_encrypt(v).ok_or_else(|| with_problem(NOT_SAVED, &*self.secrets))?;
                 Ok((k.clone(), json!({ "enc": enc })))
             })
             .collect()
@@ -292,6 +292,7 @@ impl Registry {
         json!({
             // The keyring can be there and still be locked, so this really encrypts something.
             "secretsEncrypted": self.try_encrypt("nayaka-keyring-check").is_some(),
+            "secretsProblem": self.secrets.problem(),
             "plugins": plugins.collect::<Vec<_>>(),
             "mcpServers": d.mcp_servers.iter().map(server_view).collect::<Vec<_>>(),
             "skills": d.skills.iter().map(|s| self.skill_view(s)).collect::<Vec<_>>(),

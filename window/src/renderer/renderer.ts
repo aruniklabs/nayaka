@@ -5491,6 +5491,7 @@ function renderRegistry(reg: RegistryView): void {
   warning.textContent = navigator.userAgent.includes("Mac")
     ? "Tokens cannot be saved until the macOS Keychain opens for Nayaka. Choose Always Allow when macOS asks, and try again."
     : "Tokens cannot be saved while your system keyring is locked. Unlock it and try again.";
+  if (reg.secretsProblem) warning.append(` The system says: ${reg.secretsProblem}`);
   renderPluginPage();
 }
 
