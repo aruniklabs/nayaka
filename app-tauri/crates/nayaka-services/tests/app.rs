@@ -230,7 +230,6 @@ async fn webhook_channels_answer() {
     app.all.shutdown().await;
 }
 
-/// Channels that need the window; the app itself answers them.
 /// Runs git in a folder without the settings of this computer.
 #[cfg(unix)]
 fn git(dir: &Path, args: &[&str]) {

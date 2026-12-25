@@ -60,7 +60,6 @@ function diffLine(cls: string, no: string, sign: string, text: string): HTMLElem
   return row;
 }
 
-/** One column: removed and added lines below each other. */
 function diffUnified(rows: ReviewDiffRow[], base: string, branch: string): HTMLElement {
   const column = div("");
   column.append(div("mc-diff-head", `${base} → ${branch}`));
@@ -72,7 +71,6 @@ function diffUnified(rows: ReviewDiffRow[], base: string, branch: string): HTMLE
   return one;
 }
 
-/** Side-by-side diff: old lines on the left, new lines on the right, context on both. */
 function diffSplit(rows: ReviewDiffRow[], base: string, branch: string): HTMLElement {
   const split = raw(div("mc-diff-split"));
   const left = div("");
@@ -113,7 +111,6 @@ function diffSplit(rows: ReviewDiffRow[], base: string, branch: string): HTMLEle
   return split;
 }
 
-/** Review and ship: changed files, side-by-side diff with comments, ship panel. */
 export function renderReview(host: HTMLElement, m: ReviewModel, actions: ReviewActions): void {
   const head = ensureHead(host, "Review");
   const headEl = host.querySelector<HTMLElement>(".mc-head");

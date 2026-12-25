@@ -181,7 +181,6 @@ fn extension(path: &Path) -> String {
     path.extension().unwrap_or_default().to_string_lossy().to_ascii_lowercase()
 }
 
-/// Size of an existing file.
 fn size_of(path: &Path) -> Result<u64> {
     fs::metadata(path).map(|m| m.len()).map_err(|_| "This file no longer exists.".into())
 }
@@ -192,7 +191,7 @@ impl NayakaGit {
         NayakaGit { data_dir, emit, sessions: Arc::default(), scripts: Arc::new(Mutex::new(scripts)), held: Arc::default() }
     }
 
-    // ---------- Sessions ----------
+    // Sessions
 
     pub fn open(&self, key: &str, s: SessionInfo) {
         let members = s.members.map(|all| all.into_iter().map(|m| Member { id: m.id, name: m.name, cwd: m.cwd, copy: copy(m.wt) }).collect());
@@ -351,7 +350,7 @@ impl NayakaGit {
         }
     }
 
-    // ---------- Around a message ----------
+    // Around a message
 
     /// Saves the folders before a message. A failure does not hold up the message.
     pub async fn begin_checkpoint(&self, key: &str) -> Option<Checkpoint> {
@@ -415,7 +414,7 @@ impl NayakaGit {
         }
     }
 
-    // ---------- Channels ----------
+    // Channels
 
     /// Handles one `mao:` channel. None when the channel belongs to another crate.
     pub async fn call(&self, channel: &str, args: &[Value]) -> Option<Result<Value>> {
@@ -669,7 +668,7 @@ impl NayakaGit {
         Ok(Value::Null)
     }
 
-    // ---------- Shared parts ----------
+    // Shared parts
 
     fn find(&self, key: &str) -> Option<Arc<Entry>> {
         lock(&self.sessions).get(key).cloned()

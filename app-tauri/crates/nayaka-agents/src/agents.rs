@@ -28,7 +28,7 @@ const NODE_HELP: &str = "Install Node.js from https://nodejs.org (LTS version), 
 /// An npm package that makes a command line program speak ACP.
 pub struct Adapter {
     package: &'static str,
-    // shortcut: an adapter that is already installed is not updated, compare versions when a newer one is needed.
+    // An adapter that is already installed is not updated, compare versions when a newer one is needed.
     version: &'static str,
     min_node: u32,
     /// The program of the user that the adapter starts.
@@ -120,7 +120,6 @@ pub fn builtin_name(registry_id: &str) -> Option<&'static str> {
     })
 }
 
-// The Indonesian texts are keys of the English translation in the window (`i18n-en.ts`).
 fn builtin(id: &str) -> Option<Agent> {
     let (name, login, install, kind) = match id {
         "claude" => (
@@ -240,7 +239,7 @@ impl Catalog {
         &self.home
     }
 
-    // ---------- Agents of the user ----------
+    // Agents of the user
 
     /// Read from the file every time, so the list is always the latest.
     pub fn custom(&self) -> Vec<Custom> {
@@ -279,7 +278,7 @@ impl Catalog {
         all
     }
 
-    // ---------- Start ----------
+    // Start
 
     /// How to run an agent, or a text that says what is missing. `more` are extra variables, e.g. of an account.
     pub fn launch(&self, a: &Agent, more: &[(String, String)]) -> Result<Launch> {
@@ -495,7 +494,7 @@ impl Catalog {
         Ok(l)
     }
 
-    // ---------- Login, installation, terminal ----------
+    // Login, installation, terminal
 
     /// The official login command of an agent, for a terminal session.
     pub fn login(&self, a: &Agent, more: &[(String, String)]) -> Result<Launch> {

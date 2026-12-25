@@ -91,7 +91,7 @@ pub fn add_dsh_session(log: &str, days: &mut Usage, since: &str) -> (String, Str
 }
 
 /// A DeepSeek session that Nayaka started in a working copy; use outside Nayaka does not count.
-/// shortcut: a session without a working copy is not found, match its folder too when that is needed.
+/// A session without a working copy is not found, match its folder too when that is needed.
 pub fn is_nayaka_dsh(cwd: &str) -> bool {
     static COPY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[\\/]worktrees[\\/][^\\/]+-deepseek-[0-9a-f]{6}([\\/]|$)").expect("pattern"));
     COPY.is_match(cwd)

@@ -1,7 +1,6 @@
 // Types shared by the main process and the window (renderer).
 // The renderer never sees raw ACP messages: they all become UiEvents first.
 
-/** The ACP agents that come with Nayaka. */
 export type BuiltinAgentId = "claude" | "codex" | "antigravity" | "opencode" | "deepseek" | "pi";
 /** An ACP agent added by the user: "acp:<name>", such as Qwen Code with the command "qwen --acp". */
 export type CustomAcpId = `acp:${string}`;
@@ -39,7 +38,6 @@ export interface AgentInfo {
   name: string;
   /** "acp": a structured conversation over ACP. "terminal": the CLI program runs as it is in a terminal (PTY). */
   kind: "acp" | "terminal";
-  /** A terminal agent added by the user (can be removed). */
   custom?: boolean;
   /** Installed from the ACP Registry: its registry id and version. */
   registry?: { id: string; version: string };
@@ -195,10 +193,10 @@ export interface DictationView extends DictationSettings {
 }
 
 export type SessionState =
-  | "starting" // the agent process is starting + initialize
-  | "needs_auth" // the agent asks for a login before the session is made
-  | "ready" // the session is ready for a prompt
-  | "busy" // working on a prompt
+  | "starting"
+  | "needs_auth"
+  | "ready"
+  | "busy"
   | "error"
   | "closed";
 
@@ -216,7 +214,6 @@ export interface PermissionOptionView {
   kind: "allow_once" | "allow_always" | "reject_once" | "reject_always";
 }
 
-/** One session setting of the agent (model, effort, permission mode, and so on). */
 export interface ConfigOptionView {
   id: string;
   name: string;
@@ -269,7 +266,6 @@ export type UiEvent =
   | { kind: "rewind"; turn: number }
   /** The project action that runs in this session (null: none). */
   | { kind: "action"; name: string | null }
-  /** The title, pin, or archive state of the session changed. */
   | { kind: "meta"; title?: string; pinned?: boolean; archived?: boolean }
   /** What the session can do: insert messages into the current work. */
   | { kind: "caps"; steer: boolean }
@@ -410,7 +406,7 @@ export interface GroupSettings {
   judge: string;
 }
 
-/** Agents that support several accounts (P14). */
+/** Agents that support several accounts. */
 export type AccountAgentId = "claude" | "codex" | "antigravity";
 
 export interface GroupMemberView {
@@ -423,7 +419,7 @@ export interface GroupMemberView {
   worktree?: { branch: string; into: string | null };
 }
 
-// ---------- Saved sessions ----------
+// Saved sessions
 
 export interface SavedSessionView {
   key: string;
@@ -450,9 +446,8 @@ export interface CleanupReport {
   days: number;
 }
 
-// ---------- Costs ----------
+// Costs
 
-/** Use of one agent on one day. */
 export interface CostLine {
   agent: string;
   /** Cost per currency, as reported by the agent. Empty for agents that report no cost. */
@@ -496,7 +491,7 @@ export interface CostView {
   todayMeasuredUsd?: number;
 }
 
-// ---------- Router ----------
+// Router
 
 export interface RouteRule {
   id: string;
@@ -511,7 +506,6 @@ export interface RouterConfig {
   fallback: "cheapest" | "lead" | "rotate";
 }
 
-/** An event from main → renderer, marked with its session. */
 export interface SessionEvent {
   sessionKey: string;
   event: UiEvent;
@@ -519,7 +513,6 @@ export interface SessionEvent {
   speaker?: string;
 }
 
-/** Git state of the chosen folder. */
 export interface RepoStatus {
   gitAvailable: boolean;
   isRepo: boolean;
@@ -533,7 +526,6 @@ export interface StartResult {
   key: string;
   /** Session of a terminal agent: shows a terminal, not a conversation. */
   terminal?: boolean;
-  /** Group session (several agents in one conversation). */
   group?: boolean;
   /** Set when the session works in a separate copy (git worktree). */
   worktree?: { branch: string; into: string | null };
@@ -559,7 +551,7 @@ export interface CloseResult {
   keptForTerminal?: boolean;
 }
 
-// ---------- Registry of MCP servers and skills ----------
+// Registry of MCP servers and skills
 
 /** Agents offered for MCP servers and skills. DeepSeek and Pi stay in BuiltinAgentId only so old sessions can be read. */
 export type AgentToggles = Record<Exclude<BuiltinAgentId, "deepseek" | "pi">, boolean> & Partial<Record<"deepseek" | "pi", boolean>>;
@@ -598,7 +590,7 @@ export interface ExtensionInventory {
   mcpServers: DetectedExtension[];
   skills: DetectedExtension[];
   unreadable: BuiltinAgentId[];
-  /** P12: what changed since the user last marked the list as seen (names and sources only). */
+  /** What changed since the user last marked the list as seen (names and sources only). */
   drift?: ExtensionDriftView[];
 }
 
@@ -627,7 +619,6 @@ export interface RegistryView {
   secretsEncrypted: boolean;
 }
 
-/** One skill or MCP server in the import preview. */
 export interface ImportItem {
   /** Key of the choice: the skill name, or "<plugin>::<server>" for MCP. */
   key: string;
@@ -667,7 +658,6 @@ export interface McpInput {
   agents?: Partial<AgentToggles>;
 }
 
-/** A file or folder attached to the prompt. */
 export interface AttachmentView {
   path: string;
   name: string;
@@ -688,8 +678,6 @@ export interface MaoApi {
   /** The terminal size changed. The first call also starts the program. */
   ptyResize(sessionKey: string, cols: number, rows: number): Promise<void>;
   onPtyData(listener: (sessionKey: string, data: string) => void): () => void;
-  /** Adds a terminal agent of the user (name + command + arguments). */
-  /** Adds an ACP agent of the user, such as { name: "Qwen Code", command: "qwen", args: ["--acp"] }. */
   /** An ACP agent that runs on another computer over SSH. */
   addSshAgent(input: { name: string; host: string; user?: string; port?: string; identity?: string; remoteDir?: string; remoteCommand: string }): Promise<AgentInfo[]>;
   addAcpAgent(input: { name: string; command: string; args: string[] | string; terminal?: boolean }): Promise<AgentInfo[]>;
@@ -697,7 +685,6 @@ export interface MaoApi {
   removeCustomAgent(id: string): Promise<AgentInfo[]>;
   /** The agents in the ACP Registry. fresh: do not use the copy of the last 5 minutes. */
   listRegistry(fresh?: boolean): Promise<RegistryAgentView[]>;
-  /** Installs or updates an agent from the ACP Registry. */
   installRegistryAgent(id: string): Promise<AgentInfo[]>;
   onRegistryLog(listener: (e: { id: string; text: string }) => void): () => void;
   /** Login in a terminal in the way the agent itself gives (ACP terminal auth). */
@@ -758,17 +745,13 @@ export interface MaoApi {
   listSaved(): Promise<SavedSessionView[]>;
   /** Starts a saved or stopped session again, with the same key. */
   resumeSession(sessionKey: string): Promise<StartResult>;
-  /** Deletes the record of a saved session. */
   forgetSession(sessionKey: string): Promise<void>;
-  /** Changes the title, pin, or archive state of a session (running or saved). */
   updateSession(sessionKey: string, meta: { title?: string; pinned?: boolean; archived?: boolean }): Promise<void>;
   /** Clean-up of working copies: days without use before the copy of a session is deleted (0 = not automatic). */
   getCleanupDays(): Promise<number>;
   setCleanupDays(days: number): Promise<number>;
   cleanupWorktrees(): Promise<CleanupReport>;
-  /** Saves long text as an attached file. */
   saveTextAttachment(text: string): Promise<AttachmentView>;
-  /** Puts a message in the queue; it is sent when the current turn is done. */
   queuePrompt(sessionKey: string, text: string, attachments?: string[]): Promise<void>;
   /**
    * Inserts a message into the agent's current work (when the agent supports it).
@@ -815,7 +798,6 @@ export interface MaoApi {
   quickSearch(key: string | undefined, query: string): Promise<QuickSearchResult>;
   /** Prepares a project file (relative path) as an attachment. */
   attachProjectFile(key: string, path: string): Promise<AttachmentView>;
-  /** Keep running in the tray when the window closes, and system notifications. */
   /** The sessions that were open when the app last closed, to continue by themselves. */
   takeReopen(): Promise<string[]>;
   getRemote(): Promise<RemoteView>;
@@ -831,7 +813,6 @@ export interface MaoApi {
   previewWorkspacePdf(key: string, path: string, member?: string): Promise<void>;
   /** Quota per account; the key "claude:" / "codex:" is the default account, "agent:id" an added one. */
   getQuota(): Promise<Record<string, QuotaView>>;
-  /** Limits of each Claude account ("claude:<id>"), asked from Claude Code (takes a few seconds). Accounts that cannot be read are not in the result. */
   getVoice(): Promise<VoiceView>;
   setVoice(input: Partial<VoiceSettings> & { key?: string; removeKey?: boolean }): Promise<VoiceView>;
   transcribe(wav: Uint8Array): Promise<string>;
@@ -849,7 +830,7 @@ export interface MaoApi {
   getRouter(): Promise<RouterConfig>;
   setRouter(config: RouterConfig): Promise<RouterConfig>;
   getExtensionInventory(): Promise<ExtensionInventory>;
-  /** P12: take the current skill and MCP list as the new baseline for change detection. */
+  /** Takes the current skill and MCP list as the new baseline for change detection. */
   ackExtensionDrift(): Promise<void>;
   getRegistry(): Promise<RegistryView>;
   addMcp(input: McpInput): Promise<RegistryView>;
@@ -869,7 +850,6 @@ export interface MaoApi {
   importCancel(): Promise<void>;
   removePlugin(name: string): Promise<RegistryView>;
   openLogsFolder(): Promise<void>;
-  /** Opens an http(s) link from an answer in the default browser. */
   openExternal(url: string): Promise<void>;
   onEvent(listener: (e: SessionEvent) => void): () => void;
 }
@@ -882,7 +862,6 @@ export interface BackgroundSettings {
 }
 
 export interface QuickSearchResult {
-  /** Relative paths of the project files that match. */
   files: string[];
   texts: { key: string; title: string; role: "user" | "agent"; snippet: string }[];
 }

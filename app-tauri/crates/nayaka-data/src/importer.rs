@@ -259,7 +259,7 @@ pub fn scan_folder(dir: &Path, title: Option<&str>) -> Result<ScanResult> {
     Ok(out)
 }
 
-// ---------- Sources: zip and Git ----------
+// Sources: zip and Git
 
 pub fn new_temp_dir(parent: Option<&Path>) -> Result<PathBuf> {
     let mut b = tempfile::Builder::new();

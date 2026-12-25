@@ -1,4 +1,3 @@
-/** Small controls of the settings pages. */
 import { div } from "./dom";
 import { rovingIndex } from "./picker";
 

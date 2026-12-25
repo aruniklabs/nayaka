@@ -40,7 +40,7 @@ impl SecretBox for Flip {
     }
 }
 
-// ---------- Commands ----------
+// Commands
 
 #[test]
 fn commands_are_found_on_path() {
@@ -91,7 +91,7 @@ async fn on_macos_the_login_shell_gives_the_path() {
     assert_eq!(login_shell_path(&own(&[]), Platform::Mac, short).await, None);
 }
 
-// ---------- Agents ----------
+// Agents
 
 /// A computer with only the programs that a test puts there.
 #[cfg(unix)]
@@ -335,7 +335,7 @@ fn arguments_and_versions_are_read() {
     assert!(newer("0.181.0", "0.180.9") && newer("1.10.0", "1.9.0") && !newer("1.0.0", "1.0.0") && !newer("0.9.0", "1.0.0") && !newer("x", "1.0.0"));
 }
 
-// ---------- ACP Registry ----------
+// ACP Registry
 
 #[test]
 fn logos_are_checked_and_kept() {
@@ -445,7 +445,7 @@ fn npm_agents_run_with_node() {
     assert!(Path::new(&r.command).exists());
 }
 
-// ---------- Terminals ----------
+// Terminals
 
 fn terminal(steps: &[&[&str]], cwd: &Path) -> (Arc<PtySession>, Events, Arc<Mutex<String>>) {
     let steps = steps.iter().map(|s| Launch { command: s[0].into(), args: s[1..].iter().map(|a| a.to_string()).collect(), env: env() }).collect();
@@ -525,7 +525,7 @@ fn alive(pid: i32) -> bool {
     String::from_utf8_lossy(&found.stdout).contains(&pid.to_string())
 }
 
-// ---------- Tasks for other agents ----------
+// Tasks for other agents
 
 struct Mcp {
     child: std::process::Child,

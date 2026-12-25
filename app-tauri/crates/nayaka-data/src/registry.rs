@@ -246,7 +246,7 @@ impl Registry {
         write_pretty(&self.data_dir.join("registry.json"), data)
     }
 
-    // ---------- Secrets ----------
+    // Secrets
 
     /// Errors of the keyring are dropped: they can contain the value.
     fn try_encrypt(&self, value: &str) -> Option<String> {
@@ -278,7 +278,7 @@ impl Registry {
         values.iter().flatten().map(one).collect()
     }
 
-    // ---------- View ----------
+    // View
 
     pub fn view(&self) -> Value {
         let d = &self.data;
@@ -310,7 +310,7 @@ impl Registry {
         })
     }
 
-    // ---------- MCP ----------
+    // MCP
 
     pub fn add_mcp(&mut self, input: McpInput) -> Result<Value> {
         Ok(server_view(&self.add_servers(vec![input])?[0]))
@@ -427,7 +427,7 @@ impl Registry {
         each.filter_map(|(name, one)| self.open(name, &one).err()).collect()
     }
 
-    // ---------- Import of plugins and skills ----------
+    // Import of plugins and skills
 
     fn has_skill(&self, name: &str) -> bool {
         self.data.skills.iter().any(|s| s.name == name)
@@ -540,7 +540,7 @@ impl Registry {
         self.save(&self.data)
     }
 
-    // ---------- Skills ----------
+    // Skills
 
     /// Copies a skill folder to the data folder, then installs it for all agents.
     pub fn add_skill(&mut self, source: &Path) -> Result<Value> {

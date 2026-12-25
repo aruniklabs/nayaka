@@ -102,7 +102,7 @@ jobs:
         working-directory: app-tauri/app
       - name: Make the disk image
         if: runner.os == 'macOS'
-        run: bash app-tauri/make-dmg.sh
+        run: bash app-tauri/scripts/make-dmg.sh
       - name: Check that nothing else is in the package
         run: |
           if [ "$RUNNER_OS" = macOS ]; then
@@ -119,9 +119,9 @@ jobs:
             cp "$RUNNER_TEMP"/setup/*.exe "$RUNNER_TEMP/app"
             folder="$(cygpath -m "$RUNNER_TEMP/app")"
           fi
-          node app-tauri/check-package.mjs "$folder"
+          node app-tauri/scripts/check-package.mjs "$folder"
       - name: Turn speech into text
-        run: node app-tauri/check-speech.mjs target/release/nayaka
+        run: node app-tauri/scripts/check-speech.mjs target/release/nayaka
       - uses: actions/upload-artifact@v7
         with:
           name: nayaka-${{ matrix.os }}
@@ -259,9 +259,9 @@ jobs:
           # The rest of the AppImage is system libraries of Ubuntu.
           install -D "$RUNNER_TEMP/appimage/squashfs-root/usr/bin/nayaka" "$RUNNER_TEMP/program/usr/bin/nayaka"
           cd "$GITHUB_WORKSPACE"
-          for folder in deb rpm program; do node app-tauri/check-package.mjs "$RUNNER_TEMP/$folder"; done
+          for folder in deb rpm program; do node app-tauri/scripts/check-package.mjs "$RUNNER_TEMP/$folder"; done
       - name: Turn speech into text
-        run: node app-tauri/check-speech.mjs target/release/nayaka
+        run: node app-tauri/scripts/check-speech.mjs target/release/nayaka
       - uses: actions/upload-artifact@v7
         with:
           name: nayaka-linux-packages
@@ -274,9 +274,9 @@ jobs:
         env:
           APPIMAGE_EXTRACT_AND_RUN: 1
         run: |
-          bash app-tauri/check-window.sh window-appimage.png "$(realpath target/release/bundle/appimage/*.AppImage)"
+          bash app-tauri/scripts/check-window.sh window-appimage.png "$(realpath target/release/bundle/appimage/*.AppImage)"
           sudo apt-get install -y --no-install-recommends ./target/release/bundle/deb/*.deb
-          bash app-tauri/check-window.sh window-deb.png nayaka
+          bash app-tauri/scripts/check-window.sh window-deb.png nayaka
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:

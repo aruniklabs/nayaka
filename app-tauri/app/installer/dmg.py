@@ -1,4 +1,4 @@
-# The window of the macOS disk image, for dmgbuild. ../../make-dmg.sh starts it from app-tauri.
+# The window of the macOS disk image, for dmgbuild. ../../scripts/make-dmg.sh starts it from app-tauri.
 app = defines["app"]
 format = "UDZO"
 compression_level = 9

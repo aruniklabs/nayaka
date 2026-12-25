@@ -4,7 +4,7 @@
  * work in progress and main actions.
  */
 
-/* ---------- View frame ---------- */
+/* View frame */
 .mc-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .mc-view[hidden], .workspace[hidden], .mc-view [hidden] { display: none !important; }
 
@@ -31,7 +31,7 @@
   border: 1px solid var(--hairline-strong); border-radius: 6px; background: var(--panel); color: var(--secondary);
 }
 
-/* ---------- View navigation in the sidebar ---------- */
+/* View navigation in the sidebar */
 .mc-nav { display: flex; flex-direction: column; gap: 2px; }
 .mc-nav-item {
   display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 8px;
@@ -45,7 +45,7 @@
 .mc-nav-count[data-count="needs"] { color: var(--accent-text); }
 #mc-nav { padding: 0 12px 8px; }
 
-/* ---------- Getting started (views/guide.ts) ---------- */
+/* Getting started (views/guide.ts) */
 .mc-guide { max-width: 760px; padding: 20px 24px 4px; }
 .mc-guide-head { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 2px 8px; }
 .mc-guide-title { margin: 0; font-family: var(--font); font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text); }
@@ -72,7 +72,7 @@
   .mc-guide-step > button { height: 44px; margin-left: 32px; }
 }
 
-/* ---------- Board ---------- */
+/* Board */
 .mc-view:has(> .mc-board-body) { container-type: inline-size; }
 .mc-lanes {
   display: flex; flex-wrap: wrap; gap: 20px; align-items: start;
@@ -143,7 +143,7 @@
 
 .mc-history-note { font-size: 12px; line-height: 16px; color: var(--muted); padding: 2px; }
 
-/* ---------- Agent grid ---------- */
+/* Agent grid */
 .mc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 16px 24px 24px; align-items: start; }
 .mc-tile {
   display: flex; flex-direction: column; gap: 10px; padding: 14px;
@@ -185,7 +185,7 @@
   border: 1px solid var(--hairline); border-radius: 8px; background: var(--panel);
 }
 
-/* ---------- Sessions ---------- */
+/* Sessions */
 body.mc-page #sidebar .sessions { display: none; }
 .mc-toolbar { display: flex; align-items: center; gap: 10px; padding: 16px 24px 12px; }
 .mc-search { position: relative; flex: 1; min-width: 0; max-width: 360px; }
@@ -270,7 +270,7 @@ body.mc-page #sidebar .sessions { display: none; }
 .mc-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .mc-table-empty { padding: 32px; text-align: center; font-size: 13px; color: var(--muted); }
 
-/* ---------- Small screens ---------- */
+/* Small screens */
 @media (max-width: 900px) {
   .mc-grid { grid-template-columns: minmax(0, 1fr); }
 }
@@ -301,7 +301,7 @@ body.mc-page #sidebar .sessions { display: none; }
   .mc-toolbar .mc-btn:not(:last-child) { display: none; }
 }
 
-/* ---------- Needs you count is the third accent spot ---------- */
+/* Needs you count is the third accent spot */
 .mc-lane[data-lane="needs"] .mc-lane-count { color: var(--accent-text); }
 .mc-card .mc-meta, .mc-tile .mc-meta { font-family: var(--mono); color: var(--secondary); }
 .mc-card[data-state="held"] .mc-status { color: var(--warn); }
@@ -311,7 +311,7 @@ body.mc-page #sidebar .sessions { display: none; }
 .mc-actions button { height: 32px; padding: 0 12px; font-size: 13px; }
 .mc-actions button.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 
-/* ---------- Generic contract (pages, forms, feedback, overlays) ---------- */
+/* Generic contract (pages, forms, feedback, overlays) */
 .mc-page { flex: 1; min-height: 0; overflow-y: auto; }
 .mc-page > .mc-page-inner, .mc-page-inner { max-width: 960px; margin: 0 auto; padding: 24px 32px 48px; display: flex; flex-direction: column; gap: 16px; }
 .mc-section { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; background: var(--panel); border: 1px solid var(--hairline); border-radius: 8px; scroll-margin-top: 16px; }
@@ -407,12 +407,12 @@ body.mc-page #sidebar .sessions { display: none; }
 #mc-nav:not(:has(.mc-nav-item[data-bound])) { display: none; }
 .quick-search { display: inline-flex; align-items: center; gap: 8px; height: 32px; margin-left: auto; padding: 0 8px; color: var(--muted); font-size: 13px; }
 .quick-search:hover:not(:disabled) { color: var(--text); background: var(--panel); }
-/* Narrow board (820, v2 frame): renderer may add a Sessions button to .mc-head; shown only ≤960. */
+/* Narrow board: the renderer may add a Sessions button to .mc-head; shown only ≤960. */
 .mc-show-sidebar { display: none; }
 @media (max-width: 960px) { .mc-show-sidebar { display: inline-flex; align-items: center; } }
 @media (max-width: 600px) { .mc-foot { display: none; } }
 
-/* ---------- Layout helpers for review, inspector, terminal, remote, group ---------- */
+/* Layout helpers for review, inspector, terminal, remote, group */
 .mc-split { flex: 1; min-height: 0; display: flex; }
 .mc-split > .mc-page { flex: 1; min-width: 0; }
 .mc-files { width: 220px; flex: none; border-left: 0; border-right: 1px solid var(--hairline); overflow-y: auto; }
@@ -475,7 +475,7 @@ body.mc-page #sidebar .sessions { display: none; }
 /* Costs table: "measured" marker after a measured cost. */
 .cost-kind { color: var(--muted); font-size: 12px; }
 
-/* D20: card hover is one surface step plus a stronger hairline, never a glow or accent. */
+/* Card hover is one surface step plus a stronger hairline, never a glow or accent. */
 .cost-table td { transition: background-color var(--motion-state) var(--ease-state); }
 @media (hover: hover) {
   .mc-card:hover { background: color-mix(in srgb, var(--panel) 60%, var(--raised)); }
@@ -484,7 +484,7 @@ body.mc-page #sidebar .sessions { display: none; }
   .mc-member-card:hover { background: var(--panel); }
 }
 
-/* P6 Members tab (group sessions): monochrome logos, neutral text; only an open permission question uses the accent. */
+/* Members tab (group sessions): monochrome logos, neutral text; only an open permission question uses the accent. */
 .mc-members-panel { padding: 8px; }
 .mc-member-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .mc-member-card { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px; border-radius: 8px; cursor: pointer; color: var(--text); }
@@ -500,7 +500,7 @@ body.mc-page #sidebar .sessions { display: none; }
 .mc-member-empty { padding: 12px 10px; font-size: 13px; color: var(--muted); }
 .account-state { font-size: 12px; color: var(--muted); }
 
-/* P12: change notice above the detected list; neutral, the list itself carries no accent. */
+/* Change notice above the detected list; neutral, the list itself carries no accent. */
 .pl-drift { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--hairline); border-radius: 10px; font-size: 13px; color: var(--text); }
 .pl-drift[hidden] { display: none; }
 .pl-drift.is-quiet { margin: 0; padding: 0; border: 0; color: var(--muted); }
@@ -508,7 +508,7 @@ body.mc-page #sidebar .sessions { display: none; }
 .pl-drift-list { flex: 1 1 100%; margin: 0; padding-left: 18px; font-size: 12px; color: var(--muted); }
 .pl-drift-list li { overflow-wrap: anywhere; }
 .pl-drift-actions { display: flex; gap: 8px; }
-/* P12 per-agent indicator: monochrome mark, agent name, change count. Neutral, no accent. */
+/* Per-agent indicator: monochrome mark, agent name, change count. Neutral, no accent. */
 .pl-drift-agents { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .pl-drift-agent { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 2px 8px; border: 1px solid var(--hairline-strong); border-radius: 6px; font-size: 12px; color: var(--text); }
 .pl-drift-agent .logo { width: 14px; height: 14px; background: var(--text); }

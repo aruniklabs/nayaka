@@ -1,4 +1,4 @@
-// node check-package.mjs <folder with the package's files>
+// node scripts/check-package.mjs <folder with the package's files>
 // Fails when the package holds a file we did not mean to ship, a credential, or the home folder of the builder.
 import { readFileSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
@@ -12,7 +12,7 @@ const SHIPPED = [
   /^(nayaka|uninstall)\.exe$/,
 ];
 /** The files of the window. They are packed inside the program, so they are read before that. */
-const WINDOW = /^[\w/-]+\.(html|js|css|svg|png|woff2)$/;
+const WINDOW = /^[\w/-]+(\.tile)?\.(html|js|css|svg|png|woff2)$/;
 const SECRETS = {
   "Anthropic, OpenAI or OpenRouter key": /sk-(ant|proj|or|svcacct)-[\w-]{16,}/,
   "GitHub token": /gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{30,}/,
@@ -26,7 +26,7 @@ const SECRETS = {
   "private key": /-----BEGIN [A-Z ]*PRIVATE KEY-----(\\n|\s)+[A-Za-z0-9+/]{32}/,
 };
 
-const VERSION = JSON.parse(readFileSync(new URL("app/tauri.conf.json", import.meta.url))).version;
+const VERSION = JSON.parse(readFileSync(new URL("../app/tauri.conf.json", import.meta.url))).version;
 
 const files = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => !e.isDirectory())
   .map((e) => `${e.parentPath}/${e.name}`.replaceAll("\\", "/").slice(dir.length + 1));
@@ -50,7 +50,7 @@ function check(folder, allowed) {
 }
 
 check(process.argv[2], SHIPPED);
-check(fileURLToPath(new URL("app/dist", import.meta.url)), [WINDOW]);
+check(fileURLToPath(new URL("../app/dist", import.meta.url)), [WINDOW]);
 if (problems.length) {
   console.error(problems.join("\n"));
   process.exit(1);

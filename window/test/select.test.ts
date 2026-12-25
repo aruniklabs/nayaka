@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { firstEnabled, lastEnabled, placePopup, renderSelect, stepIndex, typeahead, type SelectOption } from "../src/renderer/views/select";
 
-// ---- Minimal DOM stub (same approach as test/views.test.ts; jsdom is not installed) ----
+// Minimal DOM stub (same approach as test/views.test.ts; jsdom is not installed)
 type Listener = (event: any) => void;
 
 class FakeElement {

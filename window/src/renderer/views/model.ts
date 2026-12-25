@@ -84,7 +84,6 @@ export const LANES: { id: LaneId; title: string; empty: string }[] = [
   { id: "done", title: "Done", empty: "Sessions with nothing left to do collect here." },
 ];
 
-/** One place for the priority rules: a session may only be in one lane. */
 /** The agent is on for this turn, also while it waits for permission. */
 export function isLive(input: Pick<SessionViewInput, "state">): boolean {
   return input.state === "starting" || input.state === "busy";

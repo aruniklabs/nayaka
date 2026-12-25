@@ -176,7 +176,6 @@ test("search and folder grouping narrow the table", () => {
   assert.equal(groupRows(rows, false).length, 1);
 });
 
-// ---- Minimal DOM stub ----
 // There is no jsdom in node_modules, so the render tests use this stub.
 // It covers the API that views/{dom,board,grid,review}.ts use.
 

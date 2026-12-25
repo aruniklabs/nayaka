@@ -1,4 +1,3 @@
-//! Port of prompt-queue and invite-held-prompt tests.
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;

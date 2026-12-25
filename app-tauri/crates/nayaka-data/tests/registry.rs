@@ -6,9 +6,8 @@ use std::sync::atomic::Ordering;
 use common::{EMPTY, FAILS, LOCKED, all, env, read, setup, source, tree};
 use nayaka_data::inventory::{Paths, discover};
 use nayaka_data::registry::{MANAGED_MARKER, McpInput, Registry, expand_vars, skill_meta};
+use nayaka_data::secrets::NOT_SAVED;
 use serde_json::{Map, Value, json};
-
-const ASK_UNLOCK: &str = "Cannot encrypt MCP secrets. Unlock your system keyring and try again.";
 
 fn local(name: &str, vars: &[(&str, &str)]) -> McpInput {
     let env = vars.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
@@ -184,7 +183,7 @@ fn a_locked_keyring_refuses_secrets_but_not_other_servers_or_old_values() {
     s.secrets.0.store(LOCKED, Ordering::SeqCst);
     let mut reg = s.registry(&[]);
     let file = s.data.join("registry.json");
-    assert_eq!(reg.add_mcp(local("local", &[("TOKEN", "synthetic")])).unwrap_err(), ASK_UNLOCK);
+    assert_eq!(reg.add_mcp(local("local", &[("TOKEN", "synthetic")])).unwrap_err(), NOT_SAVED);
     assert!(!file.exists());
     reg.add_mcp(local("local", &[])).unwrap();
     let mut old: Value = serde_json::from_str(&read(&file)).unwrap();
@@ -203,7 +202,7 @@ fn a_failure_at_the_second_server_changes_nothing() {
         "first": { "command": "demo", "env": { "KEY": "one" } },
         "second": { "url": "https://example.test", "headers": { "Authorization": "synthetic-refused" } },
     });
-    assert_eq!(reg.import_json(&batch.to_string()).unwrap_err(), ASK_UNLOCK);
+    assert_eq!(reg.import_json(&batch.to_string()).unwrap_err(), NOT_SAVED);
     assert_eq!(read(s.data.join("registry.json")), before);
     assert_eq!(all(&reg.view()["mcpServers"], "name"), ["existing"]);
 }
@@ -216,7 +215,7 @@ fn secrets_encrypted_follows_the_real_state_of_the_keyring() {
     for state in [FAILS, EMPTY] {
         s.secrets.0.store(state, Ordering::SeqCst);
         assert_eq!(reg.view()["secretsEncrypted"], false);
-        assert_eq!(reg.add_mcp(local("demo", &[("KEY", "synthetic")])).unwrap_err(), ASK_UNLOCK);
+        assert_eq!(reg.add_mcp(local("demo", &[("KEY", "synthetic")])).unwrap_err(), NOT_SAVED);
     }
     s.secrets.0.store(0, Ordering::SeqCst);
     assert_eq!(reg.view()["secretsEncrypted"], true);

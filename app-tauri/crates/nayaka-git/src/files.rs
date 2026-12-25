@@ -71,7 +71,7 @@ pub struct DirEntry {
 }
 
 /// Sorts names like the English order in the Electron version: punctuation, digits, letters, ignoring case first.
-/// shortcut: accented and non-Latin letters follow their code point, use icu_collator if that order matters.
+/// Accented and non-Latin letters follow their code point, use icu_collator if that order matters.
 fn by_name(a: &str, b: &str) -> Ordering {
     const FIRST: &str = "_-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$0123456789";
     let weight = |c: char| match FIRST.find(c) {

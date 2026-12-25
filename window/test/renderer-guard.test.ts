@@ -3,11 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// Guard against an older renderer.ts being merged silently.
-// The reverse-merge test in merge-v4 showed an old renderer passing all 191 tests.
-// This file reads the actual renderer.ts and views.css source and fails loudly if
-// any v3 feature is missing. No DOM stub needed: it only checks source text.
-// shortcut: text-scrape guard, not behavior tests; upgrade when jsdom is available.
+// Reads the source of renderer.ts and views.css, so a merge cannot silently bring back an older one.
 
 const root = join(__dirname, "..");
 const rendererPath = join(root, "src", "renderer", "renderer.ts");

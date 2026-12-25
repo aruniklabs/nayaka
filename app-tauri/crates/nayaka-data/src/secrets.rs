@@ -83,7 +83,7 @@ pub fn system() -> Arc<dyn SecretBox> {
     Arc::new(windows::Dpapi)
 }
 
-/// shortcut: secrets are refused on macOS, add the Keychain when that can be tested.
+/// Secrets are refused on macOS, add the Keychain when that can be tested.
 #[cfg(not(any(target_os = "linux", windows)))]
 pub fn system() -> Arc<dyn SecretBox> {
     struct NoBox;

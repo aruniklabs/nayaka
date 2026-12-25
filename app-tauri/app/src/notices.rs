@@ -85,7 +85,7 @@ fn tell(app: &AppHandle, v: &Value, throttle: &mut Throttle) {
 }
 
 /// Shows a notification; a click opens the session.
-/// shortcut: on Windows and macOS a click does nothing yet, add it when those packages are built and tested.
+/// On Windows and macOS a click does nothing yet, add it when those packages are built and tested.
 fn notify(app: &AppHandle, n: Notice, session: Option<String>) {
     let mut shown = notify_rust::Notification::new();
     shown.appname("Nayaka").summary(&n.title).body(&n.body);

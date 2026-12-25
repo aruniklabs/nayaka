@@ -1,4 +1,3 @@
-//! One agent over ACP: port of agent-session, agent-crash, cancel-*, idle-reaper and handoff tests.
 mod common;
 
 use std::fs;
@@ -210,7 +209,7 @@ async fn token_counts_add_up() {
     );
 }
 
-// ---------- Broken connections ----------
+// Broken connections
 
 #[tokio::test]
 async fn a_crash_hands_the_prompt_back_without_sending_it_again() {
@@ -266,7 +265,7 @@ async fn a_failed_prompt_shows_the_reason_of_the_agent() {
     assert_eq!(text("Internal error", json!({ "details": "x".repeat(2000) })).chars().count(), 601);
 }
 
-// ---------- Stop ----------
+// Stop
 
 const UNCONFIRMED: &str = "confirmed the stop yet";
 
@@ -358,7 +357,7 @@ async fn closing_also_stops_what_the_agent_started() {
     assert!(common::programs_with(&mark).is_empty());
 }
 
-// ---------- Messages during a turn ----------
+// Messages during a turn
 
 #[tokio::test]
 async fn a_message_can_join_the_running_turn() {
@@ -380,7 +379,7 @@ async fn a_message_can_join_the_running_turn() {
     assert!(plain.session.steer("x").await.unwrap_err().contains("does not support"));
 }
 
-// ---------- Saved choices ----------
+// Saved choices
 
 const STRICT: [(&str, &str); 2] = [("FAKE_STRICT", "1"), ("FAKE_MODE_OPTION", "1")];
 
@@ -469,7 +468,7 @@ async fn a_temporary_mode_is_not_saved() {
     assert_eq!(mode(&t), "ask");
 }
 
-// ---------- Sleep ----------
+// Sleep
 
 /// A session that sleeps after 300 ms. Gives the ids and requests of every save.
 type Saves = Arc<Mutex<Vec<(Option<String>, Vec<String>)>>>;
@@ -568,7 +567,7 @@ async fn choices_come_back_after_sleep_and_a_failed_wake_keeps_the_prompt() {
     assert_eq!(t.events.agent_text(), "gema: pertama");
 }
 
-// ---------- Handover to a new process ----------
+// Handover to a new process
 
 fn turn(n: usize, size: usize) -> Turn {
     Turn { request: format!("request {n} {}", "r".repeat(size)), response: format!("answer {n} {}", "j".repeat(size)), ..Default::default() }

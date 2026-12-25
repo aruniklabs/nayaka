@@ -252,7 +252,7 @@ fn unique(all: Vec<Value>) -> Vec<Value> {
     out
 }
 
-// ---------- Changes ----------
+// Changes
 
 fn re(p: &str) -> Regex {
     Regex::new(p).expect("pattern is valid")

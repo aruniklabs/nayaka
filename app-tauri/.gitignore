@@ -1,5 +1,0 @@
-target/
-app/dist/
-app/gen/
-release/
-.env*

@@ -64,7 +64,7 @@ export function initVoicePage(api: Api, host: VoiceHost): VoicePage {
   }
   const set = (patch: Partial<DictationSettings>) => change(api.setDictation(patch));
 
-  // ---------- Dictation ----------
+  // Dictation
 
   function about(v: DictationView): string {
     if (v.source === "cloud") return v.ready ? `The recording goes to ${provider}, which sends back the text.` : "Add the API key of the cloud voice service below to turn this on.";
@@ -127,7 +127,7 @@ export function initVoicePage(api: Api, host: VoiceHost): VoicePage {
     enhanceSelect(select);
   }
 
-  // ---------- Speech models ----------
+  // Speech models
 
   function quality(m: SpeechModel, l: string): HTMLElement {
     const cell = document.createElement("td");
@@ -246,7 +246,7 @@ export function initVoicePage(api: Api, host: VoiceHost): VoicePage {
     redraw(at, [table, note]);
   }
 
-  // ---------- Page ----------
+  // Page
 
   /** Draws again without losing the control that has the focus. */
   function redraw(at: HTMLElement, rows: HTMLElement[]): void {

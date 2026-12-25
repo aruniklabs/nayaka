@@ -15,7 +15,7 @@ pub fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-// ---------- Text, counted like JavaScript strings (UTF-16 units) ----------
+// Text, counted like JavaScript strings (UTF-16 units)
 
 pub fn len16(s: &str) -> usize {
     s.chars().map(char::len_utf16).sum()
@@ -69,7 +69,7 @@ pub fn squeeze(s: &str, with: &str) -> String {
 }
 
 /// Close to `localeCompare`: punctuation, digits, letters, ignoring case first. Same order as in nayaka-git.
-/// shortcut: accented and non-Latin letters follow their code point, use icu_collator if that order matters.
+/// Accented and non-Latin letters follow their code point, use icu_collator if that order matters.
 pub fn by_name(a: &str, b: &str) -> Ordering {
     const FIRST: &str = "_-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$0123456789";
     let weight = |c: char| match FIRST.find(c) {
@@ -82,7 +82,7 @@ pub fn by_name(a: &str, b: &str) -> Ordering {
     key(a).cmp(&key(b)).then_with(|| b.cmp(a))
 }
 
-// ---------- JSON ----------
+// JSON
 
 /// `JSON.parse`. JavaScript can save half of an emoji (`"\ud83d"`), for example where a text was cut.
 /// That half becomes a replacement character; the rest of the file stays readable.
@@ -203,7 +203,7 @@ pub fn pick(v: &Value, keys: &[&str]) -> Map<String, Value> {
     keys.iter().filter_map(|k| Some((k.to_string(), v.get(k)?.clone()))).collect()
 }
 
-// ---------- Time ----------
+// Time
 
 pub fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
@@ -226,7 +226,7 @@ pub fn iso(ms: u64) -> String {
     format!("{year:04}-{month:02}-{day:02}T{h:02}:{m:02}:{s:02}.{:03}Z", rest % 1000)
 }
 
-// ---------- Files ----------
+// Files
 
 pub fn io_text(e: &io::Error, path: &Path) -> String {
     let code = match e.kind() {
@@ -337,7 +337,7 @@ pub fn copy_link(src: &Path, dest: &Path, root: &Path) -> Result<()> {
     remove(dest)?;
     #[cfg(unix)]
     return std::os::unix::fs::symlink(&target, dest).map_err(|e| io_text(&e, dest));
-    // shortcut: a link to a folder is skipped on Windows, use a junction when a skill needs it.
+    // A link to a folder is skipped on Windows, use a junction when a skill needs it.
     #[cfg(not(unix))]
     return match fs::metadata(src) {
         Ok(m) if m.is_file() => fs::copy(src, dest).map(|_| ()).map_err(|e| io_text(&e, dest)),

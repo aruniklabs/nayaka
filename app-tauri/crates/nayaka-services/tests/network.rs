@@ -96,7 +96,7 @@ impl Desk for Fake {
     }
 }
 
-// ---------- Webhooks ----------
+// Webhooks
 
 fn hook(more: Value) -> Value {
     let mut v = json!({ "name": "Issue baru", "agentId": "claude", "cwd": "/p", "prompt": "Analisis issue ini", "worktree": true });
@@ -224,7 +224,7 @@ fn outgoing_webhooks_report_failures() {
     assert!(send_outgoing(&format!("http://127.0.0.1:{}/", free_port()), &json!({})).is_err());
 }
 
-// ---------- Remote access ----------
+// Remote access
 
 #[test]
 fn wrong_tokens_are_limited_per_address() {
@@ -295,7 +295,7 @@ async fn a_pairing_code_works_once() {
     srv.stop().await;
 }
 
-// ---------- Control ----------
+// Control
 
 #[tokio::test]
 async fn control_requests_are_checked() {
@@ -367,7 +367,7 @@ async fn the_command_line_reaches_the_app() {
     }
 }
 
-// ---------- Voice ----------
+// Voice
 
 struct Plain(bool);
 impl SecretBox for Plain {

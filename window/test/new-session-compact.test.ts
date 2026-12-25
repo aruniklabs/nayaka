@@ -2,9 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-// Compact New session block: this guards the limits it must keep.
 const css = readFileSync("src/renderer/styles.css", "utf8");
-const block = css.slice(css.indexOf("/* Compact New session"), css.indexOf("/* Dictation: a line above the message"));
+const block = css.slice(css.indexOf("#new-session-box.new-session { display: grid;"), css.indexOf("/* Dictation: a line above the message"));
 
 test("compact New session keeps text at 12px or more, including .wt-title", () => {
   assert.ok(block.length > 200, "block present");

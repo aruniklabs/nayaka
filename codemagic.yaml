@@ -37,7 +37,7 @@ workflows:
       - name: Make the disk image
         script: |
           set -e
-          bash "$CM_BUILD_DIR/app-tauri/make-dmg.sh"
+          bash "$CM_BUILD_DIR/app-tauri/scripts/make-dmg.sh"
           cp "$CARGO_TARGET_DIR"/release/bundle/dmg/*.dmg "$CM_BUILD_DIR/"
           cd "$CM_BUILD_DIR"
           shasum -a 256 *.dmg | tee SHA256SUMS
@@ -57,7 +57,7 @@ workflows:
         script: |
           trap '[ $? = 0 ] || echo "Check the files in it" >> "$CM_BUILD_DIR/failed.txt"' EXIT
           set -e
-          node "$CM_BUILD_DIR/app-tauri/check-package.mjs" /Volumes/Nayaka/Nayaka.app
+          node "$CM_BUILD_DIR/app-tauri/scripts/check-package.mjs" /Volumes/Nayaka/Nayaka.app
       - name: Check the signature
         ignore_failure: true
         script: |
@@ -69,7 +69,7 @@ workflows:
         script: |
           trap '[ $? = 0 ] || echo "Turn speech into text" >> "$CM_BUILD_DIR/failed.txt"' EXIT
           set -e
-          node "$CM_BUILD_DIR/app-tauri/check-speech.mjs" "$CARGO_TARGET_DIR/release/nayaka"
+          node "$CM_BUILD_DIR/app-tauri/scripts/check-speech.mjs" "$CARGO_TARGET_DIR/release/nayaka"
       - name: Start the app
         ignore_failure: true
         script: |

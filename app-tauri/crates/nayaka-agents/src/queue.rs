@@ -35,9 +35,7 @@ pub trait Hooks: Send + Sync {
     fn release(&self);
     /// Sends one message on a claimed session, waits for the end of the turn and gives the session back.
     fn run(&self, item: Item) -> Fut<Result<()>>;
-    /// The daily cost limit is reached.
     fn over_budget(&self) -> bool;
-    /// The queue changed.
     fn emit(&self, event: Value);
     fn failed(&self, error: String);
 }

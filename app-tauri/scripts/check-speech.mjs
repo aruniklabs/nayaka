@@ -1,4 +1,4 @@
-// node check-speech.mjs <program> [model file] [sound file]
+// node scripts/check-speech.mjs <program> [model file] [sound file]
 // Lets the program turn a known recording into text. Without the files it downloads the smallest model and the recording.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -22,7 +22,7 @@ async function get(url, name) {
   return file;
 }
 
-const models = JSON.parse(readFileSync(new URL("crates/nayaka-services/src/speech-models.json", import.meta.url), "utf8"));
+const models = JSON.parse(readFileSync(new URL("../crates/nayaka-services/src/speech-models.json", import.meta.url), "utf8"));
 const m = models.find((x) => x.id === "whisper-tiny");
 const model = modelFile ?? (await get(`https://huggingface.co/${m.repo}/resolve/${m.revision}/${m.file}`, m.file));
 if (createHash("sha256").update(readFileSync(model)).digest("hex") !== m.sha256) throw new Error("The model is not the one in speech-models.json.");

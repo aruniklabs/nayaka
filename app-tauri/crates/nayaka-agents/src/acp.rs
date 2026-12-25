@@ -203,7 +203,6 @@ async fn write_lines(mut stdin: ChildStdin, mut rx: mpsc::UnboundedReceiver<Stri
     }
 }
 
-/// How a program ended.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Exit {
     /// "code 1" or "signal SIGKILL"; None after a normal end.
@@ -238,7 +237,7 @@ impl Process {
         tokio::spawn(async move {
             let crash = child.wait().await.map_or(Some("code unknown".into()), |s| crash_of(&s));
             // An agent that ended by itself can leave programs behind.
-            // shortcut: on Windows those keep running, use a job object when that is reported.
+            // On Windows those keep running, use a job object when that is reported.
             #[cfg(unix)]
             stop_group(pid, libc::SIGTERM);
             let _ = tx.send(Some(Exit { crash }));

@@ -225,7 +225,6 @@ impl NayakaData {
 }
 
 /// A warning for the window after a save: only for the first failure, until a save works again.
-/// The text stays Indonesian because the window translates it (`i18n-en.ts`).
 fn save_warning(failed: &mut HashSet<String>, key: &str, error: Option<&str>) -> Option<Value> {
     let Some(error) = error else {
         failed.remove(key);
@@ -300,7 +299,7 @@ impl Inner {
         let word = |v: &Value, error: &str| v.as_str().map(str::to_owned).ok_or(error.to_owned());
         let done = |r: Result<()>| r.map(|()| Value::Null);
         Some(match channel {
-            // ---------- MCP servers and skills ----------
+            // MCP servers and skills
             "getRegistry" => self.registry(|r| Ok(r.view())),
             "addMcp" => mcp_input(a).and_then(|i| self.changed(|r| r.add_mcp(i).map(drop))),
             "importMcpJson" => word(a, "Invalid JSON text.").and_then(|t| {
@@ -326,7 +325,7 @@ impl Inner {
                 *lock(&self.pending) = None;
                 Ok(Value::Null)
             }
-            // ---------- Sessions ----------
+            // Sessions
             "listSaved" => Ok(self.list_saved()),
             "loadSavedEvents" => {
                 let saved = a.as_str().and_then(|k| self.store.get(k));
@@ -337,20 +336,20 @@ impl Inner {
             "takeReopen" => Ok(self.take_reopen()),
             "listForeignSessions" => Ok(self.list_foreign()),
             "importForeignSession" => self.import_foreign(a, b),
-            // ---------- Accounts ----------
+            // Accounts
             "listAccounts" => {
                 let store = lock(&self.accounts);
                 Ok(ACCOUNT_AGENTS.iter().map(|a| (a.to_string(), json!({ "accounts": store.list(a), "active": store.active(a) }))).collect::<Map<_, _>>().into())
             }
             "addAccount" | "removeAccount" | "setActiveAccount" => self.account(channel, a, b),
-            // ---------- Attachments ----------
+            // Attachments
             "describeAttachments" => {
                 let paths = a.as_array().ok_or("Invalid attachment.".to_owned());
                 paths.and_then(|p| p.iter().filter_map(Value::as_str).filter(|p| !p.is_empty()).take(attachments::MAX_ATTACHMENTS).map(attachments::describe).collect())
             }
             "saveTextAttachment" => attachments::save_text(&self.data_dir, a.as_str()),
             "saveImageAttachment" => attachments::save_image(&self.data_dir, a.as_str()),
-            // ---------- Settings ----------
+            // Settings
             "getCleanupDays" => Ok(self.settings().cleanup_days),
             "setCleanupDays" => match util::whole(a).as_u64() {
                 Some(days @ 0..=365) => self.set(|s| s.cleanup_days = days.into()).map(|_| days.into()),
@@ -381,7 +380,7 @@ impl Inner {
         s.write(&self.data_dir).map(|()| s)
     }
 
-    // ---------- Inventory ----------
+    // Inventory
 
     fn scan_extensions(&self) -> Result<(Value, Vec<Value>)> {
         let paths = self.registry(|r| {
@@ -428,7 +427,7 @@ impl Inner {
         })
     }
 
-    // ---------- Import ----------
+    // Import
 
     fn scan(&self, dir: &Path, source: &str, temp: Option<Temp>, title: Option<&str>) -> Result<Value> {
         let scan = importer::scan_folder(dir, title)?;
@@ -466,7 +465,7 @@ impl Inner {
         res
     }
 
-    // ---------- Sessions ----------
+    // Sessions
 
     fn blocker(&self, s: &Value) -> Option<String> {
         resume_blocker(s, |id| self.host.agent_problem(id))
@@ -566,7 +565,7 @@ impl Inner {
         Ok(key.into())
     }
 
-    // ---------- Accounts ----------
+    // Accounts
 
     fn account(&self, channel: &str, agent: &Value, value: &Value) -> Result<Value> {
         let agent = agent.as_str().and_then(agent_of).ok_or("Invalid data.")?;

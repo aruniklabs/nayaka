@@ -11,7 +11,7 @@ const WORDS = new RegExp(`\\b(${`yang tidak untuk dengan dari sudah belum supaya
   dipilih muncul kosong angka waktu satu dua beberapa bukan seperti sampai sebelum setelah lain hasil jalan jalankan berjalan mulai selesai catatan warna
   lebar tinggi kiri kanan ikon gambar halaman pengguna kamu sebagai langsung tetap perlu harus bagian pasang unduhan biaya batas izin izinkan tolak
   salinan folder kerja kerjakan giliran lampiran pratinjau pengaturan jadwal tugas riwayat pencarian cari tambah ubah kirim batal bahasa tentang suara
-  masuk keluar perubahan percakapan jawaban kerangka lembar jendela tema`.split(/\s+/).filter((w) => w !== "folder").join("|")})\\b`, "gi");
+  masuk keluar perubahan percakapan jawaban kerangka lembar jendela tema diabaikan penjelajah komentar`.split(/\s+/).filter((w) => w !== "folder").join("|")})\\b`, "gi");
 
 /** Words that stay: agents may still write them, because old conversations have them. */
 const KEPT: Record<string, RegExp> = {

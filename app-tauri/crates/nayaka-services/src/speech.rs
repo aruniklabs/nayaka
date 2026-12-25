@@ -143,7 +143,7 @@ impl Speech {
         json!({ "models": models, "problem": problem() })
     }
 
-    // ---------- Download ----------
+    // Download
 
     /// Downloads in the background. `end` hears whether the model is here, or false when the user stopped it. A part stays
     /// after a failure, and the next try goes on from it.
@@ -265,7 +265,7 @@ impl Speech {
         fs::remove_file(&file).map_err(|e| io_text(&e, &file))
     }
 
-    // ---------- Speech to text ----------
+    // Speech to text
 
     fn worker<'a>(&self, slot: &'a mut Option<Worker>, m: &Model) -> Result<&'a mut Worker> {
         if slot.as_mut().is_some_and(|w| w.model != m.id || !matches!(w.child.try_wait(), Ok(None))) {

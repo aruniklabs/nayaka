@@ -156,7 +156,7 @@ pub async fn init_repo(dir: &Path) -> Result<()> {
     Ok(())
 }
 
-// ---------- Working copies ----------
+// Working copies
 
 /// Same fields as in the session files of the Electron version.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -338,7 +338,7 @@ pub async fn sync_base(wt: &mut Worktree) -> Result<()> {
     Ok(())
 }
 
-// ---------- Changes ----------
+// Changes
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -491,7 +491,7 @@ pub async fn commits(dir: &Path, base: Option<&str>) -> Result<Vec<Commit>> {
         .collect())
 }
 
-// ---------- Commit, push, merge ----------
+// Commit, push, merge
 
 /// Saves all changes as a commit on the copy's branch. False when there is nothing to save.
 pub async fn commit_all(wt: &Worktree, message: &str) -> Result<bool> {
@@ -583,7 +583,7 @@ pub async fn clone_shallow(url: &str, dest: &Path, branch: Option<&str>) -> Resu
     checked(&args, spawn(&args, &std::env::temp_dir(), None, Some(NETWORK)).await).map(|_| ())
 }
 
-// ---------- Checkpoints ----------
+// Checkpoints
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CheckpointFile {

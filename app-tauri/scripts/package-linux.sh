@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds release/nayaka-<version>-linux-<arch>.tar.gz. Unpack it anywhere and start usr/bin/nayaka.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' app/Cargo.toml | head -1)
 arch=$(uname -m)
 target=${CARGO_TARGET_DIR:-$PWD/app/target}
@@ -24,7 +24,7 @@ install -d "$root/usr/share/metainfo"
 sed 's/Nayaka\.desktop/nayaka.desktop/' app/id.aruniklabs.nayaka.metainfo.xml > "$root/usr/share/metainfo/id.aruniklabs.nayaka.metainfo.xml"
 install -Dm644 ../LICENSE "$root/usr/share/licenses/nayaka/LICENSE"
 install -Dm644 THIRD-PARTY.md "$root/usr/share/licenses/nayaka/THIRD-PARTY.md"
-node check-package.mjs "$root"
+node scripts/check-package.mjs "$root"
 if grep -qaF -e "$source/" -e "$target/" "$root/usr/bin/nayaka"; then echo "The program names the folder it was built in."; exit 1; fi
 mkdir -p release
 tar -C "$dir" --owner=0 --group=0 -czf "release/nayaka-$version-linux-$arch.tar.gz" "nayaka-$version"

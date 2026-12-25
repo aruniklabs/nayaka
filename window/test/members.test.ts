@@ -90,7 +90,7 @@ test("members: empty and status labels", () => {
 test("members CSS: accent only on the permission status", async () => {
   const { readFileSync } = await import("node:fs");
   const css = readFileSync("src/renderer/views.css", "utf8");
-  const block = css.slice(css.indexOf("/* P6 Members tab"));
+  const block = css.slice(css.indexOf(".mc-members-panel {"));
   const accentLines = block.split("\n").filter((l) => l.includes("--accent"));
   assert.deepEqual(accentLines.map((l) => l.split("{")[0].trim()), ['.mc-member-card[data-state="permission"] .mc-member-status']);
   assert.doesNotMatch(block, /box-shadow|\/\*[^*]*$/);

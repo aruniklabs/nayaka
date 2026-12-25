@@ -324,7 +324,7 @@ impl Inner {
         key.as_str().and_then(|k| self.find(k)).ok_or("Session not found.".into())
     }
 
-    // ---------- Events ----------
+    // Events
 
     /// Shows an event in the window and keeps it in the conversation.
     fn send(&self, e: &Arc<Entry>, event: Value, speaker: Option<&str>) {
@@ -403,7 +403,7 @@ impl Inner {
         }
     }
 
-    // ---------- Saving ----------
+    // Saving
 
     /// Saves a little later, so not every piece of an answer writes the file.
     fn schedule_save(&self, e: &Arc<Entry>) {
@@ -462,7 +462,7 @@ impl Inner {
         }
     }
 
-    // ---------- Making sessions ----------
+    // Making sessions
 
     /// An entry that is not in the list of open sessions yet.
     fn draft(&self, d: Draft) -> Arc<Entry> {
@@ -637,7 +637,7 @@ impl Inner {
         json!({ "key": key, "terminal": true })
     }
 
-    // ---------- Messages ----------
+    // Messages
 
     /// Sends one message on a claimed session, with a checkpoint before and after it.
     async fn turn(&self, e: &Arc<Entry>, message: &str, paths: &[String]) -> Result<()> {

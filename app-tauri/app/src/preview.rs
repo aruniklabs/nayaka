@@ -130,7 +130,7 @@ async fn ask(w: &WebviewWindow, script: &'static str) -> Option<String> {
         });
     })
     .ok()?;
-    // shortcut: here the picker shares the page's world, whose scripts could change the result. It is checked as untrusted either way.
+    // Here the picker shares the page's world, whose scripts could change the result. It is checked as untrusted either way.
     #[cfg(not(target_os = "linux"))]
     {
         let tx = std::sync::Mutex::new(Some(tx));
@@ -213,7 +213,7 @@ async fn picture(app: &AppHandle, w: &WebviewWindow, r: Rect) -> Option<Value> {
     nayaka_data::attachments::describe(file.to_str()?).ok()
 }
 
-/// shortcut: no picture on Windows and macOS, add CapturePreview and takeSnapshot when those packages are built and tested.
+/// No picture on Windows and macOS, add CapturePreview and takeSnapshot when those packages are built and tested.
 #[cfg(not(target_os = "linux"))]
 async fn picture(_: &AppHandle, _: &WebviewWindow, _: Rect) -> Option<Value> {
     None

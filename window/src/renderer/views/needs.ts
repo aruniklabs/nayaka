@@ -3,7 +3,6 @@ import { raw } from "./dom";
 export type NeedItem = { id: string; title: string };
 export type NeedActions = { openSession: (id: string) => void };
 
-/** Renders the "Needs you" sidebar group: pending permissions, held prompts, recoverable errors. */
 export function renderNeeds(host: HTMLElement, items: NeedItem[], actions: NeedActions): void {
   host.textContent = "";
   if (items.length === 0) {

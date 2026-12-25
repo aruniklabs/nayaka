@@ -33,12 +33,10 @@ export interface SelectHandle {
   close(): void;
 }
 
-/** First enabled option index, or -1. */
 export function firstEnabled(options: SelectOption[]): number {
   return options.findIndex((o) => !o.disabled);
 }
 
-/** Last enabled option index, or -1. */
 export function lastEnabled(options: SelectOption[]): number {
   for (let i = options.length - 1; i >= 0; i--) if (!options[i].disabled) return i;
   return -1;
@@ -87,7 +85,6 @@ export function placePopup(
 
 let seq = 0;
 
-/** Build the styled select inside the given document. Returns a handle for value/options updates. */
 export function renderSelect(input: SelectInput, actions: SelectActions = {}, doc: Document = document): SelectHandle {
   const id = input.id ?? `mc-select-${++seq}`;
   const listId = `${id}-listbox`;
@@ -252,7 +249,7 @@ export function readNative(native: HTMLSelectElement): SelectOption[] {
 }
 
 /**
- * P7: show a native <select> as the styled listbox while the native element stays the source of truth.
+ * Shows a native <select> as the styled listbox while the native element stays the source of truth.
  * Existing code keeps reading `.value`, setting `.value`, rebuilding options and listening for "change".
  * The native element is hidden; a pick writes it back and fires a real bubbling "change" on it.
  */

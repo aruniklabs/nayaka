@@ -15,7 +15,7 @@ function status(message: string): void {
   box.hidden = !message;
 }
 
-// ---------- Sounds ----------
+// Sounds
 
 type Beep = "done" | "permission" | "error";
 let lastBeep = 0;
@@ -34,7 +34,7 @@ export function soundFor(event: UiEvent): Beep | undefined {
   return undefined;
 }
 
-// ---------- Agent names ----------
+// Agent names
 
 /** Spellings that speech recognition often gives for agent names. */
 const NAMES: [string, string][] = [
@@ -64,7 +64,7 @@ function insert(prompt: HTMLTextAreaElement, text: string): void {
   prompt.dispatchEvent(new Event("input"));
 }
 
-// ---------- Reading answers aloud ----------
+// Reading answers aloud
 
 function silent(): void {
   playing?.button?.setAttribute("aria-pressed", "false");
@@ -127,7 +127,7 @@ export function readButton(prose: HTMLElement): HTMLButtonElement {
   return button;
 }
 
-// ---------- Voice chat ----------
+// Voice chat
 
 export interface Listening {
   floor: number;
@@ -265,7 +265,7 @@ function talkButton(chat: Chat, prompt: HTMLTextAreaElement): HTMLButtonElement 
   return button;
 }
 
-// ---------- Settings ----------
+// Settings
 
 function fill(provider: VoiceProvider, v: (typeof VOICE_PRESETS)[VoiceProvider]): void {
   const field = (id: string) => document.getElementById(id) as HTMLInputElement;

@@ -46,7 +46,7 @@ GitHub builds the packages and tests them on Windows and macOS only after a chan
 - Remember all three systems. Do not build paths or commands that work only on Linux.
 - Write texts, comments, and names in short, plain English. A test looks for Indonesian, the first language of the code.
 - Explain in a comment why something is needed, not what the line does.
-- After a change of dependencies, run `node app-tauri/third-party.mjs` and add the new `THIRD-PARTY.md`.
+- After a change of dependencies, run `node app-tauri/scripts/third-party.mjs` and add the new `THIRD-PARTY.md`.
 - You may use AI agents. Read and test the result yourself before you send it.
 
 ## Pull requests

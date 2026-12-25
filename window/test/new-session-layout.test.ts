@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-// Guards the CSS of the New session box.
 const css = readFileSync("src/renderer/styles.css", "utf8");
 const block = css.slice(css.indexOf("/* Agent row"));
 

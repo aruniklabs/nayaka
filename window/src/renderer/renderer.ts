@@ -56,7 +56,6 @@ const TOOL_KIND: Record<string, string> = {
   execute: "Run", think: "Think", fetch: "Fetch", switch_mode: "Mode", other: "Tool",
 };
 
-/** Labels of the session settings, by the category the agent gives. */
 const CONFIG_LABEL: Record<string, string> = {
   model: "Model", thought_level: "Effort", mode: "Permission mode", speed: "Speed",
 };
@@ -93,9 +92,7 @@ interface UiSession {
   /** Summary of the steps of this turn in the conversation; the details are in the right panel. */
   steps: { button: HTMLButtonElement; ids: Set<string> } | null;
   tab: "work" | "changes" | "log" | "members" | "files";
-  /** Attachments that go with the next message. */
   draft: AttachmentView[];
-  /** Set for a session of a terminal agent (PTY adapter). */
   term?: { xterm: Terminal; fit: FitAddon; host: HTMLDivElement };
   /** The last block that the next piece of text can still be added to. */
   open: { role: "agent" | "thought"; raw: string; target: HTMLElement; speaker?: string } | null;
@@ -108,11 +105,8 @@ interface UiSession {
   archived?: boolean;
   /** Slash commands of the agent. */
   commands?: { name: string; description: string; hint?: string }[];
-  /** Messages already sent, to call back with the up arrow. */
   sent: string[];
-  /** Messages waiting for their turn. */
   queue?: { items: QueuedView[]; paused: boolean; reason?: string };
-  /** The agent accepts inserted messages while it works. */
   canSteer?: boolean;
   /** The "Continue session" bar under the conversation, when the agent of this session has stopped. */
   resumeBar?: HTMLElement;
@@ -135,17 +129,14 @@ interface UiSession {
   cards: Map<string, HTMLDivElement>;
   config: ConfigOptionView[];
   usage?: UsageView;
-  /** Last cost the agent reported; known for a saved session too. */
   cost?: UsageView["cost"];
   tokens?: TokenUsageView;
-  /** Set when the session works in a separate copy (git worktree). */
   wt?: StartResult["worktree"];
   changes: ChangedFileView[];
   selectedFile?: string;
   panelOpen: boolean;
   /** The session folder is a plain Git repo (no copy): the Changes panel compares with the last commit. */
   git?: boolean;
-  /** The diff source the Changes panel shows. */
   diffSource: DiffSourceView;
   /** Checkpoints per message found in the conversation (for the choice "Message n"). */
   checkpointIds: number[];
@@ -156,7 +147,6 @@ interface UiSession {
   turnMark?: number;
   /** Editing message n (Edit and rerun). */
   editTurn?: number;
-  /** The project action that is running. */
   action?: string | null;
   /** Local server addresses seen in the output of the agent or an action (for Preview). */
   previewUrls?: string[];
@@ -166,9 +156,7 @@ interface UiSession {
   failedPrompt?: string;
   /** The last log lines, so a tile can show them without reading the DOM. */
   recentLog: string[];
-  /** Permission questions that are still open, with their original choices. */
   permissions: Map<string, SessionPermission>;
-  /** Progress of this turn's plan (steps done of all steps). */
   progress?: { step: number; total: number };
 }
 
@@ -252,7 +240,7 @@ let folder: string | null = null;
 let agents: AgentInfo[] = [];
 let selectedAgent: AgentInfo | null = null;
 
-// ---------- DOM helpers ----------
+// DOM helpers
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -325,7 +313,7 @@ function basename(p: string): string {
 
 const openLink = (href: string) => void mao.openExternal(href);
 
-// ---------- New session ----------
+// New session
 
 let agentTip: HTMLDivElement | null = null;
 let agentTipTarget: HTMLElement | null = null;
@@ -501,7 +489,6 @@ function renderPicker(): void {
   syncStart();
 }
 
-// New session: one agent, or a group of several ACP agents.
 let newMode: "single" | "group" = localStorageGet("new-mode") === "group" ? "group" : "single";
 let groupPick: AgentId[] = [];
 const modeButtons = { single: $<HTMLButtonElement>("mode-single"), group: $<HTMLButtonElement>("mode-group") };
@@ -634,7 +621,7 @@ shareMemory.addEventListener("change", () => {
   if (folder) localStorage.setItem(`share-memory:${folder}`, String(shareMemory.checked));
 });
 
-// ---------- Separate copy (git worktree) ----------
+// Separate copy (git worktree)
 
 let repo: RepoStatus | null = null;
 
@@ -878,7 +865,7 @@ function activate(key: string): void {
   promptEl.focus();
 }
 
-// ---------- Sessions of terminal agents (PTY adapter) ----------
+// Sessions of terminal agents (PTY adapter)
 
 const TERM_THEME = {
   background: "#1b1f23", foreground: "#e8e8e3", cursor: "#4fa7a0", cursorAccent: "#1b1f23",
@@ -991,7 +978,7 @@ function refreshHeader(): void {
   renderSide(s);
 }
 
-// ---------- Right panel: Work, Changes, Log ----------
+// Right panel: Work, Changes, Log
 
 function renderSide(s: UiSession): void {
   if (s.tab === "changes" && !hasChanges(s)) s.tab = s.term ? "log" : "work";
@@ -1122,7 +1109,7 @@ $<HTMLButtonElement>("close-side").addEventListener("click", () => {
   toggleSideBtn.focus();
 });
 
-// ---------- Left and right panel: drag the width, full screen ----------
+// Left and right panel: drag the width, full screen
 
 const sideEl = $<HTMLElement>("side");
 const fullSideBtn = $<HTMLButtonElement>("full-side");
@@ -1220,7 +1207,6 @@ setupResizer({
   current: () => sideEl.getBoundingClientRect().width,
 });
 
-/** The work group of the current turn; made when needed. */
 function workGroup(s: UiSession, title?: string): NonNullable<UiSession["workGroup"]> {
   if (s.workGroup && !title) return s.workGroup;
   s.work.querySelector(".side-empty")?.remove();
@@ -1275,7 +1261,7 @@ function renderSteps(s: UiSession): void {
   st.button.dataset.failed = String(failed > 0);
 }
 
-// ---------- Changes panel ----------
+// Changes panel
 
 /** Chooses whose copy the Changes panel shows (group with a copy per agent). */
 const changesMembers = el("div", "changes-members");
@@ -1595,7 +1581,7 @@ $<HTMLButtonElement>("refresh-changes").addEventListener("click", () => {
   if (s) void loadChanges(s);
 });
 
-// ---------- Diff source, review per line, open file, Git ----------
+// Diff source, review per line, open file, Git
 
 const diffSourceEl = $<HTMLSelectElement>("diff-source");
 const openFileBtn = $<HTMLButtonElement>("open-file");
@@ -1748,7 +1734,6 @@ promptEl.addEventListener("keydown", event => {
 
 const checkingNotes = new WeakSet<UiSession>();
 
-/** Runs a call that adds an agent, and selects the new one for the next session. */
 async function addAgent(add: () => Promise<AgentInfo[]>): Promise<void> {
   const before = new Set(agents.map((a) => a.id));
   const all = await add();
@@ -1783,7 +1768,6 @@ async function addOwnAgent(): Promise<void> {
   })));
 }
 
-/** Adds an agent that runs on another computer over SSH. */
 async function addSshAgentFlow(): Promise<void> {
   const f = {
     name: field("Agent name", false, "Claude on a server"),
@@ -1805,7 +1789,7 @@ async function addSshAgentFlow(): Promise<void> {
   })));
 }
 
-// ---- Compare the results of agents ----
+// Compare the results of agents
 
 async function openComparePanel(s: UiSession | undefined): Promise<void> {
   const members = s?.group?.layout === "separate" ? s.group.members.filter((m) => m.worktree) : [];
@@ -1851,7 +1835,7 @@ async function openComparePanel(s: UiSession | undefined): Promise<void> {
   await shown;
 }
 
-// ---- GitHub: issues, PRs, and CI ----
+// GitHub: issues, PRs, and CI
 
 const CI_LABEL: Record<string, string> = { success: "CI passing", failure: "CI failing", pending: "CI running", none: "No CI" };
 
@@ -1904,7 +1888,7 @@ async function openGithubPanel(s: UiSession | undefined): Promise<void> {
   await shown;
 }
 
-// ---- File editor ----
+// File editor
 
 /** A confirmation in the style of the app (instead of window.confirm of the system). Cancel has the focus first. */
 function confirmDialog(title: string, message: string, okLabel: string): Promise<boolean> {
@@ -2002,7 +1986,7 @@ openFileBtn.addEventListener("click", async () => {
   if (await editFile(s, path, s.changeMember, false, report)) void loadChanges(s);
 });
 
-// ---- Git: commit, push, pull request ----
+// Git: commit, push, pull request
 
 function field(label: string, multiline = false, value = ""): { wrap: HTMLElement; input: HTMLInputElement | HTMLTextAreaElement } {
   const wrap = el("label", "dialog-field");
@@ -2077,7 +2061,7 @@ gitMenuBtn.addEventListener("click", () => {
   }], true);
 });
 
-// ---- Edit an old message and rerun ----
+// Edit an old message and rerun
 
 function renderEditBanner(s: UiSession): void {
   if (s.editTurn === undefined) {
@@ -2179,7 +2163,7 @@ discardBtn.addEventListener("click", async () => {
   await loadChanges(s);
 });
 
-// ---------- Floating menu (popover) ----------
+// Floating menu (popover)
 
 interface MenuItem {
   label: string;
@@ -2194,7 +2178,6 @@ interface MenuItem {
   shortcut?: string;
   iconName?: keyof typeof ICONS;
   disabled?: boolean;
-  /** A row that opens a submenu at its side. */
   submenu?: () => MenuSection[];
   onSelect?: () => void;
 }
@@ -2350,7 +2333,7 @@ document.addEventListener("keydown", (ev) => {
 });
 window.addEventListener("resize", closePopover);
 
-// ---------- Session settings: model, effort, permission mode, others ----------
+// Session settings: model, effort, permission mode, others
 
 let controlsFor: { key: string; config: ConfigOptionView[]; disabled: boolean } | null = null;
 
@@ -2481,7 +2464,7 @@ async function changeConfig(s: UiSession, opt: ConfigOptionView, value: string |
   }
 }
 
-// ---------- Context use and cost ----------
+// Context use and cost
 
 function formatTokens(n: number): string {
   if (n < 1000) return String(n);
@@ -2593,7 +2576,7 @@ usageBtn.addEventListener("click", () => {
   openMenu(usageBtn, panel, true);
 });
 
-// ---------- Attachments ----------
+// Attachments
 
 const KIND_ICON: Record<AttachmentView["kind"], keyof typeof ICONS> = { image: "image", text: "file", file: "file", folder: "folder" };
 const KIND_LABEL: Record<AttachmentView["kind"], string> = { image: "Image", text: "Text file", file: "File", folder: "Folder" };
@@ -2711,7 +2694,7 @@ composerBox.addEventListener("drop", async (ev) => {
 window.addEventListener("dragover", (ev) => ev.preventDefault());
 window.addEventListener("drop", (ev) => ev.preventDefault());
 
-// ---------- Events from the agent ----------
+// Events from the agent
 
 function renderActivity(s: UiSession): void {
   const label = s.activity?.label(Date.now());
@@ -3276,7 +3259,7 @@ function apply(s: UiSession, e: UiEvent, speaker?: string): void {
   if (s.key === activeKey) refreshHeader();
 }
 
-// ---------- Groups: several agents in one conversation ----------
+// Groups: several agents in one conversation
 
 function memberOf(s: UiSession, id: string | undefined): GroupMemberView | undefined {
   return id ? s.group?.members.find((m) => m.id === id) : undefined;
@@ -3286,7 +3269,6 @@ function speakerName(s: UiSession, speaker?: string): string {
   return memberOf(s, speaker)?.name ?? s.agent.name;
 }
 
-/** Stacked badges: the logo of each group member. */
 function groupBadge(members: { agentId: AgentId }[], small = false): HTMLSpanElement {
   const b = el("span", small ? "badge badge-stack small" : "badge badge-stack");
   b.setAttribute("aria-hidden", "true");
@@ -3471,7 +3453,6 @@ function groupModeSections(s: UiSession): MenuSection[] {
   return sections;
 }
 
-/** Model, effort, permission mode, and other settings of one group member. */
 function memberSections(s: UiSession, m: GroupMemberView): MenuSection[] {
   const config = s.group?.config.get(m.id) ?? [];
   if (!config.length) return [{ items: [{ label: m.state === "ready" ? "This agent has no settings" : STATE_LABEL[m.state], disabled: true }] }];
@@ -3503,7 +3484,6 @@ function groupControls(s: UiSession, disabled: boolean): HTMLElement[] {
   return [mode, who];
 }
 
-/** Name and state of each member in the title of a group session. */
 function memberStrip(s: UiSession): HTMLElement[] {
   return s.group!.members.map((m) => {
     const c = el("span", "member");
@@ -3543,7 +3523,7 @@ async function invite(s: UiSession, a: AgentInfo): Promise<void> {
   }
 }
 
-// ---------- Log in again ----------
+// Log in again
 
 /** The "login needed" card: a button to log in in a terminal, a button to try again, and the login command to run yourself. */
 function loginActions(s: UiSession, speaker: string | undefined, hint: string): HTMLElement[] {
@@ -3601,7 +3581,6 @@ function loginActions(s: UiSession, speaker: string | undefined, hint: string): 
 /** Login terminal → the session that asked for the login, to go back to it afterwards. */
 const loginOrigin = new Map<string, { key: string; name: string }>();
 
-/** Called when the program in the login terminal ends. */
 /** Terminals in which an agent is installed or updated: the list of agents is read again afterwards. */
 const installTerms = new Map<string, "install" | "update">();
 
@@ -3618,7 +3597,6 @@ async function updateAgent(a: AgentInfo): Promise<void> {
   installTerms.set(res.key, "update");
 }
 
-/** A terminal in which Nayaka runs one command for the user. */
 function openTask(key: string, name: string, where: string, busy: string): void {
   addSession(key, { id: "term:install", name, kind: "terminal", installed: true, installHint: "", loginHint: "" }, where, undefined, true);
   sessions.get(key)?.term?.host.before(el("div", "task-busy", busy));
@@ -3655,7 +3633,7 @@ function loginFinished(termKey: string): void {
   t.term?.host.parentElement?.append(note);
 }
 
-// ---------- Send, stop, close ----------
+// Send, stop, close
 
 /** The message box is on when the agent is ready, and also while it works (messages are queued or inserted). */
 function canType(s: UiSession): boolean {
@@ -3817,7 +3795,7 @@ closeBtn.addEventListener("click", async () => {
   refreshHeader();
 });
 
-// ---------- Session list: title, search, pin, archive ----------
+// Session list: title, search, pin, archive
 
 const sessionSearch = $<HTMLInputElement>("session-search");
 const showArchivedBtn = $<HTMLButtonElement>("show-archived");
@@ -3849,7 +3827,6 @@ showArchivedBtn.addEventListener("click", () => {
   renderSessionList();
 });
 
-/** Order: pinned first, then by creation. The search looks at title, agent, folder, and conversation. */
 let listRenderPending = false;
 /** Draws the list again at most once per frame (agent events can come very often). */
 function scheduleListRender(): void {
@@ -3861,7 +3838,7 @@ function scheduleListRender(): void {
   });
 }
 
-// ---------- Board and Agent grid ----------
+// Board and Agent grid
 
 type MainView = "board" | "sessions" | "grid" | "review";
 
@@ -4009,7 +3986,7 @@ function scheduleViewsRender(): void {
   });
 }
 
-// ---------- Getting started on the Board ----------
+// Getting started on the Board
 
 /** Shown again from Search, also when every step is done. */
 let guideAsked = false;
@@ -4166,7 +4143,6 @@ async function loadReviewDiff(s: UiSession, path: string): Promise<void> {
   scheduleViewsRender();
 }
 
-/** Merge or discard from the Review view, with the same confirmation text as the Changes tab. */
 async function reviewShip(merge: boolean): Promise<void> {
   const s = reviewState.key ? sessions.get(reviewState.key) : undefined;
   if (!s?.wt) return;
@@ -4369,7 +4345,7 @@ function replaceSessionRows(rows: HTMLElement[]): void {
   }
 }
 
-/** Design 03: an open permission card or held prompt in the active session narrows the sidebar (CSS folds it at <=960px). */
+/** An open permission card or held prompt in the active session narrows the sidebar (CSS folds it at <=960px). */
 function syncCardFocus(): void {
   const s = activeKey ? sessions.get(activeKey) : undefined;
   const kind = s ? sessionActionKind(s) : undefined;
@@ -4492,7 +4468,6 @@ async function toggleArchive(s: UiSession): Promise<void> {
   }
 }
 
-/** Rename in the list: Enter saves, Esc cancels. */
 function renameSession(s: UiSession): void {
   const span = s.listItem.querySelector<HTMLElement>(".s-title");
   if (!span) return;
@@ -4518,7 +4493,7 @@ function renameSession(s: UiSession): void {
   input.addEventListener("blur", () => void finish(true));
 }
 
-// ---------- Message box: / commands, recall, long pastes, drafts, quotes ----------
+// Message box: / commands, recall, long pastes, drafts, quotes
 
 const slashMenu = $<HTMLUListElement>("slash-menu");
 let slashIndex = 0;
@@ -4878,7 +4853,7 @@ scroller.addEventListener("scroll", () => {
   syncScrollBtn();
 });
 
-// ---------- Button to the latest message ----------
+// Button to the latest message
 
 /** Shown when a chat session is open and more than 60 px from the bottom. Worked out once per frame. */
 function syncScrollBtn(): void {
@@ -4911,7 +4886,7 @@ document.addEventListener("keydown", (ev) => {
   jumpToBottom();
 });
 
-// ---------- Long history ----------
+// Long history
 
 /** Number of top blocks (messages, notes, tools) shown when a saved session opens, and added each time. */
 const TRANSCRIPT_WINDOW = 80;
@@ -4966,7 +4941,7 @@ function loadOlderNearTop(s: UiSession, sc: HTMLElement): void {
   sc.scrollTop = top + (sc.scrollHeight - before);
 }
 
-// ---------- Message queue ----------
+// Message queue
 
 const queueBox = $<HTMLDivElement>("queue-box");
 
@@ -5082,7 +5057,7 @@ function renderQueue(s: UiSession): void {
   queueBox.replaceChildren(head, list);
 }
 
-// ---------- Checkpoint ----------
+// Checkpoint
 
 const CP_STATUS: Record<string, string> = { added: "now", modified: "changed", deleted: "deleted" };
 
@@ -5148,7 +5123,7 @@ function restoredRow(s: UiSession, id: number, undoId: number, count: number): H
   return row;
 }
 
-// ---------- Saved sessions ----------
+// Saved sessions
 
 /** Shows a session from an earlier run: its conversation is replayed, with a Continue session button. */
 async function restoreSaved(): Promise<void> {
@@ -5301,7 +5276,7 @@ function showResumeBar(s: UiSession, blocked: string | null, savedAt?: number, c
   if (s.key === activeKey) scroller.scrollTop = scroller.scrollHeight;
 }
 
-// ---------- Delete a session ----------
+// Delete a session
 
 /**
  * Deletes a session from the list. A session that still runs is closed first (its agent is stopped); a copy with
@@ -5354,14 +5329,13 @@ clearClosedBtn.addEventListener("click", async () => {
   for (const s of done) void removeSession(s.key, false);
 });
 
-/** The "Remove finished" button only shows when there are closed sessions. */
 function syncClearClosed(): void {
   const n = [...sessions.values()].filter((s) => s.state === "closed" && !s.archived).length;
   clearClosedBtn.hidden = n === 0;
   clearClosedBtn.textContent = `Remove ${n} closed`;
 }
 
-// ---------- Plugins page (MCP and skills) ----------
+// Plugins page (MCP and skills)
 
 const mainEl = $<HTMLElement>("main");
 const extPage = $<HTMLElement>("ext-page");
@@ -5434,7 +5408,7 @@ async function loadInventory(): Promise<void> {
 
 const DRIFT_VERB = { added: "Added", removed: "Removed", changed: "Changed" } as const;
 
-/** P12: skills and MCP servers that changed outside Nayaka since the list was last marked as seen. */
+/** Skills and MCP servers that changed outside Nayaka since the list was last marked as seen. */
 function renderDrift(drift: ExtensionDriftView[]): void {
   const box = $<HTMLDivElement>("pl-drift");
   box.hidden = false;
@@ -5561,11 +5535,9 @@ interface PlRow {
   key: string;
   kind: "plugin" | "mcp" | "skill";
   name: string;
-  /** Small line under the name. */
   sub: string;
   /** Agents that have it. Not set when that does not apply. */
   agents?: AgentId[];
-  /** More text for the search. */
   search: string;
   detail: () => HTMLElement[];
   menu?: () => MenuSection[];
@@ -5901,7 +5873,7 @@ plDetectedMore.addEventListener("click", () => {
   renderPluginPage();
 });
 
-// ---------- Shared plugins and skills: import ----------
+// Shared plugins and skills: import
 
 const importBtn = $<HTMLButtonElement>("pl-add");
 const importUrlForm = $<HTMLFormElement>("import-url-form");
@@ -6133,7 +6105,7 @@ void (async () => {
 })();
 
 
-// ---------- Costs & router ----------
+// Costs & router
 
 const costPage = $<HTMLElement>("cost-page");
 const openCostBtn = $<HTMLButtonElement>("open-cost");
@@ -6156,15 +6128,10 @@ function money(n: number, currency: string): string {
 
 type CostLine = CostView["days"][number]["lines"][number];
 
-/** Display name of a cost line: an agent, or the local model router. */
 function costName(l: CostLine): string {
   return l.router ? "Local router" : (AGENT_NAME[l.agent as BuiltinAgentId] ?? l.agent);
 }
 
-/**
- * Cost cell: provider-reported > router-recorded > calculated estimate > unavailable.
- * No "measured" label. Calculated values marked ~ (not actual charge).
- */
 function costCell(l: CostLine): HTMLElement {
   const reported = Object.entries(l.costs).filter(([, v]) => Number.isFinite(v) && v >= 0) as [string, number][];
   const name = costName(l);
@@ -6390,7 +6357,6 @@ $<HTMLButtonElement>("budget-clear").addEventListener("click", async () => {
   }
 });
 
-// Clean-up of working copies
 const cleanupDays = $<HTMLInputElement>("cleanup-days");
 const cleanupStatus = $<HTMLParagraphElement>("cleanup-status");
 async function loadCleanup(): Promise<void> {
@@ -6499,7 +6465,7 @@ $<HTMLButtonElement>("save-router").addEventListener("click", async () => {
 
 void init();
 
-// ---------- Project actions and setup scripts ----------
+// Project actions and setup scripts
 
 const actionsBtn = $<HTMLButtonElement>("actions-btn");
 
@@ -6563,7 +6529,7 @@ actionsBtn.addEventListener("click", async () => {
   ], true);
 });
 
-// ---------- Schedules & import page ----------
+// Schedules & import page
 
 const autoPage = $<HTMLElement>("auto-page");
 const openAutoBtn = $<HTMLButtonElement>("open-auto");
@@ -6748,7 +6714,6 @@ function waitReady(s: UiSession, ms: number): Promise<boolean> {
   });
 }
 
-/** Runs a schedule: a new session with its agent and folder, and its instruction is sent when the agent is ready. */
 function notify(title: string, body: string): void {
   try {
     new Notification(title, { body });
@@ -6850,7 +6815,7 @@ function renderForeign(): void {
 $<HTMLInputElement>("foreign-search").addEventListener("input", renderForeign);
 $<HTMLButtonElement>("reload-foreign").addEventListener("click", () => void loadForeign());
 
-// ---------- Agent accounts, use from the history, delegation ----------
+// Agent accounts, use from the history, delegation
 
 const fmtTok = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} jt` : n >= 1e3 ? `${Math.round(n / 1e3)} rb` : String(n));
 
@@ -7052,7 +7017,7 @@ async function loadAccounts(): Promise<void> {
   for (const [key, node] of liveQuota) node.replaceWith(quotaNode({ ...quota[key], limits: accountLimits[key] ?? [] }));
 }
 
-// ---------- Phone access ----------
+// Phone access
 
 function renderRemote(v: RemoteView): void {
   $<HTMLInputElement>("remote-on").checked = v.enabled;
@@ -7074,7 +7039,7 @@ async function loadRemote(): Promise<void> {
   try {
     renderRemote(await mao.getRemote());
   } catch {
-    // diabaikan
+    // ignored
   }
 }
 
@@ -7137,7 +7102,6 @@ for (const [id, field] of [["bg-tray", "tray"], ["bg-notify", "notify"], ["bg-re
   });
 }
 
-// A click on a system notification opens its session.
 mao.onFocusSession((key) => {
   if (sessions.has(key)) activate(key);
 });
@@ -7146,7 +7110,7 @@ $<HTMLInputElement>("deleg-toggle").addEventListener("change", (ev) => {
   void mao.setDelegation((ev.target as HTMLInputElement).checked);
 });
 
-// ---------- Preview of web apps ----------
+// Preview of web apps
 
 const previewBtn = $<HTMLButtonElement>("preview-btn");
 const LOCAL_URL = /https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?::\d{2,5})?(?:\/[^\s"'`<>)\]]*)?/g;
@@ -7210,7 +7174,7 @@ previewBtn.addEventListener("click", () => {
   ], true);
 });
 
-// ---------- Theme ----------
+// Theme
 
 type ThemePref = "dark" | "light" | "system";
 const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
@@ -7236,7 +7200,7 @@ function setTheme(pref: ThemePref): void {
 }
 
 
-// ---------- More settings: clock, diff, sidebar ----------
+// More settings: clock, diff, sidebar
 
 function saveLocal(key: string, value: string): void {
   try {
@@ -7266,7 +7230,7 @@ $<HTMLSelectElement>("set-group").addEventListener("change", (ev) => {
   renderSessionList();
 });
 
-// ---------- VS Code themes ----------
+// VS Code themes
 
 /** Theme colors of VS Code mapped to the color variables of Nayaka. Only colors; a theme cannot run anything. */
 const VS_MAP: [string, string[]][] = [
@@ -7372,14 +7336,14 @@ $<HTMLButtonElement>("vs-theme-remove").addEventListener("click", () => {
   try {
     localStorage.removeItem("vs-theme");
   } catch {
-    // diabaikan
+    // ignored
   }
   applyCustomTheme();
   applyTheme();
   syncAppearance();
 });
 
-// ---------- Keyboard shortcuts that can be changed ----------
+// Keyboard shortcuts that can be changed
 
 type ShortcutId = "palette" | "newSession" | "togglePanel" | "nextSession" | "prevSession" | "settings" | "split" | "dictate";
 const SHORTCUTS: { id: ShortcutId; label: string; def: string }[] = [
@@ -7446,7 +7410,7 @@ $<HTMLButtonElement>("keys-reset").addEventListener("click", () => {
   try {
     localStorage.removeItem("shortcuts");
   } catch {
-    // diabaikan
+    // ignored
   }
   capturing = null;
   renderShortcuts();
@@ -7473,7 +7437,7 @@ document.addEventListener("keydown", (ev) => {
 }, true);
 
 
-// ---------- Split panel: a second session side by side ----------
+// Split panel: a second session side by side
 
 const splitPane = $<HTMLElement>("split-pane");
 const splitScroller = $<HTMLDivElement>("split-scroller");
@@ -7557,7 +7521,7 @@ splitPrompt.addEventListener("keydown", (ev) => {
 });
 
 
-// ---------- About Nayaka ----------
+// About Nayaka
 
 let aboutLoaded = false;
 
@@ -7575,13 +7539,13 @@ async function loadAbout(): Promise<void> {
     if (i.changelog) renderMarkdown(notes, i.changelog.replace(/^# .*\n+/, ""), openLink);
     else notes.textContent = "Release notes not found.";
   } catch {
-    // diabaikan
+    // ignored
   }
 }
 
 $<HTMLButtonElement>("about-logs").addEventListener("click", () => void mao.openLogsFolder().catch(() => undefined));
 
-// ---------- First start ----------
+// First start
 
 /** One card in the middle of the screen when Nayaka opens for the first time: agent states and appearance. */
 function showOnboarding(): void {
@@ -7682,7 +7646,7 @@ function showOnboarding(): void {
   go.focus();
 }
 
-// ---------- Settings page ----------
+// Settings page
 
 const settingsPage = $<HTMLElement>("settings-page");
 const openSettingsBtn = $<HTMLButtonElement>("open-settings");
@@ -7908,7 +7872,7 @@ async function loadLogin(): Promise<void> {
     $<HTMLInputElement>("login-hidden").checked = v.hidden;
     $<HTMLInputElement>("login-hidden").disabled = !v.enabled;
   } catch {
-    // diabaikan
+    // ignored
   }
 }
 
@@ -7916,7 +7880,7 @@ async function changeLogin(v: { enabled?: boolean; hidden?: boolean }): Promise<
   try {
     await mao.setLogin(v);
   } catch {
-    // diabaikan
+    // ignored
   }
   await loadLogin();
 }
@@ -7930,7 +7894,7 @@ applyPalette();
 applyCustomTheme();
 applyZoom();
 
-// ---------- Command palette and keyboard shortcuts ----------
+// Command palette and keyboard shortcuts
 
 interface Command {
   label: string;
@@ -8057,7 +8021,6 @@ function commands(): Command[] {
   return list;
 }
 
-/** Found files and conversations for the text being typed. */
 let paletteFound: Command[] = [];
 let paletteSearchSeq = 0;
 let paletteSearchTimer: ReturnType<typeof setTimeout> | undefined;
@@ -8216,7 +8179,7 @@ document.addEventListener("keydown", (ev) => {
   }
 });
 
-// ---------- Start ----------
+// Start
 
 // The fixed selects use the styled listbox; the native element stays underneath.
 for (const id of ["voice-provider", "set-theme", "set-zoom", "set-time", "set-diff", "set-sort", "set-group", "router-fallback", "mcp-transport", "diff-source"]) {
@@ -8245,7 +8208,7 @@ window.addEventListener("online", syncOffline);
 window.addEventListener("offline", syncOffline);
 syncOffline();
 
-// ---------- Webhook ----------
+// Webhook
 
 let hookView: WebhooksView | null = null;
 

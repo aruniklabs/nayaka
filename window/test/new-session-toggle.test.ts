@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-// r28, from OpenCode: New Session toggle keeps aria in sync, returns focus on close and closes on Escape.
+// The New session toggle keeps aria in sync, returns focus on close and closes on Escape.
 // Source checks only; the runtime keyboard check is the packed probe.
 const renderer = readFileSync("src/renderer/renderer.ts", "utf8");
 const html = readFileSync("src/renderer/index.html", "utf8");

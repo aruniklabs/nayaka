@@ -135,7 +135,6 @@ impl Entry {
             _ => Err("This is not a group session.".into()),
         }
     }
-    /// The agent of a session, or of one member of a group.
     pub fn agent_session(&self, member: &Value) -> Result<Arc<AgentSession>> {
         match self.work() {
             Some(Work::Group(g)) => g.member_session(member.as_str().unwrap_or_default()),
@@ -192,7 +191,7 @@ impl Entry {
         if self.take(git) { Ok(Claim { e: self.clone(), git: git.clone() }) } else { Err(WORKING.into()) }
     }
 
-    // ---------- Action log ----------
+    // Action log
 
     pub fn write_log(&self, kind: &str, data: Value) {
         if let Some(l) = &self.log {
@@ -240,7 +239,7 @@ impl Entry {
         });
     }
 
-    // ---------- Conversation ----------
+    // Conversation
 
     /// Adds an event to the conversation and passes it on in the same order. Returns true when it must be saved.
     pub fn show(&self, event: Value, speaker: Option<&str>, emit: &crate::Emit) -> bool {

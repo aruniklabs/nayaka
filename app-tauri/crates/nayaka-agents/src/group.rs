@@ -251,13 +251,12 @@ impl GroupSession {
         Arc::new_cyclic(|me| GroupSession { me: me.clone(), emit, folders, router, layout, st: Mutex::new(st) })
     }
 
-    // ---------- Members ----------
+    // Members
 
     fn find<T>(&self, id: &str, f: impl FnOnce(&mut Member) -> T) -> Result<T> {
         lock(&self.st).members.iter_mut().find(|m| m.id == id).map(f).ok_or(NO_MEMBER.into())
     }
 
-    /// Agent id and name of a member.
     pub fn member_info(&self, id: &str) -> Option<(String, String)> {
         self.find(id, |m| (m.agent_id.clone(), m.name.clone())).ok()
     }
@@ -490,7 +489,7 @@ impl GroupSession {
         self.send(json!({ "kind": "state", "state": "closed" }), None);
     }
 
-    // ---------- Events ----------
+    // Events
 
     fn send(&self, event: Value, speaker: Option<&str>) {
         (self.emit)(event, speaker);
@@ -562,7 +561,7 @@ impl GroupSession {
         self.send(event, Some(id));
     }
 
-    // ---------- Messages ----------
+    // Messages
 
     /// Members named with @name, in the order they are named.
     pub fn mentioned(&self, t: &str) -> Vec<String> {

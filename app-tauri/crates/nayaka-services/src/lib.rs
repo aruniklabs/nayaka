@@ -507,7 +507,7 @@ impl Inner {
         })
     }
 
-    // ---------- Dictation ----------
+    // Dictation
 
     /// Makes text of a sound file, here or in the cloud as the user chose.
     async fn transcribe(&self, wav: Vec<u8>) -> Result<String> {
@@ -549,7 +549,7 @@ impl Inner {
         Ok(self.dictation_view())
     }
 
-    // ---------- Costs and usage ----------
+    // Costs and usage
 
     fn costs_view(&self) -> Result<Value> {
         let mut external = lock(&self.external);
@@ -613,7 +613,7 @@ impl Inner {
         Ok(all.filter_map(|k| known.get(&k).map(|(_, l)| (k, json!(l)))).collect::<serde_json::Map<_, _>>().into())
     }
 
-    // ---------- Schedules ----------
+    // Schedules
 
     fn check_schedules(&self) {
         for s in lock(&self.schedules).take_due(Local::now()) {
@@ -621,7 +621,7 @@ impl Inner {
         }
     }
 
-    // ---------- Remote access ----------
+    // Remote access
 
     fn remote_file(&self) -> PathBuf {
         self.data_dir.join("remote.json")
@@ -673,7 +673,7 @@ impl Inner {
         Ok(json!({ "expiresAt": ends, "urls": urls }))
     }
 
-    // ---------- Webhooks ----------
+    // Webhooks
 
     fn change_hooks(&self, channel: &str, v: &Value) -> Result<()> {
         let mut hooks = lock(&self.hooks);
@@ -713,7 +713,7 @@ impl Inner {
         Ok(self.hooks_view().await)
     }
 
-    // ---------- Search ----------
+    // Search
 
     async fn quick_search(&self, key: Option<&str>, query: &str) -> Value {
         let query = cut16(query, 120);

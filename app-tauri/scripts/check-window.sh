@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# check-window.sh <picture.png> <program> [arguments]
+# scripts/check-window.sh <picture.png> <program> [arguments]
 # Starts a Linux program with its own home folder, D-Bus and screen. Fails when no window named Nayaka is there after 20 s.
 set -euo pipefail
 picture=$(realpath -m "$1"); shift

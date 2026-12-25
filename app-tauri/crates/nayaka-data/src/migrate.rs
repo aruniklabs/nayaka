@@ -164,7 +164,7 @@ fn copy_with_paths(old: &Path, new: &Path, name: &str, secrets: &dyn SecretBox, 
     let mut v = read_json(&from).map_err(|e| format!("{name} could not be read: {e}"))?;
     let part = |base: &Path, d: &str| format!("{}{}", base.join(d).display(), std::path::MAIN_SEPARATOR);
     let moves = ["plugins", "tools"].map(|d| (part(old, d), part(new, d)));
-    // shortcut: a path inside an encrypted value keeps pointing at the old folder, open and rewrite it when a plugin needs that.
+    // A path inside an encrypted value keeps pointing at the old folder, open and rewrite it when a plugin needs that.
     move_paths(&mut v, &moves);
     if name == "registry.json" {
         seal_plain(&mut v, secrets, r);

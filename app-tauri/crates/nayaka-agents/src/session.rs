@@ -283,7 +283,7 @@ impl AgentSession {
         emit(event);
     }
 
-    // ---------- What others ask ----------
+    // What others ask
 
     /// Id of the conversation on the agent's side, to continue it after the app was closed.
     pub fn acp_session_id(&self) -> Option<String> {
@@ -317,7 +317,6 @@ impl AgentSession {
     pub fn memory(&self) -> Option<Arc<ProjectMemory>> {
         self.memory.clone()
     }
-    /// The running program.
     pub fn pid(&self) -> Option<u32> {
         lock(&self.st).process.as_ref().map(|p| p.pid())
     }
@@ -330,7 +329,7 @@ impl AgentSession {
         Some((args, env))
     }
 
-    // ---------- Before the start ----------
+    // Before the start
 
     pub fn set_emit(&self, emit: EventFn) {
         *lock(&self.emit) = emit;
@@ -378,7 +377,7 @@ impl AgentSession {
         lock(&self.st).notes.push(text.into());
     }
 
-    // ---------- Start ----------
+    // Start
 
     pub async fn start(&self) {
         {
@@ -654,7 +653,7 @@ impl AgentSession {
         Ok(())
     }
 
-    // ---------- Messages ----------
+    // Messages
 
     /// Adds a message to the running turn. False when no turn runs: send it as a normal message.
     pub async fn steer(&self, message: &str) -> Result<bool> {
@@ -942,7 +941,7 @@ impl AgentSession {
         self.emit(event);
     }
 
-    // ---------- Settings ----------
+    // Settings
 
     /// Changes a setting. The value must be one the agent offers.
     pub async fn set_config_option(&self, id: &str, value: &Value) -> Result<()> {
@@ -1089,7 +1088,7 @@ impl AgentSession {
         conn.request_then("session/set_config_option", params, Some(then)).await.map(drop).map_err(|e| e.text())
     }
 
-    // ---------- Stop, permissions ----------
+    // Stop, permissions
 
     pub fn cancel(&self) {
         let (conn, id, busy) = {
@@ -1116,7 +1115,6 @@ impl AgentSession {
                     st.busy && st.cancel_timer == number
                 };
                 if late {
-                    // The window translates this text (`i18n-en.ts`).
                     s.emit(notice("info", "The agent hasn't confirmed the stop yet. Tool steps that were still open are shown as cancelled; the turn ends when the agent answers."));
                     s.settle_tools();
                 }
@@ -1212,7 +1210,7 @@ impl AgentSession {
         }
     }
 
-    // ---------- Sleep ----------
+    // Sleep
 
     fn arm_idle(&self) {
         if self.save.is_none() {
@@ -1289,7 +1287,7 @@ impl AgentSession {
         if closed { Err("Session is closed.".into()) } else { Ok(()) }
     }
 
-    // ---------- What the agent sends ----------
+    // What the agent sends
 
     fn on_exit(&self, run: u64, exit: Exit) {
         {

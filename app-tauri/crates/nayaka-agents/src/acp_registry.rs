@@ -44,7 +44,6 @@ impl Method {
     }
 }
 
-/// How to run an installed agent.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Installed {
     pub command: String,

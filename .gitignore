@@ -1,2 +1,9 @@
 target/
 node_modules/
+dist-test/
+.env*
+app-tauri/app/dist/
+app-tauri/app/gen/
+app-tauri/release/
+# Only a library; the crates that use it have their own.
+app-tauri/crates/nayaka-git/Cargo.lock

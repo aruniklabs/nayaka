@@ -68,14 +68,12 @@ impl NayakaAgents {
         Ok(st.asked.iter().map(|q| json!({ "id": q.id, "title": q.title, "options": options(&q.options) })).collect())
     }
 
-    /// Adds a line to the action log of a session.
     pub fn log(&self, key: &str, kind: &str, data: Value) {
         if let Some(e) = self.inner.find(key) {
             e.write_log(kind, data);
         }
     }
 
-    /// Shows an event in a session.
     pub fn show(&self, key: &str, event: Value) {
         if let Some(e) = self.inner.find(key) {
             self.inner.send(&e, event, None);

@@ -19,7 +19,6 @@
 }
 :root {
   color-scheme: dark;
-  /* Rombak v2 tokens (PRD D1/P1: terracotta accent, one place each). */
   --mc-bg: #111214; --mc-panel: #131416; --mc-card: #181A1D; --mc-raised: #22252A;
   --mc-line: #2A2D32; --mc-line-strong: #363A40;
   --mc-text: #F0EDE6; --mc-text-2: #B0AAA0; --mc-text-3: #9C968D;
@@ -90,7 +89,7 @@
 :root[data-palette="teal"] { --accent: #4fa7a0; --accent-text: #72bab4; --on-accent: #0a1918; --accent-tint: #162a29; --canvas: #0c1312; }
 :root[data-theme="light"][data-palette="teal"] { --accent: #1f6c66; --accent-text: #1b5f5a; --on-accent: #ffffff; --accent-tint: #e0f0ee; --canvas: #d9e5e4; }
 
-/* ---------- Base ---------- */
+/* Base */
 * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--hairline-strong) transparent; }
 body {
   margin: 0; display: flex; height: 100vh; overflow: hidden;
@@ -102,7 +101,7 @@ button, textarea, input, select { font: inherit; color: inherit; }
 textarea, input { caret-color: var(--accent-text); }
 :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 
-/* ---------- Buttons ---------- */
+/* Buttons */
 button {
   cursor: pointer; padding: 0 12px;
   border: 1px solid var(--hairline-strong); line-height: 16px;
@@ -117,7 +116,7 @@ button.reject { color: var(--fail); }
 .icon-btn { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; flex: none; color: var(--muted); }
 .icon-btn:hover:not(:disabled), .icon-btn[aria-expanded="true"] { color: var(--text); background: var(--raised); }
 
-/* ---------- Agent badges and status dots ---------- */
+/* Agent badges and status dots */
 .badge { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--raised); }
 .badge-stack { display: inline-grid; grid-template-columns: 1fr 1fr; gap: 1px; padding: 5px; place-items: center; }
 .badge-stack .logo { width: 8px; height: 8px; }
@@ -139,7 +138,7 @@ button.reject { color: var(--fail); }
 .dot[data-tone="neutral"] { --tone: var(--ok); }
 .member .dot { width: 6px; height: 6px; }
 
-/* ---------- Sheet: session list ---------- */
+/* Sheet: session list */
 #sidebar { flex: none; display: flex; flex-direction: column; overflow: hidden;
   contain: layout paint; width: var(--sidebar-w, 264px); background: var(--sidebar); border: 0; border-right: 1px solid var(--hairline); border-radius: 0; box-shadow: none;
 }
@@ -201,7 +200,7 @@ button.reject { color: var(--fail); }
 .section-link { padding: 6px 10px; text-align: left; background: transparent; border-color: transparent; color: var(--secondary); }
 .section-link:focus, .section-link:hover { color: var(--text); background: var(--panel); }
 
-/* ---------- Sheet: workspace ---------- */
+/* Sheet: workspace */
 #main { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; height: 100vh; background: var(--bg); border: 0; border-radius: 0; box-shadow: none; }
 #session-header {
   height: 56px; flex: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--hairline); padding: 0 16px 0 24px;
@@ -242,7 +241,7 @@ button.reject { color: var(--fail); }
 .empty-badges .badge { width: 32px; height: 32px; }
 .empty-badges .logo { background: var(--muted); }
 
-/* ---------- Conversation ---------- */
+/* Conversation */
 .transcript { margin: 0 auto; display: flex; flex-direction: column; }
 .transcript.transcript-term { display: flex; flex-direction: column; max-width: none; height: 100%; padding: 16px 16px 16px 24px; }
 .transcript.transcript-term[hidden] { display: none; }
@@ -315,7 +314,7 @@ button.reject { color: var(--fail); }
 .resume-sub { font-size: 12px; color: var(--muted); }
 .resume-bar button { flex: none; }
 
-/* ---------- Message box: an island floating at the bottom of the sheet ---------- */
+/* Message box: an island floating at the bottom of the sheet */
 .queue-box { max-width: clamp(720px, 70%, 1040px); margin: 0 auto 8px; padding: 10px 10px 10px 14px; }
 .queue-head { display: flex; align-items: center; gap: 12px; min-height: 28px; font-size: 12px; }
 .queue-title { color: var(--secondary); font-weight: 600; }
@@ -341,7 +340,7 @@ button.reject { color: var(--fail); }
   right: 28px; bottom: calc(var(--scroll-btn-bottom, 0px) + 14px); border-radius: var(--r-sm); width: auto; padding: 0 12px; height: 32px; background: var(--raised); color: var(--text); border: 1px solid var(--hairline); box-shadow: none;
 }
 
-/* ---------- Right panel ---------- */
+/* Right panel */
 /* The right panel is the third sheet in the workspace. */
 .side {
   width: var(--side-w, 360px); min-width: 300px; max-width: min(560px, calc(100% - 360px)); flex: none;
@@ -389,7 +388,7 @@ button.reject { color: var(--fail); }
 .split-form { display: flex; gap: 8px; align-items: flex-end; padding: 8px 12px 12px; }
 .split-form textarea { flex: 1; resize: none; padding: 10px 14px; border: 1px solid var(--hairline-strong); background: var(--panel); color: var(--text); font: inherit; }
 
-/* ---------- Floating menus, command palette, dialogs ---------- */
+/* Floating menus, command palette, dialogs */
 .pop-panel {
   position: fixed; pointer-events: auto; min-width: 240px; max-width: 360px; max-height: calc(100vh - 16px); overflow-y: auto; padding: 6px; border: 1px solid var(--hairline-strong); box-shadow: var(--shadow-float);
   animation: pop-in var(--motion-panel) var(--ease-panel);
@@ -418,7 +417,7 @@ button.reject { color: var(--fail); }
 .dialog-error { flex: 1; color: var(--fail); font-size: 13px; }
 .schedule-folder .dialog-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ---------- Pages (Settings, Costs, Automations, Extensions) ---------- */
+/* Pages (Settings, Costs, Automations, Extensions) */
 .ext-inner { margin: 0 auto; display: flex; flex-direction: column; }
 .ext-top, .pl-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 8px; }
 .ext-top h1, .pl-top h1 { margin: 0; font-family: var(--font); font-weight: 600; font-size: 20px; line-height: 28px; letter-spacing: 0; }
@@ -444,7 +443,7 @@ button.reject { color: var(--fail); }
 .pl-filter button:hover:not(:disabled) { color: var(--text); }
 .pl-filter button[aria-pressed="true"] { background: var(--raised); color: var(--text); }
 
-/* ---------- Form fields ---------- */
+/* Form fields */
 .ext-form input, .ext-form select, .ext-form textarea, .budget-row input, .rule input, .rule select, .fallback-row select, .hook-port input, .diff-source-label select, .diff-table tr.review-form textarea {
   color: var(--text); border: 1px solid var(--hairline-strong); border-radius: var(--r-sm); font: inherit; font-size: 13px;
 }
@@ -461,7 +460,7 @@ button.reject { color: var(--fail); }
 .import-row input { width: 16px; height: 16px; margin: 2px 0 0; flex: none; }
 .onboard-agent .badge { width: 24px; height: 24px; }
 
-/* ---------- Narrow window ---------- */
+/* Narrow window */
 @media (max-width: 960px) {
   :root { --gutter: 6px; }
   .who-path { display: none; }
@@ -478,7 +477,7 @@ button.reject { color: var(--fail); }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
-/* ---------- Supporting parts and functional rules ---------- */
+/* Supporting parts and functional rules */
 .error-text { color: var(--fail); font-size: 12px; line-height: 16px; white-space: pre-wrap; }
 .error-text:empty { display: none; }
 .logo { width: 16px; height: 16px; background: var(--text); mask: center / contain no-repeat; -webkit-mask: center / contain no-repeat; }
@@ -1008,7 +1007,7 @@ body:has(#ext-page:not([hidden])) .section-nav-ext { display: grid; }
 .onboard-mark { background: var(--raised); }
 #scroll-bottom[hidden] { display: none; }
 
-/* ---------- Inspector, permission cards, sidebar ---------- */
+/* Inspector, permission cards, sidebar */
 /* The "Needs you" panel uses the same sheet as the session list. */
 #session-list li.needs-panel { display: block; height: auto; padding: 0; margin: 0 0 4px; cursor: default; background: none; }
 #session-list li.needs-panel:hover { background: none; }
@@ -1059,7 +1058,7 @@ body.card-focus #sidebar { width: var(--sidebar-w, 272px); }
   body.card-focus #show-sidebar { display: inline-flex; align-items: center; height: 30px; padding: 0 10px; border: 1px solid var(--hairline-strong); border-radius: var(--r-sm); }
 }
 
-/* ---------- Shell ----------
+/* Shell
  * Flush: sidebar on surface-2 with one hairline, workspace on bg.
  * Accent only in three places: the Allow button, the permission card border,
  * and the Needs you count. Everything else is neutral. Inter for UI, JetBrains Mono for meta.
@@ -1103,7 +1102,7 @@ kbd { font: 400 12px/16px var(--mono); color: var(--muted); padding: 0 4px; bord
 #session-list .needs-list li.attention[data-need="held"] .session-action-label { color: var(--warn); }
 #session-list .needs-list .attention-count, .attention-count { background: transparent; padding: 0; font-weight: 400; color: var(--accent-text); }
 
-/* Labelled nav rows (Board v2): no icons, label left, meta right. */
+/* Labelled nav rows: no icons, label left, meta right. */
 .nav-btn { width: 100%; height: 32px; justify-content: flex-start; text-align: left; padding: 0 10px; border-radius: var(--r-sm); color: var(--secondary); font-size: 13px; }
 .nav-btn .i { display: none; }
 .nav-group .nav-btn .nav-label, .nav-group .nav-btn .nav-sub { position: static; width: auto; height: auto; overflow: hidden; clip: auto; }
@@ -1230,7 +1229,7 @@ dialog::backdrop { background: rgb(0 0 0 / 0.55); }
   .transcript { padding: 16px 16px 12px; }
   #composer { padding: 0 12px 12px; }
 }
-/* Phone: sidebar becomes the bottom tab bar of the v2 phone frame (Board, Sessions, Review, Settings). */
+/* Phone: sidebar becomes the bottom tab bar (Board, Sessions, Review, Settings). */
 @media (max-width: 600px) {
   body { flex-direction: column-reverse; }
   #sidebar-resizer { display: none; }
@@ -1250,7 +1249,7 @@ dialog::backdrop { background: rgb(0 0 0 / 0.55); }
   .actions-sep, .who-path { display: none; }
 }
 
-/* ---------- Compact new session, icon picker, Allow on the left and Deny on the right ---------- */
+/* Compact new session, icon picker, Allow on the left and Deny on the right */
 #new-session-box .new-session { padding: 6px 4px; gap: 6px; }
 .mode-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .mode-row .mode-switch { flex: 1 1 auto; min-width: 0; height: 30px; }
@@ -1296,9 +1295,8 @@ dialog::backdrop { background: rgb(0 0 0 / 0.55); }
 .card.perm-card .buttons button:first-child:not(.primary), .card.perm-card .buttons button.reject { background: var(--raised); color: var(--text); border-color: var(--hairline); font-weight: 400; }
 .card.perm-card .buttons button.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600; }
 
-/* Transcript and composer share one column. .chat is the size container; inside #scroller,
-   (100cqw - 100%) / 2 is the scrollbar gutter, so the transcript pads that much less and its
-   boxes line up with the composer box whatever the scrollbar width. */
+/* Transcript and composer share one column. Inside #scroller (100cqw - 100%) / 2 is the scrollbar gutter,
+   so the transcript pads that much less and lines up with the composer. */
 @media (max-width: 960px) { .chat { --col-pad: 16px; } }
 #scroller:not(.term-mode) { scrollbar-gutter: stable both-edges; }
 #transcripts > .transcript:not(.transcript-term) {
@@ -1307,16 +1305,15 @@ dialog::backdrop { background: rgb(0 0 0 / 0.55); }
 }
 #composer { padding-inline: var(--col-pad); }
 #composer .composer-box, #composer .queue-box { max-width: calc(clamp(720px, 70cqw, 1040px) - 2 * var(--col-pad)); }
-/* P1b: a visible neutral ring (no accent on the composer, §8.3); 2px total without layout shift. */
+/* 2px in total, without a layout shift. */
 .composer-box:focus-within { border-color: var(--muted); box-shadow: 0 0 0 1px var(--muted); }
 
-/* D18: "Single agent" stays on one line; tighter stack in the New session box. */
+/* "Single agent" stays on one line. */
 .mode-row .mode-switch button { padding: 0 6px; white-space: nowrap; height: 24px; }
 .mode-row .agent-add { flex-basis: 30px; width: 30px; height: 30px; }
 
-/* Compact New session, 8px between its parts. With text kept at
-   ≥12px and every control at least a 24px target (WCAG 2.5.8); agent icons 32px, Start 36px.
-   The two option checkboxes share one row; a lone visible one takes the whole row. */
+/* Every control keeps a target of at least 24px (WCAG 2.5.8).
+   Two option checkboxes share one row; a lone visible one takes the whole row. */
 #new-session-box.new-session { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: 0 0 4px; container: nsbox / inline-size; flex-shrink: 0; overflow: visible; }
 #new-session-box.new-session > * { grid-column: 1 / -1; }
 #new-session-box.new-session > :is(#wt-box, #separate-choice, #memory-choice):not([hidden]) { grid-column: auto; }
@@ -1335,7 +1332,7 @@ dialog::backdrop { background: rgb(0 0 0 / 0.55); }
 #new-session-box .wt-check { min-height: 24px; gap: 6px; align-items: center; }
 #new-session-box .wt-title { font-size: 12px; line-height: 16px; }
 #new-session-box #start-error:empty { display: none; }
-/* Narrow drawer: checkboxes stack again. Short windows: see the block at the end (the sidebar scrolls, not the box). */
+/* Narrow drawer: checkboxes stack again. */
 @container nsbox (width < 220px) {
   #new-session-box.new-session > :is(#wt-box, #separate-choice, #memory-choice):not([hidden]) { grid-column: 1 / -1; }
   #new-session-box #start { height: auto; min-height: 36px; padding-block: 4px; line-height: 16px; }
@@ -1349,12 +1346,10 @@ dialog::backdrop { background: rgb(0 0 0 / 0.55); }
 /* Custom-agent remove stays a 16px corner dot: a 24px hit area inside the 32px icon would cover its centre, so a
    click meant to pick the agent would open "Remove agent". */
 
-/* Short window (not fullscreen): the New session box keeps its full height and never scrolls on its own, and
-   Start is no longer sticky. A sticky Start covered the second line of the checkboxes ("copy", "history") and could not
-   be scrolled away. When the window is too short, the whole sidebar scrolls vertically, so every control stays reachable. */
+/* Short window: the whole sidebar scrolls, not the New session box, so every control stays reachable. */
 @media (min-width: 601px) { #sidebar { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; } }
 body.sidebar-peek #sidebar { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
-/* The D18 `display: grid` above beat the UA `[hidden] { display: none }`, so a closed panel stayed on screen. */
+/* The `display: grid` above beat the UA `[hidden] { display: none }`, so a closed panel stayed on screen. */
 #new-session-box[hidden] { display: none; }
 
 .response-wait { position: relative; }
@@ -1387,7 +1382,7 @@ dialog > #dictation-bar { top: 8px; }
 .voice-fields [hidden] { display: none; }
 .voice-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 12px 0; }
 
-/* Penjelajah file */
+/* File explorer */
 .file-tree, .file-tree ul { list-style: none; margin: 0; padding: 0; }
 .file-tree { padding: 4px 8px 12px; font-size: 13px; }
 .file-tree ul { padding-left: 14px; }
@@ -1405,7 +1400,7 @@ dialog > #dictation-bar { top: 8px; }
 .split-form[hidden] { display: none; }
 button.term-search-toggle { background: var(--panel); }
 
-/* ---------- Settings: a menu in groups, one topic at a time ---------- */
+/* Settings: a menu in groups, one topic at a time */
 @media (min-width: 601px) { body:has(#settings-page:not([hidden])) #sidebar :is(#mc-nav, .nav-group) { display: none; } }
 .section-nav .nav-back { display: flex; align-items: center; gap: 6px; padding-left: 6px; }
 .section-nav .session-search { margin: 4px 0 0; width: 100%; box-sizing: border-box; }
@@ -1497,7 +1492,7 @@ button.term-search-toggle { background: var(--panel); }
   .ag-about { white-space: normal; }
 }
 
-/* ---------- Settings: voice ---------- */
+/* Settings: voice */
 #voice-dictation { gap: 0; padding-block: 8px; }
 #voice-dictation > .set-row:last-child { border-bottom: 0; }
 #voice-dictation .mc-select, #voice-dictation .mc-select-trigger { width: 200px; }

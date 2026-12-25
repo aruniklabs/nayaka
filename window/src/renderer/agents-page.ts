@@ -87,7 +87,7 @@ export function initAgentsPage(api: Api, host: AgentsHost): AgentsPage {
   }
   const set = (a: AgentInfo, patch: AgentPatch | null, problem?: HTMLElement) => change(() => api.setAgentSettings(a.id, patch), problem);
 
-  // ---------- Installed ----------
+  // Installed
 
   function badge(id: string, svg?: string): HTMLElement {
     const b = document.createElement("span");
@@ -337,7 +337,7 @@ export function initAgentsPage(api: Api, host: AgentsHost): AgentsPage {
     $("settings-summary").textContent = updates.size ? plural(updates.size, "agent update") : "";
   }
 
-  // ---------- Available to install ----------
+  // Available to install
 
   /** Built-in agents that are missing, then the registry and the agents from their own website. */
   function available(): { id: string; name: string; about: string; facts: string[]; icon?: string; site?: string; can: boolean; install?: () => void }[] {
@@ -470,7 +470,7 @@ export function initAgentsPage(api: Api, host: AgentsHost): AgentsPage {
     if (status) status.textContent = line;
   });
 
-  // ---------- Updates ----------
+  // Updates
 
   async function runUpdate(a: AgentInfo, u: AgentUpdate): Promise<void> {
     if (u.registry) return installRegistry({ id: u.registry, name: a.name });

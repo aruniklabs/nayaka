@@ -10,6 +10,7 @@ The program around the window: Rust, with the system's own webview. The window i
 | `crates/nayaka-agents` | Sessions with agents over ACP, groups, terminals |
 | `crates/nayaka-data` | Saved data, secrets, extensions, the copy of the Electron version's data |
 | `crates/nayaka-git` | Git, working copies, files |
+| `scripts` | Makes the packages and checks them |
 
 ## Run and test
 
@@ -22,7 +23,7 @@ node app/ui/build.mjs
 for c in app crates/*; do (cd $c && cargo test && cargo clippy --all-targets -- -D warnings); done
 ```
 
-`./package-linux.sh` makes an archive for Linux that runs from any folder. On a push to the branch `tauri`, GitHub Actions (`.github/workflows/packages.yml`) makes the Windows installer, the macOS disk image (macOS 11 or later, Apple processors) and the Linux packages: deb, rpm and AppImage, for Ubuntu 24.04, Debian 13, Fedora 40 or later. The look and the texts of the Windows installer, and the window of the macOS disk image, are in `app/installer`; run `make-pictures.sh` there after a change to one of the drawings. `make-dmg.sh` makes that disk image on a Mac. When GitHub has no free Mac, start `codemagic.yaml` by hand on Codemagic. `app/icons/make-icons.sh` does the same for the icon. Software centers on Linux read `app/id.aruniklabs.nayaka.metainfo.xml`; a new version goes on top of its releases. `node check-speech.mjs <program>` lets a finished program turn a recording into text. What is inside the packages from others is in `THIRD-PARTY.md`; run `node third-party.mjs` after a change of dependencies.
+`scripts/package-linux.sh` makes an archive for Linux that runs from any folder. On a push to the branch `tauri`, GitHub Actions (`.github/workflows/packages.yml`) makes the Windows installer, the macOS disk image (macOS 11 or later, Apple processors) and the Linux packages: deb, rpm and AppImage, for Ubuntu 24.04, Debian 13, Fedora 40 or later. The look and the texts of the Windows installer, and the window of the macOS disk image, are in `app/installer`; run `make-pictures.sh` there after a change to one of the drawings. `scripts/make-dmg.sh` makes that disk image on a Mac. When GitHub has no free Mac, start `codemagic.yaml` by hand on Codemagic. `app/icons/make-icons.sh` does the same for the icon. Software centers on Linux read `app/id.aruniklabs.nayaka.metainfo.xml`; a new version goes on top of its releases. `node scripts/check-speech.mjs <program>` lets a finished program turn a recording into text. What is inside the packages from others is in `THIRD-PARTY.md`; run `node scripts/third-party.mjs` after a change of dependencies.
 
 ## Data
 

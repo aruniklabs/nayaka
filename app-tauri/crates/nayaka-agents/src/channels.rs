@@ -178,7 +178,7 @@ impl Inner {
         }
     }
 
-    // ---------- New sessions ----------
+    // New sessions
 
     /// Closes what was made for a session that could not start.
     async fn undo(&self, key: &str, copies: Vec<Worktree>, error: String) -> String {
@@ -345,7 +345,7 @@ impl Inner {
                     return Err(format!("A group can have at most {MAX_MEMBERS} agent."));
                 }
                 if g.layout == Layout::Separate {
-                    // shortcut: the Git side has no way to add a copy to an open session, so it is opened again; that
+                    // The Git side has no way to add a copy to an open session, so it is opened again; that
                     // must not happen while a script runs. Add `add_member` to nayaka-git when this gets in the way.
                     self.git.wait_setup(&e.key).await;
                     if e.jobs.load(SeqCst) > 0 {
@@ -411,7 +411,7 @@ impl Inner {
         Ok(())
     }
 
-    // ---------- Messages ----------
+    // Messages
 
     async fn send_prompt(&self, key: &Value, message: &Value, files: &Value, force: bool) -> Result<()> {
         let message = message.as_str().ok_or("Invalid prompt.")?;
@@ -593,7 +593,7 @@ impl Inner {
         Ok(())
     }
 
-    // ---------- Restart, resume, update ----------
+    // Restart, resume, update
 
     async fn restart(&self, key: &Value, member: &Value) -> Result<()> {
         let e = self.entry(key)?;
@@ -772,7 +772,7 @@ impl Inner {
         Ok(())
     }
 
-    // ---------- Terminals ----------
+    // Terminals
 
     fn pty_write(&self, key: &Value, data: &Value) -> Result<()> {
         let data = data.as_str().filter(|d| len16(d) <= 1_000_000).ok_or("Invalid input.")?;
@@ -827,7 +827,7 @@ impl Inner {
         Ok(self.start_terminal(title, vec![launch], self.catalog.home().into(), log))
     }
 
-    // ---------- Agents of the user and the ACP Registry ----------
+    // Agents of the user and the ACP Registry
 
     async fn agents(&self) -> Result<Value> {
         self.blocking(|i| {

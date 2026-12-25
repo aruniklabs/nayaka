@@ -3,7 +3,7 @@
 # The disk image step of Tauri asks Finder to arrange the window, and build machines often refuse that.
 # dmgbuild writes the same arrangement into the image without Finder.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 bundle=${CARGO_TARGET_DIR:-$PWD/app/target}/release/bundle
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' app/Cargo.toml | head -1)
 tools=$(mktemp -d)

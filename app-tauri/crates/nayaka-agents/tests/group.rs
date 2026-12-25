@@ -1,4 +1,3 @@
-//! Port of group-session and coordinator tests.
 mod common;
 
 use std::collections::BTreeSet;
