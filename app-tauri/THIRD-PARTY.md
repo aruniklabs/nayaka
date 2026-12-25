@@ -307,6 +307,8 @@ Not every package is in the program for every system.
 - schemars 0.8.22 (MIT): https://crates.io/crates/schemars/0.8.22
 - scopeguard 1.2.0 (MIT OR Apache-2.0): https://crates.io/crates/scopeguard/1.2.0
 - secret-service 6.0.0 (MIT OR Apache-2.0): https://crates.io/crates/secret-service/6.0.0
+- security-framework 3.7.0 (MIT OR Apache-2.0): https://crates.io/crates/security-framework/3.7.0
+- security-framework-sys 2.17.0 (MIT OR Apache-2.0): https://crates.io/crates/security-framework-sys/2.17.0
 - selectors 0.41.0 (MPL-2.0): https://crates.io/crates/selectors/0.41.0
 - semver 1.0.28 (MIT OR Apache-2.0): https://crates.io/crates/semver/1.0.28
 - serde 1.0.230 (MIT OR Apache-2.0): https://crates.io/crates/serde/1.0.230
@@ -7374,6 +7376,31 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+````
+
+### security-framework 3.7.0, security-framework-sys 2.17.0
+
+````text
+The MIT License (MIT)
+
+Copyright (c) 2015 Steven Fackler
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
 ### serde_spanned 1.1.3, toml 1.2.3+spec-1.1.0, toml_datetime 1.1.3+spec-1.1.0, toml_parser 1.1.7+spec-1.1.0, toml_writer 1.2.0+spec-1.1.0

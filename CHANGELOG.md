@@ -5,7 +5,7 @@
 The files of 0.1.0 were replaced. The version number is the same, so an installed Nayaka does not say that there is something new.
 
 - **Sessions start again when a connector is broken.** A saved token that could not be opened stopped every new session. Now only that connector is left out, and the session says so.
-- **Windows can store tokens.** They are encrypted for your Windows account. Tokens from the earlier Nayaka open again. macOS cannot store them yet.
+- **Windows and macOS can store tokens.** Windows encrypts them for your account, macOS with a password in the Keychain. Tokens from the earlier Nayaka open again. After an update macOS asks once for that password: choose Always Allow.
 - **Extensions & MCP is easier to read.** What you can add and what you have are now two tabs, search shows how many matches each has, and descriptions are no longer cut to one line.
 - **Real logos.** 261 products have their own logo there. The logos are part of the app, so nothing is downloaded to show them.
 - Every text in the app is in English. Some buttons and messages were still in Indonesian.

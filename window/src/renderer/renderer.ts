@@ -5489,7 +5489,7 @@ function renderRegistry(reg: RegistryView): void {
   const warning = $<HTMLParagraphElement>("secrets-warning");
   warning.hidden = reg.secretsEncrypted;
   warning.textContent = navigator.userAgent.includes("Mac")
-    ? "Nayaka cannot save tokens on macOS yet. Connectors that need no token work."
+    ? "Tokens cannot be saved until the macOS Keychain opens for Nayaka. Choose Always Allow when macOS asks, and try again."
     : "Tokens cannot be saved while your system keyring is locked. Unlock it and try again.";
   renderPluginPage();
 }

@@ -1,8 +1,8 @@
 //! Secrets in the format of Electron's `safeStorage`, so both versions can open the same files.
 //!
-//! Follows Electron 45.6.1 (`electron_api_safe_storage.cc` and `revert_oscrypt_remove_sync_backend.patch`):
-//! AES-128-CBC with an IV of 16 spaces and a key made from a password. `v11`: the password is in the system
-//! keyring. `v10`: a fixed password, which protects nothing, so it is only read and never written.
+//! Linux and macOS follow Electron 45.6.1 and Chromium's os_crypt: AES-128-CBC with an IV of 16 spaces and a key made
+//! from a password in the system keyring. On Linux such a value starts with `v11`; `v10` there has a fixed password,
+//! which protects nothing, so it is only read and never written. On macOS `v10` is the one with the keyring password.
 
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::sync::{Arc, Mutex};
@@ -24,8 +24,8 @@ pub const LOCKED: &str = "The system keyring did not open. Unlock it and try aga
 pub const NOT_SAVED: &str = "Cannot encrypt MCP secrets. Unlock your system keyring and try again.";
 #[cfg(windows)]
 pub const NOT_SAVED: &str = "Windows did not encrypt the secret, so it was not saved.";
-#[cfg(not(any(target_os = "linux", windows)))]
-pub const NOT_SAVED: &str = "This version cannot store secrets on this system yet.";
+#[cfg(target_os = "macos")]
+pub const NOT_SAVED: &str = "The macOS Keychain did not open, so the secret was not saved. Choose Always Allow when macOS asks, and try again.";
 pub const UNREADABLE: &str = "The saved secret cannot be opened. Enter it again.";
 
 type Ask = Arc<dyn Fn() -> Result<String> + Send + Sync>;
@@ -74,7 +74,7 @@ impl Password {
 /// The secret box of this system.
 #[cfg(target_os = "linux")]
 pub fn system() -> Arc<dyn SecretBox> {
-    Arc::new(linux::OsCrypt::new(Password::new(|| linux::keyring_password(linux::is_kde(|k| std::env::var(k).ok())))))
+    Arc::new(OsCrypt::new(Password::new(|| linux::keyring_password(linux::is_kde(|k| std::env::var(k).ok())))))
 }
 
 /// The secret box of this system.
@@ -83,44 +83,27 @@ pub fn system() -> Arc<dyn SecretBox> {
     Arc::new(windows::Dpapi)
 }
 
-/// Secrets are refused on macOS, add the Keychain when that can be tested.
-#[cfg(not(any(target_os = "linux", windows)))]
+/// The secret box of this system.
+#[cfg(target_os = "macos")]
 pub fn system() -> Arc<dyn SecretBox> {
-    struct NoBox;
-    impl SecretBox for NoBox {
-        fn available(&self) -> bool {
-            false
-        }
-        fn encrypt(&self, _: &str) -> Result<String> {
-            Err(NOT_SAVED.into())
-        }
-        fn decrypt(&self, _: &str) -> Result<String> {
-            Err(UNREADABLE.into())
-        }
-    }
-    Arc::new(NoBox)
+    Arc::new(OsCrypt::new(Password::new(|| macos::keychain_password(None))))
 }
 
-#[cfg(target_os = "linux")]
-pub mod linux {
-    use std::collections::HashMap;
+#[cfg(unix)]
+pub use os_crypt::OsCrypt;
 
+#[cfg(unix)]
+mod os_crypt {
     use aes::cipher::{BlockModeDecrypt, BlockModeEncrypt, KeyIvInit, block_padding::Pkcs7};
     use base64::Engine;
     use base64::engine::general_purpose::STANDARD;
     use hmac::{Hmac, KeyInit, Mac};
-    use secret_service::EncryptionType;
-    use secret_service::blocking::SecretService;
-    use zbus::{Connection, Proxy};
 
     use super::*;
 
     const IV: [u8; 16] = [b' '; 16];
-    /// Chromium looks the password up by the name of the app that made it.
-    const APP: &str = "Nayaka";
-    const LABEL: &str = "Chromium Safe Storage";
-    const SCHEMA: &str = "chrome_libsecret_os_crypt_password_v2";
-    const WALLET_FOLDER: &str = "Chromium Keys";
+    const PREFIX: &[u8] = if cfg!(target_os = "macos") { b"v10" } else { b"v11" };
+    const ROUNDS: u32 = if cfg!(target_os = "macos") { 1003 } else { 1 };
 
     pub struct OsCrypt {
         password: Password,
@@ -132,17 +115,27 @@ pub mod linux {
         }
     }
 
-    /// PBKDF2-HMAC-SHA1 with one round, which for 16 bytes is a single HMAC.
-    fn key(password: &str) -> [u8; 16] {
-        let mut mac = Hmac::<sha1::Sha1>::new_from_slice(password.as_bytes()).expect("HMAC takes a key of any length");
-        mac.update(b"saltysalt\0\0\0\x01");
+    /// PBKDF2-HMAC-SHA1. 16 bytes fit in its first block.
+    fn key(password: &str, rounds: u32) -> [u8; 16] {
+        let mac = Hmac::<sha1::Sha1>::new_from_slice(password.as_bytes()).expect("HMAC takes a key of any length");
+        let once = |data: &[u8]| {
+            let mut mac = mac.clone();
+            mac.update(data);
+            mac.finalize().into_bytes()
+        };
+        let mut last = once(b"saltysalt\0\0\0\x01");
+        let mut sum = last;
+        for _ in 1..rounds {
+            last = once(&last);
+            sum.iter_mut().zip(&last).for_each(|(s, l)| *s ^= l);
+        }
         let mut out = [0; 16];
-        out.copy_from_slice(&mac.finalize().into_bytes()[..16]);
+        out.copy_from_slice(&sum[..16]);
         out
     }
 
     fn open(password: &str, data: &[u8]) -> Option<String> {
-        let plain = cbc::Decryptor::<aes::Aes128>::new(&key(password).into(), &IV.into()).decrypt_padded_vec::<Pkcs7>(data).ok()?;
+        let plain = cbc::Decryptor::<aes::Aes128>::new(&key(password, ROUNDS).into(), &IV.into()).decrypt_padded_vec::<Pkcs7>(data).ok()?;
         String::from_utf8(plain).ok()
     }
 
@@ -153,22 +146,120 @@ pub mod linux {
 
         fn encrypt(&self, plain: &str) -> Result<String> {
             let password = self.password.get(Duration::from_secs(60)).ok_or(LOCKED)?;
-            let mut out = b"v11".to_vec();
-            out.extend(cbc::Encryptor::<aes::Aes128>::new(&key(&password).into(), &IV.into()).encrypt_padded_vec::<Pkcs7>(plain.as_bytes()));
+            let mut out = PREFIX.to_vec();
+            out.extend(cbc::Encryptor::<aes::Aes128>::new(&key(&password, ROUNDS).into(), &IV.into()).encrypt_padded_vec::<Pkcs7>(plain.as_bytes()));
             Ok(STANDARD.encode(out))
         }
 
         fn decrypt(&self, cipher: &str) -> Result<String> {
             let raw = STANDARD.decode(cipher).map_err(|_| UNREADABLE)?;
             let (password, data) = match raw.split_at_checked(3) {
-                Some((b"v10", d)) => ("peanuts".to_owned(), d),
-                Some((b"v11", d)) => (self.password.get(Duration::from_secs(60)).ok_or(LOCKED)?, d),
+                Some((b"v10", d)) if cfg!(target_os = "linux") => ("peanuts".to_owned(), d),
+                Some((PREFIX, d)) => (self.password.get(Duration::from_secs(60)).ok_or(LOCKED)?, d),
                 _ => return Err(UNREADABLE.into()),
             };
             // Some old Chromium versions used an empty password by mistake.
             open(&password, data).or_else(|| open("", data)).ok_or_else(|| UNREADABLE.into())
         }
     }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        fn with(password: &'static str) -> OsCrypt {
+            OsCrypt::new(Password::new(move || Ok(password.into())))
+        }
+
+        #[test]
+        fn keys_match_chromium() {
+            // The first two are constants from os_crypt_linux.cc.
+            assert_eq!(key("peanuts", 1), 0xfd62_1fe5_a2b4_0253_9dfa_147c_a927_2778u128.to_be_bytes());
+            assert_eq!(key("", 1), 0xd0d0_ec9c_7d77_d43a_c541_87fa_4818_d17fu128.to_be_bytes());
+            assert_eq!(key("peanuts", 1003), 0xd9a0_9d49_9b4e_1b74_61f2_8e67_972c_6dbdu128.to_be_bytes());
+        }
+
+        #[test]
+        fn round_trip_and_wrong_password() {
+            let c = with("one").encrypt("rahasia é").unwrap();
+            assert!(!c.contains("rahasia"));
+            assert_eq!(with("one").decrypt(&c).unwrap(), "rahasia é");
+            assert_ne!(with("two").decrypt(&c).ok().as_deref(), Some("rahasia é"));
+            for bad in ["", "%%", "dGVzdA==", &STANDARD.encode([PREFIX, b"short"].concat())] {
+                assert_eq!(with("one").decrypt(bad).unwrap_err(), UNREADABLE);
+            }
+        }
+    }
+}
+
+/// The Keychain asks the user before another program gets the password. The packages are not signed by a known
+/// developer, so to macOS every new version is another program.
+#[cfg(target_os = "macos")]
+mod macos {
+    use base64::Engine;
+    use base64::engine::general_purpose::STANDARD;
+    use security_framework::os::macos::keychain::SecKeychain;
+
+    use super::*;
+
+    /// Both names are those of the Electron version.
+    const SERVICE: &str = "Nayaka Safe Storage";
+    const ACCOUNT: &str = "Nayaka";
+    const NOT_FOUND: i32 = -25300;
+
+    /// The saved password, or a new one when there is none. None: the keychain of the user.
+    pub fn keychain_password(keychain: Option<SecKeychain>) -> Result<String> {
+        let text = |e: security_framework::base::Error| e.to_string();
+        let keychain = keychain.map_or_else(SecKeychain::default, Ok).map_err(text)?;
+        match keychain.find_generic_password(SERVICE, ACCOUNT) {
+            Ok((found, _)) => Ok(String::from_utf8_lossy(&found).into_owned()),
+            // Any other error is a refusal: a new password would make the saved secrets unreadable.
+            Err(e) if e.code() != NOT_FOUND => Err(text(e)),
+            Err(_) => {
+                let made = STANDARD.encode(uuid::Uuid::new_v4().into_bytes());
+                keychain.add_generic_password(SERVICE, ACCOUNT, made.as_bytes()).map_err(text)?;
+                Ok(made)
+            }
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use security_framework::os::macos::keychain::CreateOptions;
+
+        use super::*;
+
+        #[test]
+        fn the_password_is_made_once_and_opens_what_it_closed() {
+            let dir = tempfile::tempdir().unwrap();
+            let keychain = CreateOptions::new().password("test").create(dir.path().join("test.keychain")).unwrap();
+            let first = keychain_password(Some(keychain.clone())).unwrap();
+            assert_eq!(first.len(), 24);
+            assert_eq!(keychain_password(Some(keychain.clone())).unwrap(), first);
+            let open = |k: SecKeychain| OsCrypt::new(Password::new(move || keychain_password(Some(k.clone()))));
+            let cipher = open(keychain.clone()).encrypt("Bearer x").unwrap();
+            assert_eq!(open(keychain).decrypt(&cipher).unwrap(), "Bearer x");
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+pub mod linux {
+    use std::collections::HashMap;
+
+    use base64::Engine;
+    use base64::engine::general_purpose::STANDARD;
+    use secret_service::EncryptionType;
+    use secret_service::blocking::SecretService;
+    use zbus::{Connection, Proxy};
+
+    use super::*;
+
+    /// Chromium looks the password up by the name of the app that made it.
+    const APP: &str = "Nayaka";
+    const LABEL: &str = "Chromium Safe Storage";
+    const SCHEMA: &str = "chrome_libsecret_os_crypt_password_v2";
+    const WALLET_FOLDER: &str = "Chromium Keys";
 
     /// Whether Chromium picks KWallet here: the first desktop in the list that it knows decides.
     pub fn is_kde(env: impl Fn(&str) -> Option<String>) -> Option<String> {
@@ -236,28 +327,6 @@ pub mod linux {
     #[cfg(test)]
     mod tests {
         use super::*;
-
-        fn with(password: &'static str) -> OsCrypt {
-            OsCrypt::new(Password::new(move || Ok(password.into())))
-        }
-
-        #[test]
-        fn keys_match_chromium() {
-            // Constants from os_crypt_linux.cc.
-            assert_eq!(key("peanuts"), 0xfd62_1fe5_a2b4_0253_9dfa_147c_a927_2778u128.to_be_bytes());
-            assert_eq!(key(""), 0xd0d0_ec9c_7d77_d43a_c541_87fa_4818_d17fu128.to_be_bytes());
-        }
-
-        #[test]
-        fn round_trip_and_wrong_password() {
-            let c = with("one").encrypt("rahasia é").unwrap();
-            assert!(!c.contains("rahasia"));
-            assert_eq!(with("one").decrypt(&c).unwrap(), "rahasia é");
-            assert_ne!(with("two").decrypt(&c).ok().as_deref(), Some("rahasia é"));
-            for bad in ["", "%%", "dGVzdA==", &STANDARD.encode("v11short")] {
-                assert_eq!(with("one").decrypt(bad).unwrap_err(), UNREADABLE);
-            }
-        }
 
         #[test]
         fn desktop_like_chromium() {

@@ -19,14 +19,19 @@ url = "2.5.9"
 uuid = { version = "1.30.0", features = ["v4"] }
 zip = { version = "9.10.1", default-features = false, features = ["deflate"] }
 
-[target."cfg(target_os = \"linux\")".dependencies]
+[target."cfg(unix)".dependencies]
 aes = "0.9.4"
 cbc = { version = "0.2.1", features = ["alloc", "block-padding"] }
 hmac = "0.13.0"
-secret-service = { version = "6.0.0", features = ["crypto-rust"] }
 sha1 = "0.11.0"
+
+[target."cfg(target_os = \"linux\")".dependencies]
+secret-service = { version = "6.0.0", features = ["crypto-rust"] }
 zbus = { version = "6.8.0", default-features = false, features = ["default-rt", "proxy"] }
 zruntime = { version = "0.2.5", features = ["helper"] }
+
+[target."cfg(target_os = \"macos\")".dependencies]
+security-framework = "3.7.0"
 
 [target."cfg(windows)".dependencies]
 aes-gcm = "0.11"

@@ -75,7 +75,7 @@ The Board shows these steps until you have done each of them once. Search (Ctrl 
 
 Nayaka is developed on Linux x64. The Windows and macOS packages are built, tested and started automatically, and both were also tried by hand and work.
 
-- **Windows and macOS:** the microphone is untested, and a click on a notification does nothing. On macOS, Nayaka cannot store tokens yet, so a connector that needs one cannot be added there. [What is missing](app-tauri/README.md#not-done-yet) has the full list.
+- **Windows and macOS:** a click on a notification does nothing. The microphone was tried on Windows, not yet on macOS. After an update, macOS asks once if Nayaka may use its password in the Keychain: choose Always Allow, or saved tokens stay closed. [What is missing](app-tauri/README.md#not-done-yet) has the full list.
 - **Phone access has no HTTPS.** Use it only on your home network or through a private VPN.
 - **There is no update notice.** Look at Releases for new versions. On Linux, run the install command again to update.
 
