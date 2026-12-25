@@ -38,9 +38,12 @@ main() {
 
   # The questions of the package tools need the keyboard, not the script on standard input.
   if (: </dev/tty) 2>/dev/null; then input=/dev/tty yes=; else input=/dev/null yes=1; fi
+  # A release can get new files under the same version. Without these words apt and dnf would keep the old ones.
+  verb=install
+  if [ "$kind" = rpm ] && rpm -q --quiet "nayaka-${tag#v}"; then verb=reinstall; fi
   case $kind in
-    deb) $root apt-get update && $root apt-get install ${yes:+-y} "$dir/$file" <$input ;;
-    rpm) $root dnf install ${yes:+-y} "$dir/$file" <$input ;;
+    deb) $root apt-get update && $root apt-get install --reinstall ${yes:+-y} "$dir/$file" <$input ;;
+    rpm) $root dnf $verb ${yes:+-y} "$dir/$file" <$input ;;
     pkg.tar.zst) $root pacman -U ${yes:+--noconfirm} "$dir/$file" <$input ;;
     AppImage)
       bin=$HOME/.local/bin

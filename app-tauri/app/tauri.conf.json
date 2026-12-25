@@ -74,13 +74,7 @@
     "macOS": {
       "signingIdentity": "-",
       "entitlements": "Entitlements.plist",
-      "minimumSystemVersion": "11.0",
-      "dmg": {
-        "background": "installer/dmg.tiff",
-        "windowSize": { "width": 660, "height": 440 },
-        "appPosition": { "x": 180, "y": 236 },
-        "applicationFolderPosition": { "x": 480, "y": 236 }
-      }
+      "minimumSystemVersion": "11.0"
     }
   }
 }

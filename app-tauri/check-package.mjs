@@ -8,7 +8,7 @@ const SHIPPED = [
   /^usr\/bin\/nayaka$/, /^usr\/share\/applications\/nayaka\.desktop$/, /^usr\/share\/icons\/hicolor\/(\d+x\d+|scalable)\/apps\/nayaka\.(png|svg)$/, /^usr\/share\/metainfo\/id\.aruniklabs\.nayaka\.metainfo\.xml$/, /^usr\/share\/doc\/nayaka\/copyright$/, /^usr\/share\/licenses\/nayaka\/(LICENSE|THIRD-PARTY\.md)$/,
   // Tauri names these itself, and adds the part that plays sounds of the window.
   /^usr\/share\/applications\/Nayaka\.desktop$/, /^usr\/lib\/Nayaka\/(LICENSE|THIRD-PARTY\.md|gstreamer-1\.0\/libgsttauriasset\.so)$/,
-  /^Contents\/(MacOS\/nayaka|Info\.plist|PkgInfo|Resources\/(Nayaka\.icns|LICENSE|THIRD-PARTY\.md)|_CodeSignature\/CodeResources)$/,
+  /^Contents\/(MacOS\/nayaka|Info\.plist|PkgInfo|Resources\/((Nayaka|icon)\.icns|LICENSE|THIRD-PARTY\.md)|_CodeSignature\/CodeResources)$/,
   /^(nayaka|uninstall)\.exe$/,
 ];
 /** The files of the window. They are packed inside the program, so they are read before that. */

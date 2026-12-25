@@ -1,0 +1,98 @@
+# Makes the macOS disk image on Codemagic, for days when GitHub has no free Mac. Start it there by hand.
+# Codemagic does not allow pictures of the screen, so only GitHub makes those. It needs no keys and no passwords. The steps are those of .github/workflows/packages.yml.
+workflows:
+  build-nayaka:
+    name: Build Nayaka for macOS
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      node: 22
+      vars:
+        CARGO_TERM_COLOR: never
+        CARGO_INCREMENTAL: 0
+    scripts:
+      - name: Get the tools
+        script: |
+          set -e
+          sw_vers
+          command -v rustup || curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
+          . "$HOME/.cargo/env" || true
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          command -v cmake || brew install cmake
+          cd "$CM_BUILD_DIR/window"
+          npm ci --no-audit --no-fund
+          {
+            echo "PATH=$HOME/.cargo/bin:$PATH"
+            echo "CARGO_TARGET_DIR=$HOME/target"
+            echo "RUSTFLAGS=--remap-path-prefix=$HOME=/build"
+            echo "CFLAGS=-ffile-prefix-map=$HOME=/build"
+            echo "CXXFLAGS=-ffile-prefix-map=$HOME=/build"
+          } >> "$CM_ENV"
+      - name: Build the app
+        script: |
+          set -e
+          cd "$CM_BUILD_DIR/app-tauri/app"
+          npx --yes @tauri-apps/cli@2.13.1 build --ci --bundles app -- --locked
+      - name: Make the disk image
+        script: |
+          set -e
+          bash "$CM_BUILD_DIR/app-tauri/make-dmg.sh"
+          cp "$CARGO_TARGET_DIR"/release/bundle/dmg/*.dmg "$CM_BUILD_DIR/"
+          cd "$CM_BUILD_DIR"
+          shasum -a 256 *.dmg | tee SHA256SUMS
+      # A check that fails does not stop the others. The last step fails when one of them did.
+      - name: Look at the disk image
+        ignore_failure: true
+        script: |
+          trap '[ $? = 0 ] || echo "Look at the disk image" >> "$CM_BUILD_DIR/failed.txt"' EXIT
+          set -e
+          hdiutil attach -readonly "$CM_BUILD_DIR"/*.dmg
+          ls -la /Volumes/Nayaka
+          test -s /Volumes/Nayaka/.DS_Store
+          test -s /Volumes/Nayaka/.background.tiff
+          ditto /Volumes/Nayaka/Nayaka.app "$HOME/Nayaka.app"
+      - name: Check the files in it
+        ignore_failure: true
+        script: |
+          trap '[ $? = 0 ] || echo "Check the files in it" >> "$CM_BUILD_DIR/failed.txt"' EXIT
+          set -e
+          node "$CM_BUILD_DIR/app-tauri/check-package.mjs" /Volumes/Nayaka/Nayaka.app
+      - name: Check the signature
+        ignore_failure: true
+        script: |
+          trap '[ $? = 0 ] || echo "Check the signature" >> "$CM_BUILD_DIR/failed.txt"' EXIT
+          set -e
+          codesign --verify --deep --strict --verbose=2 /Volumes/Nayaka/Nayaka.app
+      - name: Turn speech into text
+        ignore_failure: true
+        script: |
+          trap '[ $? = 0 ] || echo "Turn speech into text" >> "$CM_BUILD_DIR/failed.txt"' EXIT
+          set -e
+          node "$CM_BUILD_DIR/app-tauri/check-speech.mjs" "$CARGO_TARGET_DIR/release/nayaka"
+      - name: Start the app
+        ignore_failure: true
+        script: |
+          trap '[ $? = 0 ] || echo "Start the app" >> "$CM_BUILD_DIR/failed.txt"' EXIT
+          set -e
+          open "$HOME/Nayaka.app"
+          sleep 20
+          pgrep -fl "$HOME/Nayaka.app/Contents/MacOS/"
+          pkill -f "$HOME/Nayaka.app/Contents/MacOS/"
+      - name: Test the crates
+        ignore_failure: true
+        script: |
+          trap '[ $? = 0 ] || echo "Test the crates" >> "$CM_BUILD_DIR/failed.txt"' EXIT
+          set -e
+          failed=
+          for c in "$CM_BUILD_DIR"/app-tauri/crates/*; do
+            (cd "$c" && cargo test --no-fail-fast) || failed="$failed $c"
+          done
+          [ -z "$failed" ] || { echo "Tests failed in$failed"; exit 1; }
+      - name: All checks passed
+        script: |
+          if [ -s "$CM_BUILD_DIR/failed.txt" ]; then cat "$CM_BUILD_DIR/failed.txt"; exit 1; fi
+    artifacts:
+      - "*.dmg"
+      - SHA256SUMS
+      - failed.txt

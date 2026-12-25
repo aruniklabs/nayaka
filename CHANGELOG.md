@@ -1,5 +1,23 @@
 # Nayaka release notes
 
+## 0.1.0, new files · 25 December 2026
+
+The files of 0.1.0 were replaced. The version number is the same, so an installed Nayaka does not say that there is something new.
+
+- Every text in the app is in English. Some buttons and messages were still in Indonesian.
+- On a large window, the Board uses the full width: the first steps stand next to each other, and the columns reach the bottom.
+- The Windows installer and the macOS disk image have the look of Nayaka.
+- On Linux, software centers show a description, the maker and a picture, and the icon comes in more sizes.
+- `install.sh` adds Nayaka to the app menu when it installs the AppImage.
+
+To replace an installed copy:
+
+- **Linux:** run the install command again.
+- **macOS:** `brew update`, then `brew reinstall --cask nayaka`, or open the new `.dmg` and drag Nayaka to Applications.
+- **Windows:** open the new installer and choose "Install this version again".
+
+Your sessions and settings stay.
+
 ## 0.1.0 · 22 December 2026
 
 Meet Nayaka: one desk for all your coding agents. Run them side by side, see what each one is doing, and stay in charge of what reaches your code.
