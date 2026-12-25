@@ -17,7 +17,11 @@ trap 'rm -rf "$dir"' EXIT
 root=$dir/nayaka-$version
 install -Dm755 "$target/release/nayaka" "$root/usr/bin/nayaka"
 install -Dm644 app/icons/icon.png "$root/usr/share/icons/hicolor/512x512/apps/nayaka.png"
+for icon in app/icons/*x*.png; do install -Dm644 "$icon" "$root/usr/share/icons/hicolor/$(basename "$icon" .png)/apps/nayaka.png"; done
 install -Dm644 app/nayaka.desktop "$root/usr/share/applications/nayaka.desktop"
+# Tauri calls the desktop file of the other packages Nayaka.desktop.
+install -d "$root/usr/share/metainfo"
+sed 's/Nayaka\.desktop/nayaka.desktop/' app/id.aruniklabs.nayaka.metainfo.xml > "$root/usr/share/metainfo/id.aruniklabs.nayaka.metainfo.xml"
 install -Dm644 ../LICENSE "$root/usr/share/licenses/nayaka/LICENSE"
 install -Dm644 THIRD-PARTY.md "$root/usr/share/licenses/nayaka/THIRD-PARTY.md"
 node check-package.mjs "$root"

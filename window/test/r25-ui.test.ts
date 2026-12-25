@@ -41,6 +41,6 @@ test("closed New session panel really disappears: [hidden] wins over the D18 gri
 test("Close session asks first while the agent is working or waiting for permission", () => {
   const src = readFileSync("src/renderer/renderer.ts", "utf8");
   const handler = src.slice(src.indexOf('closeBtn.addEventListener("click"'), src.indexOf("mao.closeSession(s.key)", src.indexOf('closeBtn.addEventListener("click"')));
-  assert.match(handler, /s\.state === "busy" \? \[tr\("Agent sedang bekerja dan akan dihentikan\."\)\]/);
+  assert.match(handler, /s\.state === "busy" \? \[tr\("The agent is working and will be stopped\."\)\]/);
   assert.match(handler, /warnings\.length && !\(await confirmDialog\(/);
 });

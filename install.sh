@@ -46,9 +46,21 @@ main() {
       bin=$HOME/.local/bin
       mkdir -p "$bin"
       install -m 755 "$dir/$file" "$bin/nayaka"
-      echo "Installed as $bin/nayaka"
-      case ":$PATH:" in *":$bin:"*) ;; *) echo "$bin is not in PATH. Start Nayaka with the full name." ;; esac ;;
+      # The other packages bring a menu entry with an icon. An AppImage only carries them inside.
+      share=${XDG_DATA_HOME:-$HOME/.local/share}
+      if (cd "$dir" && "$bin/nayaka" --appimage-extract 'usr/share/*' >/dev/null 2>&1) && [ -f "$dir/squashfs-root/usr/share/applications/Nayaka.desktop" ]; then
+        for icon in "$dir"/squashfs-root/usr/share/icons/hicolor/*/apps/nayaka.png; do
+          size=$(basename "${icon%/apps/nayaka.png}")
+          mkdir -p "$share/icons/hicolor/$size/apps"
+          install -m 644 "$icon" "$share/icons/hicolor/$size/apps/nayaka.png"
+        done
+        mkdir -p "$share/applications"
+        sed "s|^Exec=.*|Exec=\"$bin/nayaka\"|" "$dir/squashfs-root/usr/share/applications/Nayaka.desktop" >"$share/applications/Nayaka.desktop"
+      fi
+      echo "The program is $bin/nayaka"
+      case ":$PATH:" in *":$bin:"*) ;; *) echo "$bin is not in PATH, so in a terminal use the full name." ;; esac ;;
   esac
+  echo "Nayaka $tag is installed. Open it from the app menu."
 }
 
 main

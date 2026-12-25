@@ -137,13 +137,13 @@ fn builtin(id: &str) -> Option<Agent> {
         ),
         "antigravity" => (
             "Antigravity",
-            "Di terminal, jalankan sekali: agy acp --login (atau jalankan agy lalu masuk dengan akun Google). Bisa juga set variabel GEMINI_API_KEY sebelum membuka aplikasi.",
+            "In a terminal, run once: agy acp --login (or run agy and sign in with a Google account). You can also set GEMINI_API_KEY before opening the app.",
             "Click Install to run the official install script from Google (needs internet), or install it from antigravity.google. If it is installed but not found, set the AGY_PATH variable to the location of the agy file.",
             Kind::Program { bin: "agy", path_var: "AGY_PATH", args: &["acp"], login: &["acp", "--login"] },
         ),
         "opencode" => (
             "OpenCode",
-            "Di terminal, jalankan sekali: opencode auth login, lalu pilih penyedia model.",
+            "In a terminal, run once: opencode auth login, then pick a model provider.",
             "Click Install (needs Node.js and internet), or install it from opencode.ai. If it is installed but not found, set the OPENCODE_PATH variable to the location of the opencode file.",
             Kind::Program { bin: "opencode", path_var: "OPENCODE_PATH", args: &["acp"], login: &["auth", "login"] },
         ),
@@ -159,9 +159,9 @@ fn custom(c: Custom) -> Agent {
     Agent {
         id: c.id.clone(),
         name: name.clone(),
-        login_hint: format!("Login {name} lewat Terminal (Tambah → Terminal biasa), dengan perintah login dari dokumentasi {name}. Setelah itu klik Coba lagi."),
+        login_hint: format!("Sign in to {name} through a Terminal (Add → Plain terminal) using the login command from the {name} docs. Then click Try again."),
         install_hint: format!(
-            "Perintah \"{}\" tidak ditemukan. Pasang {name} dulu sampai perintahnya bisa dijalankan dari terminal, lalu buka ulang aplikasi.",
+            "Command \"{}\" not found. Install {name} so the command runs from a terminal, then reopen the app.",
             c.command
         ),
         kind: Kind::Custom(c),
@@ -170,7 +170,7 @@ fn custom(c: Custom) -> Agent {
 
 /// Checks the form for a new ACP agent.
 pub fn clean_input(input: &Value, existing: &[Custom]) -> Result<Custom> {
-    let i = input.as_object().ok_or("Data agent tidak valid.")?;
+    let i = input.as_object().ok_or("Invalid agent data.")?;
     let word = |key: &str| i.get(key).filter(|v| !v.is_null()).map(|v| trim(&js_string(v)).to_owned()).unwrap_or_default();
     let (name, command) = (word("name"), word("command"));
     let args: Vec<String> = match &input["args"] {
@@ -178,15 +178,15 @@ pub fn clean_input(input: &Value, existing: &[Custom]) -> Result<Custom> {
         _ => list(input, "args").iter().map(js_string).filter(|a| !a.is_empty()).collect(),
     };
     if name.is_empty() || len16(&name) > 40 {
-        return Err("Nama agent wajib diisi (maksimal 40 huruf).".into());
+        return Err("Agent name is required (max 40 characters).".into());
     }
     let bad = |s: &str| s.contains(['\r', '\n', '"']);
     if command.is_empty() || bad(&command) || args.iter().any(|a| bad(a)) {
-        return Err("Perintah wajib diisi, satu baris, tanpa tanda kutip.".into());
+        return Err("Command is required, one line, without quotes.".into());
     }
     let terminal = input["terminal"] == true;
     if args.is_empty() && !terminal {
-        return Err("Isi argumen yang membuat agent berbicara ACP, mis. \"--acp\" untuk Qwen Code.".into());
+        return Err("Enter the arguments that make the agent speak ACP, e.g. \"--acp\" for Qwen Code.".into());
     }
     let mut slug = String::new();
     for c in name.to_lowercase().chars() {
@@ -596,7 +596,7 @@ impl Catalog {
             let installed = self.launch_with(&a, None, &[]).is_ok();
             let Kind::Custom(c) = &a.kind else { continue };
             let command = match &c.registry {
-                Some(r) => format!("ACP Registry · versi {}", r.version),
+                Some(r) => format!("ACP Registry · version {}", r.version),
                 None if found => known(&a.id).map_or(&c.command[..], |k| k.bin).to_owned(),
                 None => [vec![c.command.clone()], c.args.clone()].concat().join(" "),
             };

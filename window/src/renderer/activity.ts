@@ -28,9 +28,9 @@ export class Activity {
     const error = e.kind === "notice" && e.level === "error" ? e.text :
       e.kind === "state" && e.state === "error" ? e.detail : "";
     if (error && /quota|usage limit|weekly limit|rate.limit|\b429\b|insufficient.balance/i.test(error))
-      this.failure = "Batas provider";
+      this.failure = "Provider limit";
     else if (error && /provider|AI_APICallError|\b50[234]\b/i.test(error))
-      this.failure = "Provider gagal";
+      this.failure = "Provider failed";
     if (this.running) {
       if (e.kind === "tool") {
         if (e.status === "completed" || e.status === "failed") this.tools.delete(e.toolCallId);

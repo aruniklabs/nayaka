@@ -42,7 +42,7 @@ test("no string of the app is left in Indonesian", async () => {
   const check = (where: string, text: string) => {
     seen++;
     if (NOT_UI.some((re) => text.search(re) >= 0)) return;
-    const found = words(tr(text.replace(/<[^<>]*>/g, " "))).filter((w) => indonesian.has(w));
+    const found = words((text.replace(/<[^<>]*>/g, " "))).filter((w) => indonesian.has(w));
     if (found.length) left.push(`${where} [${found.slice(0, 4).join(" ")}] ${text.slice(0, 120)}`);
   };
 

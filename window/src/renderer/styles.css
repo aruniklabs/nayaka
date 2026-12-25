@@ -145,7 +145,7 @@ button.reject { color: var(--fail); }
 }
 .brand { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
 .brand img { display: block; height: 24px; width: auto; }
-.brand-mark { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; color: var(--text); }
+.brand-mark { display: flex; align-items: center; gap: 10px; flex: 1 0 auto; color: var(--text); }
 .mark-accent { fill: var(--accent); }
 .new-toggle {
   display: flex; align-items: center; gap: 8px; width: calc(100% - 24px); flex-shrink: 0; padding: 0 12px;
@@ -244,7 +244,9 @@ button.reject { color: var(--fail); }
 
 /* ---------- Percakapan ---------- */
 .transcript { margin: 0 auto; display: flex; flex-direction: column; }
-.transcript.transcript-term { max-width: none; height: 100%; padding: 16px 16px 16px 24px; }
+.transcript.transcript-term { display: flex; flex-direction: column; max-width: none; height: 100%; padding: 16px 16px 16px 24px; }
+.transcript.transcript-term[hidden] { display: none; }
+.task-busy { flex: none; padding-bottom: 12px; color: var(--secondary); font-size: 13px; }
 /* Prompt pengguna: rata kiri sebagai lembar catatan. */
 .turn-user .turn-edit { position: absolute; top: 8px; right: 8px; opacity: 0; font-family: var(--font); transition: opacity var(--motion-state) var(--ease-state); }
 .turn-user:hover .turn-edit, .turn-user .turn-edit:focus-visible { opacity: 1; }
@@ -749,7 +751,7 @@ button.reject { color: var(--fail); }
 .sessions-head button[hidden] { display: none; }
 .session-del { flex: none; width: 24px; height: 24px; padding: 0; display: none; place-items: center; border-radius: 6px; border-color: transparent; background: transparent; color: var(--muted); }
 .session-del:hover { color: var(--fail); background: var(--raised); }
-.login-done { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; margin-top: 12px; border-radius: 8px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--hairline); font-size: 13px; }
+.login-done { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; margin-top: 12px; border-radius: 8px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--hairline); font-size: 13px; }
 .checkpoint { margin-left: 0; border-radius: 8px; font-size: 12px; }
 .checkpoint[open] { background: var(--panel); }
 .checkpoint > summary { display: flex; align-items: center; gap: 12px; padding: 6px 8px 6px 12px; cursor: pointer; list-style: none; color: var(--secondary); }
@@ -969,7 +971,7 @@ dialog.onboard:not([open]) { display: none; }
 .onboard-thumb { display: block; width: 100%; height: 40px; border-radius: 4px; border: 1px solid var(--hairline); }
 .t-dark .onboard-thumb { background: #111214; box-shadow: inset 0 3px 0 #c24a2e; }
 .t-light .onboard-thumb { background: #F7F5F0; box-shadow: inset 0 3px 0 #b8432a; }
-.t-system .onboard-thumb { background: #111214; border-right: 24px solid #F7F5F0; }
+.t-system .onboard-thumb { background: linear-gradient(90deg, #111214 50%, #F7F5F0 50%); box-shadow: inset 0 3px 0 #c24a2e; }
 .onboard-accent { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .onboard-foot { display: flex; align-items: center; gap: 8px; padding-top: 14px; border-top: 1px solid var(--hairline); }
 .onboard-note { flex: 1; font-size: 12px; color: var(--muted); }
@@ -1385,8 +1387,7 @@ dialog > #dictation-bar { top: 8px; }
 .term-search { display: flex; gap: 4px; align-items: center; padding: 4px; background: var(--panel); border: 1px solid var(--hairline-strong); border-radius: 8px; font-size: 12px; }
 .term-search[hidden] { display: none; }
 .term-search input { width: 180px; }
-.split-scroller .transcript.transcript-term { display: flex; flex-direction: column; padding: 8px; }
-.split-scroller .transcript.transcript-term[hidden] { display: none; }
+.split-scroller .transcript.transcript-term { padding: 8px; }
 #scroller.term-mode #transcripts { height: 100%; }
 .split-form[hidden] { display: none; }
 button.term-search-toggle { background: var(--panel); }

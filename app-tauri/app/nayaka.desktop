@@ -1,9 +1,11 @@
 [Desktop Entry]
 Type=Application
 Name=Nayaka
-Comment=Workspace for coding agents
+GenericName=Coding Agents
+Comment=Run coding agents side by side
 Exec=nayaka
 Icon=nayaka
 Terminal=false
 Categories=Development;
+Keywords=agent;ai;code;claude;codex;opencode;antigravity;git;review;
 StartupWMClass=nayaka

@@ -47,7 +47,7 @@ pub fn notice_for(event: &Value, who: &str) -> Option<Notice> {
         "auth" => say("needs to sign in", "The agent needs to sign in before it can be used.".into()),
         // Small problems stay in the session; only a prompt that failed is worth a notification.
         "notice" if own("level") == "error" => {
-            let why = ["Prompt gagal", "Prompt failed"].iter().find_map(|p| own("text").strip_prefix(p))?;
+            let why = own("text").strip_prefix("Prompt failed")?;
             say("ran into a problem", clip(why.strip_prefix(':').unwrap_or(own("text"))))
         }
         "state" if own("state") == "error" => {

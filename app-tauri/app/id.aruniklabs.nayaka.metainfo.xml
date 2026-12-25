@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What software centers on Linux show about Nayaka. -->
+<component type="desktop-application">
+  <id>id.aruniklabs.nayaka</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Nayaka</name>
+  <summary>Run coding agents side by side</summary>
+  <developer id="id.aruniklabs">
+    <name>Aruniklabs</name>
+  </developer>
+  <description>
+    <p>Nayaka runs the coding agents on your computer side by side. You see what each one is doing, read its changes, and decide what reaches your code.</p>
+    <p>It works with Claude Code, Codex, Antigravity, OpenCode, and other agents from the ACP Registry. Each agent uses your own account or API key.</p>
+    <ul>
+      <li>Run agents in separate sessions, or put several in one group to discuss, work in parallel, or follow a coordinator</li>
+      <li>Give a session its own copy of your project, review the diff, then merge what you like</li>
+      <li>Send notes on changed lines to the agent, or return to the checkpoint saved with any message</li>
+      <li>Watch daily costs, set limits, and use several accounts for one agent</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">Nayaka.desktop</launchable>
+  <icon type="stock">nayaka</icon>
+  <url type="homepage">https://github.com/aruniklabs/nayaka</url>
+  <url type="bugtracker">https://github.com/aruniklabs/nayaka/issues</url>
+  <url type="vcs-browser">https://github.com/aruniklabs/nayaka</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Seven sessions, with the changed lines of one open next to its conversation</caption>
+      <image>https://raw.githubusercontent.com/aruniklabs/nayaka/tauri/.github/readme/sessions.webp</image>
+    </screenshot>
+  </screenshots>
+  <branding>
+    <color type="primary" scheme_preference="light">#f4eeec</color>
+    <color type="primary" scheme_preference="dark">#1c2233</color>
+  </branding>
+  <categories>
+    <category>Development</category>
+  </categories>
+  <provides>
+    <binary>nayaka</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-24">
+      <url type="details">https://github.com/aruniklabs/nayaka/releases/tag/v0.1.0</url>
+    </release>
+  </releases>
+</component>

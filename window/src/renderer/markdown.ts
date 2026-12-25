@@ -164,14 +164,14 @@ function htmlPreviewToggle(wrap: HTMLElement, pre: HTMLElement, html: string): H
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = "code-preview-btn";
-  btn.textContent = "Lihat hasil";
+  btn.textContent = "View result";
   let frame: HTMLIFrameElement | null = null;
   btn.addEventListener("click", () => {
     if (frame) {
       frame.remove();
       frame = null;
       pre.hidden = false;
-      btn.textContent = "Lihat hasil";
+      btn.textContent = "View result";
       return;
     }
     frame = document.createElement("iframe");
@@ -182,7 +182,7 @@ function htmlPreviewToggle(wrap: HTMLElement, pre: HTMLElement, html: string): H
     frame.srcdoc = html;
     pre.hidden = true;
     wrap.append(frame);
-    btn.textContent = "Lihat kode";
+    btn.textContent = "View code";
   });
   return btn;
 }

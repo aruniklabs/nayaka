@@ -100,7 +100,7 @@ fn steps_add_up_per_agent_and_day() {
     assert_eq!(v.days[0].lines[1].prompts, 1);
     c.set_budget(Some(0.3)).unwrap();
     assert!(c.over_budget().is_some());
-    assert!(c.set_budget(Some(-1.0)).unwrap_err().contains("lebih dari 0"));
+    assert!(c.set_budget(Some(-1.0)).unwrap_err().contains("above 0"));
     let again = open();
     assert_eq!(again.budget(), Some(0.3));
     near(again.today_usd(), 0.3);

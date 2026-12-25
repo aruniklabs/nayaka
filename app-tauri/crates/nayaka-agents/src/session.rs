@@ -852,7 +852,7 @@ impl AgentSession {
                 "max_tokens" => "stopped at the answer length limit".into(),
                 "max_turn_requests" => "stopped at the step limit".into(),
                 "refusal" => "agent refused to continue".into(),
-                other => format!("berhenti ({other})"),
+                other => format!("stopped ({other})"),
             };
             lock(&self.st).remember_incomplete(request, response.clone(), why);
         }
@@ -1117,7 +1117,7 @@ impl AgentSession {
                 };
                 if late {
                     // The window translates this text (`i18n-en.ts`).
-                    s.emit(notice("info", "Agent belum mengonfirmasi berhenti. Langkah tool yang masih terbuka ditampilkan dibatalkan; giliran berakhir setelah agent menjawab."));
+                    s.emit(notice("info", "The agent hasn't confirmed the stop yet. Tool steps that were still open are shown as cancelled; the turn ends when the agent answers."));
                     s.settle_tools();
                 }
             });

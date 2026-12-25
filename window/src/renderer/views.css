@@ -73,6 +73,7 @@
 }
 
 /* ---------- Board ---------- */
+.mc-view:has(> .mc-board-body) { container-type: inline-size; }
 .mc-lanes {
   display: flex; flex-wrap: wrap; gap: 20px; align-items: start;
   padding: 20px 24px 24px;
@@ -85,6 +86,22 @@
 .mc-lane-title { font-size: 13px; line-height: 18px; color: var(--text); font-weight: 600; }
 .mc-lane-count { font-size: 12px; line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .mc-lane-empty { font-size: 13px; line-height: 20px; color: var(--muted); padding: 4px 2px; }
+.mc-lane[data-empty] .mc-open { margin-left: 0; padding-inline: 2px; }
+/* Room for all four lanes: each keeps its own column down to the bottom, and the first steps stand in one row. */
+@container (min-width: 1120px) {
+  .mc-board-body { display: flex; flex-direction: column; }
+  .mc-guide, .mc-lanes { flex-shrink: 0; }
+  .mc-guide { max-width: none; padding-bottom: 16px; }
+  .mc-guide-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 24px; border-bottom: 0; }
+  .mc-guide-step, .mc-guide-step[data-step="done"] { flex-wrap: wrap; align-content: flex-start; padding-block: 12px; }
+  .mc-guide-step > .mc-guide-body { flex-basis: calc(100% - 32px); }
+  .mc-guide-step > button { margin-left: 32px; }
+  .mc-lanes { flex-grow: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; align-items: stretch; padding: 0 24px; border-top: 1px solid var(--hairline); }
+  .mc-lane, .mc-lane[data-empty] { order: 0; display: flex; flex-flow: column nowrap; align-items: stretch; gap: 10px; padding: 20px 20px 24px; border-left: 1px solid var(--hairline); }
+  .mc-lane:first-child { padding-left: 0; border-left: 0; }
+  .mc-lane:last-child { padding-right: 0; }
+  .mc-lane[data-empty] .mc-open { align-self: flex-start; }
+}
 
 .mc-card {
   display: flex; flex-direction: column;

@@ -234,7 +234,7 @@ fn save_warning(failed: &mut HashSet<String>, key: &str, error: Option<&str>) ->
     failed.insert(key.into()).then(|| {
         json!({
             "kind": "notice", "level": "error",
-            "text": format!("Percakapan gagal disimpan, jadi pesan baru bisa hilang saat aplikasi ditutup. Periksa ruang disk dan izin folder data. Rincian: {error}"),
+            "text": format!("The conversation could not be saved, so new messages may be lost when the app closes. Check disk space and the data folder's permissions. Details: {error}"),
         })
     })
 }
@@ -595,7 +595,7 @@ mod tests {
     fn a_failing_save_warns_once_until_a_save_works() {
         let mut failed = HashSet::new();
         let first = save_warning(&mut failed, "k", Some("ENOSPC: no space left")).unwrap();
-        assert!(first["level"] == "error" && first["text"].as_str().unwrap().ends_with("Rincian: ENOSPC: no space left"));
+        assert!(first["level"] == "error" && first["text"].as_str().unwrap().ends_with("Details: ENOSPC: no space left"));
         assert!(save_warning(&mut failed, "k", Some("ENOSPC: no space left")).is_none());
         assert!(save_warning(&mut failed, "other", Some("x")).is_some());
         assert!(save_warning(&mut failed, "k", None).is_none());

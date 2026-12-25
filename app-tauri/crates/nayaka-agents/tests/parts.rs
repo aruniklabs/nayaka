@@ -184,7 +184,7 @@ fn login_and_installation_use_official_commands() {
 fn agents_of_the_user() {
     let input = |name: &str, args: Value| json!({ "name": name, "command": "qwen", "args": args });
     assert!(clean_input(&input("Qwen", json!([])), &[]).unwrap_err().contains("--acp"));
-    assert!(clean_input(&input("", json!(["--acp"])), &[]).unwrap_err().contains("Nama"));
+    assert!(clean_input(&input("", json!(["--acp"])), &[]).unwrap_err().contains("name"));
     let q = clean_input(&input("Qwen Code", json!(["--acp"])), &[]).unwrap();
     assert_eq!(q.id, "acp:qwen-code");
     assert_eq!(clean_input(&input("Qwen Code", json!(["--acp"])), std::slice::from_ref(&q)).unwrap().id, "acp:qwen-code-2");

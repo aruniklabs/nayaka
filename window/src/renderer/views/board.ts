@@ -10,6 +10,8 @@ export interface BoardActions {
   open(key: string): void;
   /** Narrow window: show the folded session sidebar. */
   showSidebar?(): void;
+  /** Opens the form for a new session. */
+  start?(): void;
 }
 
 function renderCard(card: CardModel, actions: BoardActions): HTMLElement {
@@ -110,6 +112,7 @@ export function renderBoard(host: HTMLElement, cards: CardModel[], actions: Boar
     if (laneCards.length === 0) {
       section.dataset.empty = "";
       section.append(div("mc-lane-empty", lane.empty));
+      if (lane.id === "working" && actions.start) section.append(openLink("Start a session", actions.start));
     } else {
       for (const card of laneCards) section.append(renderCard(card, actions));
     }

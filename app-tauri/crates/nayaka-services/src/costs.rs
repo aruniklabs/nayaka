@@ -367,7 +367,7 @@ impl CostTracker {
 
     pub fn set_budget(&mut self, daily: Option<f64>) -> Result<()> {
         if daily.is_some_and(|d| !(d > 0.0 && d <= 100_000.0)) {
-            return Err("Batas harian harus angka lebih dari 0.".into());
+            return Err("The daily limit must be a number above 0.".into());
         }
         self.budget = daily;
         self.dirty = true;

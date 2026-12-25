@@ -22,7 +22,7 @@ node app/ui/build.mjs
 for c in app crates/*; do (cd $c && cargo test && cargo clippy --all-targets -- -D warnings); done
 ```
 
-`./package-linux.sh` makes an archive for Linux that runs from any folder. On a push to the branch `tauri`, GitHub Actions (`.github/workflows/packages.yml`) makes the Windows installer, the macOS disk image (macOS 11 or later, Apple processors) and the Linux packages: deb, rpm and AppImage, for Ubuntu 24.04, Debian 13, Fedora 40 or later. `node check-speech.mjs <program>` lets a finished program turn a recording into text. What is inside the packages from others is in `THIRD-PARTY.md`; run `node third-party.mjs` after a change of dependencies.
+`./package-linux.sh` makes an archive for Linux that runs from any folder. On a push to the branch `tauri`, GitHub Actions (`.github/workflows/packages.yml`) makes the Windows installer, the macOS disk image (macOS 11 or later, Apple processors) and the Linux packages: deb, rpm and AppImage, for Ubuntu 24.04, Debian 13, Fedora 40 or later. The look and the texts of the Windows installer, and the window of the macOS disk image, are in `app/installer`; run `make-pictures.sh` there after a change to one of the drawings. `app/icons/make-icons.sh` does the same for the icon. Software centers on Linux read `app/id.aruniklabs.nayaka.metainfo.xml`; a new version goes on top of its releases. `node check-speech.mjs <program>` lets a finished program turn a recording into text. What is inside the packages from others is in `THIRD-PARTY.md`; run `node third-party.mjs` after a change of dependencies.
 
 ## Data
 
@@ -38,4 +38,4 @@ Nothing of these is in the package, and nothing is downloaded until the user cli
 
 - Voice was tried on Linux with a made-up microphone and the smallest model. On Windows and macOS only the speech engine is tested, not the microphone.
 - Memory: on a virtual display it uses about as much as the Electron version (320 MB and 309 MB). Not measured on a real screen.
-- Windows and macOS: GitHub builds, tests and starts them, but nobody has used them yet; only the Electron version was used on Windows. Secrets cannot be stored there, a click on a notification does nothing, and Design Mode adds no picture. The packages are not signed.
+- Windows and macOS: GitHub builds, tests and starts them, but the Windows version has had a first try by hand, the macOS version has not. Secrets cannot be stored there, a click on a notification does nothing, and Design Mode adds no picture. The packages are not signed.

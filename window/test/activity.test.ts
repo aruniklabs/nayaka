@@ -16,7 +16,7 @@ test("parallel tools and permission wait use distinct clocks", () => {
   assert.equal(a.label(9000), "Model 1s");
   a.update({ kind: "notice", level: "error", text: "Free usage limit reached" }, 9000);
   a.update({ kind: "state", state: "ready" }, 9500);
-  assert.equal(a.label(10000), "Batas provider");
+  assert.equal(a.label(10000), "Provider limit");
   a.update({ kind: "state", state: "busy" }, 11000);
   assert.equal(a.label(11000), "Model 0s");
 });
