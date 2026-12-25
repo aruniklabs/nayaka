@@ -203,7 +203,7 @@ async fn the_daily_limit_stops_prompts_from_outside() {
     app.until("control", || info_file(&app.path("data")).exists().then_some(())).await;
     assert!(app.cli(&["send", &key, "halo"]).await.error.contains("Daily cost limit exceeded"));
     let error = app.all.call("sendPrompt", &[json!(key), json!("halo")]).await.unwrap().unwrap_err();
-    assert_eq!(error, "BATAS_BIAYA: Today's cost is already US$5.00, over the daily limit of US$2.00.");
+    assert_eq!(error, "COST_LIMIT: Today's cost is already US$5.00, over the daily limit of US$2.00.");
     app.call("setBudget", json!([null])).await;
     assert_eq!(app.cli(&["send", &key, "halo"]).await.code, 0);
     app.all.shutdown().await;
@@ -376,9 +376,9 @@ async fn updates_are_found_and_only_installed_when_asked() {
     app.all.shutdown().await;
 }
 
-const WINDOW: [&str; 26] = [
+const WINDOW: [&str; 25] = [
     "appInfo", "designPick", "getBackground", "getLogin", "openExternal", "openLogsFolder", "openPreview", "openSessionFolder", "pickAttachmentFolder",
-    "pickAttachments", "pickFolder", "setActiveSession", "setBackground", "setLogin", "setUiLang", "setZoom", "addSkill", "importPick",
+    "pickAttachments", "pickFolder", "setActiveSession", "setBackground", "setLogin", "setZoom", "addSkill", "importPick",
     "startRecording", "recordingState", "cancelRecording", "finishRecording", "playSound", "loadReading", "playReading", "stopReading",
 ];
 

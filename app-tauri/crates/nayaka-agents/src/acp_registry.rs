@@ -288,7 +288,7 @@ fn extract(data: &[u8], url: &str, dir: &Path, cmd: &str, env: &Env) -> Result<(
         return fs::write(&p, data).map_err(|e| util::io_text(&e, &p));
     };
     // Windows 10 and newer have tar too. tar refuses absolute paths and "..".
-    let file = dir.join(format!(".unduhan-{}", Uuid::new_v4()));
+    let file = dir.join(format!(".download-{}", Uuid::new_v4()));
     fs::write(&file, data).map_err(|e| util::io_text(&e, &file))?;
     let tar = if cfg!(windows) { format!("{}\\System32\\tar.exe", env.get("SystemRoot").map_or("C:\\Windows", String::as_str)) } else { "tar".into() };
     let done = run(&tar, &args(&[flag, &file.to_string_lossy(), "-C", &dir.to_string_lossy()]), dir, env, &|_| {});
@@ -321,7 +321,7 @@ pub fn install(agent: &Value, target: &str, tools: &Path, env: &Env, get: Downlo
         return Ok(Installed { command: uvx.command, args: [args(&[text(d, "package").unwrap_or_default()]), more].concat(), env, node: false });
     }
     let root = tools.join(id);
-    let (last, tmp) = (root.join(version), root.join(format!(".pasang-{}", Uuid::new_v4())));
+    let (last, tmp) = (root.join(version), root.join(format!(".install-{}", Uuid::new_v4())));
     make_dir(&tmp)?;
     let work = || {
         let out = if method == Method::Binary {

@@ -803,7 +803,7 @@ impl AgentSession {
         }
         if !st.notes.is_empty() {
             let notes = std::mem::take(&mut st.notes).join("\n");
-            out = format!("<catatan_aplikasi>\n{notes}\n</catatan_aplikasi>\nLatest user request:\n{}", or_attachment(out));
+            out = format!("<app_notes>\n{notes}\n</app_notes>\nLatest user request:\n{}", or_attachment(out));
         }
         out
     }

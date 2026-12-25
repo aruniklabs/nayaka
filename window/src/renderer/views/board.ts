@@ -69,7 +69,7 @@ function renderCard(card: CardModel, actions: BoardActions): HTMLElement {
   return node;
 }
 
-/** Menggambar isi Board. Header dan wadah .mc-lanes milik shell dipakai ulang. */
+/** Draws the Board. The header and the .mc-lanes container of the shell are used again. */
 export function renderBoard(host: HTMLElement, cards: CardModel[], actions: BoardActions): void {
   let lanes = host.querySelector<HTMLElement>(".mc-lanes");
   if (!lanes) {

@@ -1,21 +1,21 @@
-// Agent palsu yang berbicara ACP sungguhan lewat stdio. Dipakai untuk mengetes
-// AgentSession tanpa login ke Claude, Codex, atau Gemini.
-//   FAKE_REQUIRE_AUTH=1 → session/new menolak sampai `authenticate` dipanggil.
-//   FAKE_PROMPT_AUTH=1  → sesi dibuat, tapi setiap prompt ditolak karena belum login.
-//   FAKE_MODES_ONLY=1   → agent hanya mengirim "modes" (tanpa configOptions).
-//   Setiap prompt mengirim usage_update.
-//   Prompt "minta izin" → agent meminta izin lalu melaporkan hasilnya.
-//   Prompt "tunggu"     → agent menunggu sampai dibatalkan.
-//   Prompt "lampiran?"  → agent menyebut jenis blok yang diterima (mis. "text,image,resource_link").
-//   FAKE_PROMPT_CAPS=1  → agent menerima gambar dan isi file (promptCapabilities).
-//   FAKE_STEER=1        → agent menerima _session/steering selama prompt "tunggu".
-//   FAKE_LOAD=1         → agent mendukung session/load untuk sesi "lama-1".
-//   FAKE_ECHO=<nama>    → agent menjawab "<nama>:" lalu seluruh teks prompt (untuk tes grup).
-//                         Prompt pemeriksaan dijawab dengan keputusan dari FAKE_VERDICTS (mis. "fix,pass"), urut.
-//                         Prompt koordinator dijawab "TASKS:" + FAKE_PLAN (JSON).
-//                         Prompt pembanding dijawab "CHOICE: <FAKE_PICK>". FAKE_DELAY=<ms> menunda jawaban.
-//   FAKE_CANCEL=ignore  → agent mengabaikan cancel: tool diselesaikan dan giliran berakhir end_turn.
-//   FAKE_CANCEL=late    → agent menjawab cancel terlambat (FAKE_CANCEL_MS, default 500 ms).
+// A fake agent that speaks real ACP over stdio. It tests AgentSession without a login
+// to Claude, Codex, or Gemini. The tests send it Indonesian prompts; they are only keywords.
+//   FAKE_REQUIRE_AUTH=1 → session/new refuses until `authenticate` is called.
+//   FAKE_PROMPT_AUTH=1  → the session is made, but every prompt is refused because there is no login.
+//   FAKE_MODES_ONLY=1   → the agent only sends "modes" (no configOptions).
+//   Every prompt sends usage_update.
+//   Prompt "minta izin" → the agent asks for permission, then reports the result.
+//   Prompt "tunggu"     → the agent waits until it is cancelled.
+//   Prompt "lampiran?"  → the agent names the kinds of blocks it got (such as "text,image,resource_link").
+//   FAKE_PROMPT_CAPS=1  → the agent takes images and file contents (promptCapabilities).
+//   FAKE_STEER=1        → the agent takes _session/steering during the prompt "tunggu".
+//   FAKE_LOAD=1         → the agent supports session/load for the session "lama-1".
+//   FAKE_ECHO=<name>    → the agent answers "<name>:" and then the whole prompt (for group tests).
+//                         A review prompt gets the decisions of FAKE_VERDICTS (such as "fix,pass"), in order.
+//                         A coordinator prompt gets "TASKS:" + FAKE_PLAN (JSON).
+//                         A comparison prompt gets "CHOICE: <FAKE_PICK>". FAKE_DELAY=<ms> delays the answer.
+//   FAKE_CANCEL=ignore  → the agent ignores cancel: the tool is finished and the turn ends with end_turn.
+//   FAKE_CANCEL=late    → the agent answers cancel late (FAKE_CANCEL_MS, 500 ms by default).
 import { Readable, Writable } from "node:stream";
 import * as acp from "@agentclientprotocol/sdk";
 
@@ -27,10 +27,10 @@ let effort = "low";
 let reviews = 0;
 let steered = false;
 
-// FAKE_MODELS=a        → hanya model itu yang ditawarkan.  FAKE_STRICT=1 → upaya "high" hanya ada di model b, dan ganti model mengulang upaya.
-// FAKE_MODE_OPTION=1   → ada pengaturan mode: ask, plan, read-only.  FAKE_CONFIG_FAIL=<id> → mengubah pengaturan itu ditolak.
-// FAKE_CONFIG_DELAY=ms → jawaban perubahan pengaturan ditunda.
-// Prompt berisi "config?" dijawab "<model>/<upaya>/<mode>"; "keluar plan" → agent sendiri mengganti mode ke ask.
+// FAKE_MODELS=a        → only that model is offered.  FAKE_STRICT=1 → the effort "high" is only in model b, and a new model resets the effort.
+// FAKE_MODE_OPTION=1   → there is a mode setting: ask, plan, read-only.  FAKE_CONFIG_FAIL=<id> → changing that setting is refused.
+// FAKE_CONFIG_DELAY=ms → the answer to a changed setting is delayed.
+// A prompt with "config?" gets "<model>/<effort>/<mode>"; "keluar plan" → the agent itself changes the mode to ask.
 let mode = "ask";
 const strict = process.env.FAKE_STRICT === "1";
 const configOptions = (): acp.SessionConfigOption[] => [
@@ -89,7 +89,7 @@ acp
   })
   .onRequest(acp.methods.agent.session.load, async ({ params, client }) => {
     if (params.sessionId !== "lama-1") throw new Error("Session not found");
-    // Agent memutar ulang percakapan lama sebagai notifikasi.
+    // The agent replays the old conversation as notifications.
     await say(client, params.sessionId, "PUTAR ULANG");
     return { configOptions: configOptions() };
   })
@@ -112,7 +112,7 @@ acp
     return {};
   })
   .onRequest("_session/steering", (raw: unknown) => raw as { sessionId: string; prompt: { text: string }[] }, async ({ params, client }) => {
-    // Hanya selama "tunggu": sisipan dijawab di giliran yang sama, lalu giliran selesai.
+    // Only during "tunggu": the insertion is answered in the same turn, then the turn ends.
     if (!cancelWaiter) return { outcome: "promptRequired" };
     steered = true;
     await say(client, params.sessionId, `sisipan: ${params.prompt[0].text}`);
@@ -198,9 +198,9 @@ acp
       await say(client, sid, "Validasi sudah ditambah, sekarang menjalankan tes");
       await new Promise<void>((resolve) => (cancelWaiter = resolve));
       cancelWaiter = null;
-      // Agent yang mengabaikan cancel: tidak pernah menjawab prompt, tool k2 tetap terbuka.
+      // An agent that ignores cancel: it never answers the prompt, and tool k2 stays open.
       if (process.env.FAKE_CANCEL === "ignore") await new Promise<void>(() => undefined);
-      // Agent yang menjawab cancel terlambat: masih membuka tool baru sebelum menjawab cancelled.
+      // An agent that answers cancel late: it still opens a new tool before it answers cancelled.
       if (process.env.FAKE_CANCEL === "late") {
         await new Promise((r) => setTimeout(r, Number(process.env.FAKE_CANCEL_MS ?? 500)));
         await client.notify(acp.methods.client.session.update, {

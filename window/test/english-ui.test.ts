@@ -1,99 +1,41 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { createRequire } from "node:module";
-import { join, resolve } from "node:path";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 
-// The UI is English only. Source strings may be Indonesian when the dictionary knows them; this test runs every
-// string of the app through tr() and fails when an Indonesian word is left.
+// Nayaka was first written in Indonesian. Its texts, comments, and names are English now; this test keeps it that way.
 
-/** Never on screen: tags and field names for agents, file prefixes, the old group words that are still read. */
-const NOT_UI = [
-  /^\.?(unduhan|pasang)-/, /^aruniklabs-impor-/, /^BATAS_BIAYA:/, /^(hasil|perubahan_git|data_elemen|jawaban|jawaban_sebagian|untuk|tugas|LULUS)$/,
-  /^The data_elemen content/, /^\(\?i\)/, /open \?kode/, /^nama="/,
-];
+/** Common Indonesian words that are not English words or names in the code. */
+const WORDS = new RegExp(`\\b(${`yang tidak untuk dengan dari sudah belum supaya karena jadi hanya atau saat kalau juga masih semua sesi gagal buka tutup bisa akan
+  oleh dalam setiap tiap baris teks pesan perintah tombol berkas nama pilih pilihan daftar judul kolom lama baru hapus simpan tampilan tampilkan dipakai
+  dipilih muncul kosong angka waktu satu dua beberapa bukan seperti sampai sebelum setelah lain hasil jalan jalankan berjalan mulai selesai catatan warna
+  lebar tinggi kiri kanan ikon gambar halaman pengguna kamu sebagai langsung tetap perlu harus bagian pasang unduhan biaya batas izin izinkan tolak
+  salinan folder kerja kerjakan giliran lampiran pratinjau pengaturan jadwal tugas riwayat pencarian cari tambah ubah kirim batal bahasa tentang suara
+  masuk keluar perubahan percakapan jawaban kerangka lembar jendela tema`.split(/\s+/).filter((w) => w !== "folder").join("|")})\\b`, "gi");
 
-const words = (s: string) => s.toLowerCase().match(/[a-z]{3,}/g) ?? [];
+/** Words that stay: agents may still write them, because old conversations have them. */
+const KEPT: Record<string, RegExp> = {
+  "group.rs": /TUGAS|untuk|tugas|LULUS|PERLU|PERBAIKAN|KEPUTUSAN|PILIHAN|baca saja/,
+};
 
-function files(dir: string, end: string): string[] {
-  if (!existsSync(dir)) return [];
+function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
-    if (/^(target|node_modules|tests|gen|dist|release)$/.test(name)) return [];
+    if (/^(target|node_modules|tests|gen|dist|release|icons|installer)$/.test(name)) return [];
     const path = join(dir, name);
-    return statSync(path).isDirectory() ? files(path, end) : path.endsWith(end) ? [path] : [];
+    return statSync(path).isDirectory() ? files(path) : /\.(ts|css|html|rs|mjs|sh)$/.test(name) ? [path] : [];
   });
 }
 
-test("no string of the app is left in Indonesian", async () => {
-  (globalThis as unknown as { MutationObserver?: unknown }).MutationObserver ??= class {
-    observe() {}
-  };
-  const { tr } = await import("../src/renderer/i18n");
-  const { EN } = await import("../src/renderer/i18n-en");
-  const ts = createRequire(resolve("package.json"))("typescript") as typeof import("typescript");
-
-  const english = new Set([...Object.values(EN).flatMap(words), "header", "query"]);
-  const indonesian = new Set(Object.keys(EN).flatMap(words).filter((w) => !english.has(w)));
-  for (const w of "dan yang ini itu untuk dari dengan tidak belum sudah akan bisa ada atau karena supaya agar saat kalau lalu juga masih hanya semua sesi gagal buka tutup".split(" ")) indonesian.add(w);
-  assert.ok(indonesian.size > 500, "the dictionary was read");
-
+test("the source has no Indonesian left", () => {
+  const all = [...files("src"), ...files("../app-tauri")];
+  assert.ok(all.length > 60, `files read: ${all.length}`);
   const left: string[] = [];
-  let seen = 0;
-  const check = (where: string, text: string) => {
-    seen++;
-    if (NOT_UI.some((re) => text.search(re) >= 0)) return;
-    const found = words((text.replace(/<[^<>]*>/g, " "))).filter((w) => indonesian.has(w));
-    if (found.length) left.push(`${where} [${found.slice(0, 4).join(" ")}] ${text.slice(0, 120)}`);
-  };
-
-  // Texts put together from parts, as they reach the screen: every branch of the parts, with a name or a number for what
-  // is only known at run time.
-  type Node = import("typescript").Node;
-  const cross = (parts: string[][]) => parts.reduce((all, next) => all.flatMap((a) => next.map((b) => a + b)).slice(0, 60), [""]);
-  const values = (n: Node, decl: Map<string, Node[]>, depth = 0): string[] => {
-    const of = (x: Node) => values(x, decl, depth);
-    if (ts.isParenthesizedExpression(n)) return of(n.expression);
-    if (ts.isStringLiteralLike(n)) return [n.text];
-    if (ts.isConditionalExpression(n)) return [...of(n.whenTrue), ...of(n.whenFalse)];
-    if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.PlusToken) return cross([of(n.left), of(n.right)]);
-    if (ts.isTemplateExpression(n)) return cross([[n.head.text], ...n.templateSpans.flatMap((s) => [of(s.expression), [s.literal.text]])]);
-    const own = ts.isIdentifier(n) ? decl.get(n.text) : undefined;
-    if (own?.length === 1 && depth < 3 && (ts.isConditionalExpression(own[0]) || ts.isTemplateExpression(own[0]))) return values(own[0], decl, depth + 1);
-    return [/length|count|\bn\b|size|rounds/i.test(n.getText()) && !/join|title|name/.test(n.getText()) ? "3" : "Foo"];
-  };
-
-  for (const file of files("src", ".ts").filter((f) => !f.endsWith("i18n-en.ts"))) {
-    const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true);
-    const decl = new Map<string, Node[]>();
-    const declare = (node: Node): void => {
-      if (ts.isVariableDeclaration(node) && node.initializer && ts.isIdentifier(node.name)) decl.set(node.name.text, [...(decl.get(node.name.text) ?? []), node.initializer]);
-      ts.forEachChild(node, declare);
-    };
-    declare(source);
-    const composed = (n: Node) => ts.isTemplateExpression(n) || (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.PlusToken);
-    const visit = (node: import("typescript").Node): void => {
-      if (ts.isImportDeclaration(node)) return;
-      const where = () => `${file}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}`;
-      if (ts.isStringLiteralLike(node)) check(where(), node.text);
-      else if (ts.isTemplateExpression(node)) check(where(), node.head.text + node.templateSpans.map((s, i) => `X${i}${s.literal.text}`).join(""));
-      const up = node.parent;
-      const part = up && (ts.isTemplateSpan(up) || ts.isConditionalExpression(up) || ts.isParenthesizedExpression(up) || ts.isBinaryExpression(up) || (ts.isCallExpression(up) && up.expression.getText() === "tr"));
-      if (file.includes("renderer") && composed(node) && !part) for (const text of values(node, decl)) check(where(), text);
-      ts.forEachChild(node, visit);
-    };
-    visit(source);
-  }
-  const html = readFileSync("src/renderer/index.html", "utf8").replace(/<!--[\s\S]*?-->/g, "");
-  for (const m of html.matchAll(/>([^<>]+)<|(?:title|aria-label|placeholder|alt)="([^"]*)"/g)) check("index.html", (m[1] ?? m[2]).replace(/&amp;/g, "&").trim());
-  for (const file of files("../app-tauri", ".rs")) {
-    readFileSync(file, "utf8").split(/#\[cfg\(test\)\]\s*mod/)[0].split("\n").forEach((line, n) => {
-      if (/^\s*\/\//.test(line)) return;
-      for (const m of line.matchAll(/"((?:[^"\\]|\\.)*)"/g)) {
-        let i = 0;
-        check(`${file}:${n + 1}`, m[1].replace(/\\"/g, '"').replace(/\\n/g, "\n").replace(/\{[^{}]*\}/g, () => `X${i++}`));
-      }
+  for (const file of all) {
+    const kept = Object.entries(KEPT).find(([name]) => file.endsWith(name))?.[1];
+    readFileSync(file, "utf8").split("\n").forEach((line, i) => {
+      const found = line.match(WORDS);
+      if (found && !kept?.test(line)) left.push(`${file}:${i + 1} [${found.slice(0, 4).join(" ")}] ${line.trim().slice(0, 120)}`);
     });
   }
-  assert.ok(seen > 3000, `strings checked: ${seen}`);
   assert.deepEqual(left, []);
 });

@@ -13,8 +13,8 @@
   <body>
     <aside id="sidebar">
       <div class="brand">
-        <span class="brand-mark"><svg viewBox="0 0 100 100" width="20" height="20" aria-hidden="true"><path d="M12 88V30L34 10V88Z" fill="currentColor"/><path d="M88 12V70L66 90V12Z" fill="currentColor"/><path d="M34 10H52L66 64V90H50L34 34Z" class="mark-accent" fill="currentColor"/></svg><span class="brand-name" data-no-i18n>nayaka</span></span>
-        <button id="quick-search" type="button" class="ghost quick-search" title="Search (Ctrl+K)" aria-label="Search"><span>Search</span><kbd data-no-i18n>Ctrl K</kbd></button>
+        <span class="brand-mark"><svg viewBox="0 0 100 100" width="20" height="20" aria-hidden="true"><path d="M12 88V30L34 10V88Z" fill="currentColor"/><path d="M88 12V70L66 90V12Z" fill="currentColor"/><path d="M34 10H52L66 64V90H50L34 34Z" class="mark-accent" fill="currentColor"/></svg><span class="brand-name" data-raw>nayaka</span></span>
+        <button id="quick-search" type="button" class="ghost quick-search" title="Search (Ctrl+K)" aria-label="Search"><span>Search</span><kbd data-raw>Ctrl K</kbd></button>
       </div>
       <nav id="mc-nav" class="mc-nav" aria-label="Workspace views">
         <button type="button" class="mc-nav-item" data-view="board"><span class="mc-nav-label">Board</span><span class="mc-nav-count" data-count="needs"></span></button>
@@ -22,7 +22,7 @@
         <button type="button" class="mc-nav-item" data-view="grid"><span class="mc-nav-label">Agent grid</span><span class="mc-nav-count" data-count="live"></span></button>
         <button type="button" class="mc-nav-item" data-view="review"><span class="mc-nav-label">Review</span><span class="mc-nav-count" data-count="review"></span></button>
       </nav>
-      <button id="new-toggle" type="button" class="new-toggle" aria-expanded="false" aria-controls="new-session-box"><span>New session</span><kbd data-no-i18n>Ctrl N</kbd></button>
+      <button id="new-toggle" type="button" class="new-toggle" aria-expanded="false" aria-controls="new-session-box"><span>New session</span><kbd data-raw>Ctrl N</kbd></button>
 
       <section id="new-session-box" class="new-session" aria-labelledby="new-title" hidden>
         <h2 id="new-title" class="sr-only">New session</h2>
@@ -112,7 +112,7 @@
         </div>
         <p id="settings-none" class="set-none" hidden>No setting has these words.</p>
       </nav>
-      <nav class="section-nav section-nav-auto" aria-label="Automations &amp; schedules"><h2>Automations &amp; schedules</h2><button type="button" class="section-link" data-section="sched-title">Schedule</button><button type="button" class="section-link" data-section="hook-title">Webhook</button><button type="button" class="section-link" data-section="foreign-title">Old Claude Code and Codex sessions</button></nav>
+      <nav class="section-nav section-nav-auto" aria-label="Automations &amp; schedules"><h2>Automations &amp; schedules</h2><button type="button" class="section-link" data-section="sched-title">Schedule</button><button type="button" class="section-link" data-section="hook-title">Webhooks</button><button type="button" class="section-link" data-section="foreign-title">Old Claude Code and Codex sessions</button></nav>
       <nav class="section-nav section-nav-cost" aria-label="Costs &amp; router"><h2>Costs &amp; router</h2><button type="button" class="section-link" data-section="today-title">Today</button><button type="button" class="section-link" data-section="days-title">Last 14 days</button><button type="button" class="section-link" data-section="usage-title">Usage from agent history</button><button type="button" class="section-link" data-section="router-title">Router for Automatic mode</button></nav>
       <nav class="section-nav section-nav-ext" aria-label="Extensions &amp; MCP"><h2>Extensions &amp; MCP</h2><button type="button" class="section-link" data-section="pl-mine-title">Your plugins</button><button type="button" class="section-link" data-section="pl-detected-title">Detected from agents</button></nav>
       <nav class="nav-group" aria-label="Page">
@@ -159,13 +159,13 @@
           <section class="ext-section" aria-labelledby="hook-title">
             <div class="ext-head">
               <div>
-                <h2 id="hook-title">Webhook</h2>
+                <h2 id="hook-title">Webhooks</h2>
                 <p>Incoming webhooks run an agent when another service sends a request (e.g. GitHub when a new issue opens). Outgoing webhooks notify another service when an agent finishes.</p>
               </div>
               <button id="add-webhook" type="button" class="primary small">Add incoming webhook</button>
             </div>
             <div class="hook-server">
-              <label class="edit-revert"><input id="hook-enabled" type="checkbox" /> Server webhook</label>
+              <label class="edit-revert"><input id="hook-enabled" type="checkbox" /> Webhook server</label>
               <label class="hook-port">Port <input id="hook-port" type="number" min="1024" max="65535" /></label>
               <label class="edit-revert"><input id="hook-public" type="checkbox" /> Accept from other networks (not just this computer)</label>
               <span id="hook-status" class="hook-status"></span>
@@ -447,7 +447,7 @@
             <div class="ext-section">
               <div class="about-head">
                 <svg viewBox="0 0 100 100" width="32" height="32" aria-hidden="true"><path d="M12 88V30L34 10V88Z" fill="currentColor"/><path d="M88 12V70L66 90V12Z" fill="currentColor"/><path d="M34 10H52L66 64V90H50L34 34Z" class="mark-accent" fill="currentColor"/></svg>
-                <div><div class="about-name" data-no-i18n>nayaka</div><div class="ext-desc">by Aruniklabs</div></div>
+                <div><div class="about-name" data-raw>nayaka</div><div class="ext-desc">by Aruniklabs</div></div>
               </div>
               <dl id="about-info" class="about-grid"></dl>
               <details class="about-notes">
@@ -554,7 +554,7 @@
             <div class="pl-filter" role="group" aria-label="Type">
               <button type="button" data-filter="all" aria-pressed="true">All</button>
               <button type="button" data-filter="mcp" aria-pressed="false">Connectors</button>
-              <button type="button" data-filter="skill" aria-pressed="false">Skill</button>
+              <button type="button" data-filter="skill" aria-pressed="false">Skills</button>
             </div>
           </div>
 
@@ -637,8 +637,8 @@
           <button id="show-sidebar" type="button" class="ghost" aria-controls="sidebar" aria-expanded="false" title="Show the session list">Sessions</button>
           <span class="badge" id="header-badge"></span>
           <div>
-            <h1 class="who-name" id="session-title" data-no-i18n></h1>
-            <span class="who-agent" id="session-agent" data-no-i18n></span>
+            <h1 class="who-name" id="session-title" data-raw></h1>
+            <span class="who-agent" id="session-agent" data-raw></span>
             <div class="who-path" id="session-path"></div>
           </div>
           <span class="state-pill" id="session-state"></span>

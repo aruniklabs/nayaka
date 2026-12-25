@@ -1,7 +1,7 @@
 import { noteChip, reviewText, validateNotes, type DiffNote as ReviewComment } from "./views/diff-notes";
 import { ResponseWait } from "./response-wait";
 import { Activity, promptFailure } from "./activity";
-import { alertT, startI18n, tr, uiLocale } from "./i18n";
+import { startKeyText, uiLocale } from "./key-text";
 import { initVoice, readButton } from "./voice";
 import { initDictation } from "./dictation";
 import { initVoicePage } from "./voice-page";
@@ -56,12 +56,12 @@ const TOOL_KIND: Record<string, string> = {
   execute: "Run", think: "Think", fetch: "Fetch", switch_mode: "Mode", other: "Tool",
 };
 
-/** Label pengaturan dalam bahasa Indonesia, berdasarkan kategori dari agent. */
+/** Labels of the session settings, by the category the agent gives. */
 const CONFIG_LABEL: Record<string, string> = {
   model: "Model", thought_level: "Effort", mode: "Permission mode", speed: "Speed",
 };
 
-/** Pilihan yang mematikan pertanyaan izin. Diminta konfirmasi dulu sebelum dipakai. */
+/** Choices that turn permission questions off. The user confirms them first. */
 const RISKY_VALUE = /bypass|yolo|danger|full[-_ ]?access/i;
 
 const TOOL_STATUS: Record<string, string> = {
@@ -76,60 +76,60 @@ interface UiSession {
   state: SessionState;
   listItem: HTMLLIElement;
   dot: HTMLSpanElement;
-  /** Waktu kegiatan terakhir, untuk urutan dan label waktu di daftar. */
+  /** Time of the last activity, for the order and the time label in the list. */
   lastAt: number;
   createdAt: number;
   whenEl: HTMLSpanElement;
-  /** Agent selesai saat sesi tidak sedang dilihat. */
+  /** The agent finished while the session was not in view. */
   unread?: boolean;
   transcript: HTMLDivElement;
-  /** Panel kanan: daftar pengerjaan (rencana + alat) dan log teknis milik sesi ini. */
+  /** Right panel: the work list (plan and tools) and the technical log of this session. */
   work: HTMLDivElement;
-  /** Kelompok pengerjaan untuk giliran yang sedang berjalan. */
+  /** The work group of the current turn. */
   workGroup: { root: HTMLDivElement; plan: HTMLDivElement; tools: HTMLDivElement } | null;
   workCount: number;
   logBody: HTMLPreElement;
   logCount: number;
-  /** Ringkasan langkah di percakapan untuk giliran ini; detailnya ada di panel kanan. */
+  /** Summary of the steps of this turn in the conversation; the details are in the right panel. */
   steps: { button: HTMLButtonElement; ids: Set<string> } | null;
   tab: "work" | "changes" | "log" | "members" | "files";
-  /** Lampiran yang akan ikut di pesan berikutnya. */
+  /** Attachments that go with the next message. */
   draft: AttachmentView[];
-  /** Ada untuk sesi agent terminal (adapter PTY). */
+  /** Set for a session of a terminal agent (PTY adapter). */
   term?: { xterm: Terminal; fit: FitAddon; host: HTMLDivElement };
-  /** Blok terakhir yang masih bisa disambung oleh potongan teks berikutnya. */
+  /** The last block that the next piece of text can still be added to. */
   open: { role: "agent" | "thought"; raw: string; target: HTMLElement; speaker?: string } | null;
-  /** Sesi grup: anggota, cara kerja, dan pengaturan (model, mode izin) per anggota. */
+  /** Group session: members, way of working, and settings (model, permission mode) per member. */
   group?: { members: GroupMemberView[]; settings: GroupSettings; layout: GroupLayout; config: Map<string, ConfigOptionView[]> };
-  /** Grup dengan salinan per agent: salinan anggota yang sedang dilihat di panel Perubahan. */
+  /** Group with a copy per agent: the member whose copy the Changes panel shows. */
   changeMember?: string;
   title?: string;
   pinned?: boolean;
   archived?: boolean;
-  /** Perintah garis miring dari agent. */
+  /** Slash commands of the agent. */
   commands?: { name: string; description: string; hint?: string }[];
-  /** Pesan yang sudah dikirim, untuk dipanggil ulang dengan panah atas. */
+  /** Messages already sent, to call back with the up arrow. */
   sent: string[];
-  /** Antrean pesan yang menunggu giliran. */
+  /** Messages waiting for their turn. */
   queue?: { items: QueuedView[]; paused: boolean; reason?: string };
-  /** Agent bisa menerima sisipan pesan saat bekerja. */
+  /** The agent accepts inserted messages while it works. */
   canSteer?: boolean;
-  /** Bilah "Lanjutkan sesi" di bawah percakapan, kalau agent sesi ini sudah berhenti. */
+  /** The "Continue session" bar under the conversation, when the agent of this session has stopped. */
   resumeBar?: HTMLElement;
-  /** Bagian awal percakapan tersimpan yang belum dipasang ke DOM; dimuat per blok saat digulir ke atas. */
+  /** The start of the saved conversation that is not in the DOM yet; added block by block when scrolling up. */
   older?: DocumentFragment;
-  /** Jawaban tersimpan yang markdown-nya belum dirender; dirender saat bloknya dipasang ke DOM. */
+  /** Saved answers whose markdown is not rendered yet; rendered when their block goes into the DOM. */
   lazyProse?: Map<HTMLElement, { raw: string }>;
-  /** Sesi tersimpan yang percakapannya belum diputar ulang; diputar saat sesi pertama kali dibutuhkan. */
+  /** A saved session whose conversation was not replayed yet; replayed when the session is first needed. */
   pending?: { view: SavedSessionSummary; loading?: Promise<void> };
-  /** Jawaban yang sedang ditulis per anggota grup (mode paralel: beberapa sekaligus). */
+  /** The answer being written, per group member (Parallel: several at once). */
   openBy: Map<string, NonNullable<UiSession["open"]>>;
-  /** Kartu jawaban agent berikutnya mendapat baris meta (nama agent) sekali per giliran. */
+  /** The next answer card gets a meta line (the agent's name), once per turn. */
   metaDue?: boolean;
-  /** Baris meta jawaban giliran ini dan waktu mulainya, untuk durasi "· 3.4s" saat giliran selesai. */
+  /** The meta line of this turn's answer and its start time, for the duration "· 3.4s" when the turn ends. */
   turnMeta?: HTMLElement;
   turnStartedAt?: number;
-  /** Anggota grup yang terakhir mengirim langkah ke panel Pengerjaan. */
+  /** The group member that last sent a step to the Work panel. */
   workSpeaker?: string;
   tools: Map<string, HTMLDivElement>;
   cards: Map<string, HTMLDivElement>;
@@ -138,37 +138,37 @@ interface UiSession {
   /** Last cost the agent reported; known for a saved session too. */
   cost?: UsageView["cost"];
   tokens?: TokenUsageView;
-  /** Ada kalau sesi bekerja di salinan terpisah (git worktree). */
+  /** Set when the session works in a separate copy (git worktree). */
   wt?: StartResult["worktree"];
   changes: ChangedFileView[];
   selectedFile?: string;
   panelOpen: boolean;
-  /** Folder sesi adalah repo Git biasa (tanpa salinan): panel Perubahan membandingkan dengan commit terakhir. */
+  /** The session folder is a plain Git repo (no copy): the Changes panel compares with the last commit. */
   git?: boolean;
-  /** Sumber diff yang sedang ditampilkan di panel Perubahan. */
+  /** The diff source the Changes panel shows. */
   diffSource: DiffSourceView;
-  /** Checkpoint per pesan yang tercatat di percakapan (untuk pilihan "Pesan ke-n"). */
+  /** Checkpoints per message found in the conversation (for the choice "Message n"). */
   checkpointIds: number[];
   commits?: CommitView[];
-  /** Komentar ulasan per baris yang akan ikut di pesan berikutnya. */
+  /** Review comments per line that go with the next message. */
   review: ReviewComment[];
-  /** Nomor pesan yang baru dimulai; dipasang ke gelembung pesan berikutnya. */
+  /** Number of the message that just started; put on the next message bubble. */
   turnMark?: number;
-  /** Sedang mengubah pesan ke-n (Ubah & ulang). */
+  /** Editing message n (Edit and rerun). */
   editTurn?: number;
-  /** Aksi proyek yang sedang berjalan. */
+  /** The project action that is running. */
   action?: string | null;
-  /** Alamat server lokal yang terlihat di keluaran agent atau aksi (untuk Pratinjau). */
+  /** Local server addresses seen in the output of the agent or an action (for Preview). */
   previewUrls?: string[];
-  /** Detail kegagalan terakhir, untuk kartu Board dan tile Agent grid. */
+  /** Details of the last failure, for the Board card and the Agent grid tile. */
   lastError?: string;
-  /** Prompt terakhir gagal (mis. kuota habis) padahal agent masih siap. Hilang saat pesan berikutnya dikirim. */
+  /** The last prompt failed (such as an empty quota) although the agent is still ready. Cleared when the next message is sent. */
   failedPrompt?: string;
-  /** Baris log terakhir, dipakai ringkasan tile tanpa membaca DOM. */
+  /** The last log lines, so a tile can show them without reading the DOM. */
   recentLog: string[];
-  /** Pertanyaan izin yang masih terbuka, beserta pilihan aslinya. */
+  /** Permission questions that are still open, with their original choices. */
   permissions: Map<string, SessionPermission>;
-  /** Kemajuan rencana giliran ini (langkah selesai dari total). */
+  /** Progress of this turn's plan (steps done of all steps). */
   progress?: { step: number; total: number };
 }
 
@@ -182,7 +182,7 @@ const startError = $<HTMLDivElement>("start-error");
 const narrowWorkspace = matchMedia("(max-width: 960px)");
 const sessionList = $<HTMLUListElement>("session-list");
 const scroller = $<HTMLDivElement>("scroller");
-/** Tombol "ke pesan terbaru". Dibuat di sini kalau HTML belum punya; gaya bawaan berbobot 0 (:where) supaya styles.css menang. */
+/** The "to latest message" button. Made here when the HTML has none; its own style has weight 0 (:where), so styles.css wins. */
 const scrollBtn = (document.getElementById("scroll-bottom") as HTMLButtonElement | null) ?? (() => {
   const b = document.createElement("button");
   b.id = "scroll-bottom";
@@ -193,7 +193,7 @@ const scrollBtn = (document.getElementById("scroll-bottom") as HTMLButtonElement
   b.innerHTML = `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5"/></svg>`;
   scroller.after(b);
   const css = document.createElement("style");
-  // Absolut di .chat, 12 px di atas dasar #scroller (--scroll-btn-bottom diisi syncScrollBtn): tidak mengubah layout.
+  // Absolute in .chat, 12 px above the bottom of #scroller (syncScrollBtn sets --scroll-btn-bottom): the layout does not change.
   css.textContent = `:where(.chat){position:relative}:where(#scroll-bottom){position:absolute;z-index:20;right:16px;bottom:calc(var(--scroll-btn-bottom,0px) + 12px);width:36px;height:36px;padding:0;border-radius:50%;display:grid;place-items:center}:where(#scroll-bottom[hidden]){display:none}`;
   document.head.prepend(css);
   return b;
@@ -252,12 +252,12 @@ let folder: string | null = null;
 let agents: AgentInfo[] = [];
 let selectedAgent: AgentInfo | null = null;
 
-// ---------- Utilitas DOM ----------
+// ---------- DOM helpers ----------
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   if (className) node.className = className;
-  if (text !== undefined) node.textContent = text; // selalu textContent, tidak pernah innerHTML
+  if (text !== undefined) node.textContent = text; // always textContent, never innerHTML
   return node;
 }
 
@@ -325,7 +325,7 @@ function basename(p: string): string {
 
 const openLink = (href: string) => void mao.openExternal(href);
 
-// ---------- Sesi baru ----------
+// ---------- New session ----------
 
 let agentTip: HTMLDivElement | null = null;
 let agentTipTarget: HTMLElement | null = null;
@@ -428,7 +428,7 @@ function localStorageSet(key: string, value: string): void {
   try {
     localStorage.setItem(key, value);
   } catch {
-    // Penyimpanan tidak tersedia; pilihan hanya berlaku sampai aplikasi ditutup.
+    // No storage; the choice only lasts until the app closes.
   }
 }
 
@@ -501,7 +501,7 @@ function renderPicker(): void {
   syncStart();
 }
 
-// Sesi baru: satu agent, atau grup berisi beberapa agent ACP.
+// New session: one agent, or a group of several ACP agents.
 let newMode: "single" | "group" = localStorageGet("new-mode") === "group" ? "group" : "single";
 let groupPick: AgentId[] = [];
 const modeButtons = { single: $<HTMLButtonElement>("mode-single"), group: $<HTMLButtonElement>("mode-group") };
@@ -514,7 +514,7 @@ separateWt.addEventListener("change", () => {
   syncSeparate();
 });
 
-/** Pilihan "salinan per agent" hanya untuk grup di folder Git; kalau dipilih, pilihan salinan bersama tidak dipakai. */
+/** "A copy per agent" is only for groups in a Git folder; when chosen, the choice of one shared copy is not used. */
 function syncSeparate(): void {
   const usable = !!repo?.gitAvailable && !!repo.isRepo && !!repo.hasCommits && !!repo.branch;
   separateChoice.hidden = newMode !== "group" || !folder;
@@ -546,7 +546,7 @@ function toggleGroupPick(a: AgentInfo): void {
   renderPicker();
 }
 
-/** Teks tombol mulai, pilihan riwayat proyek, dan ringkasan pilihan saat daftar diciutkan. */
+/** Text of the start button, the project history choice, and a summary of the choices when the list is collapsed. */
 function syncStart(): void {
   const group = newMode === "group";
   if (group) {
@@ -560,7 +560,7 @@ function syncStart(): void {
     startBtn.textContent = "Start session";
   }
   syncSeparate();
-  // Riwayat proyek hanya untuk sesi satu agent ACP.
+  // Project history is only for sessions with one ACP agent.
   const noMemory = group || !selectedAgent || !!selectedAgent.cli;
   shareMemory.disabled = noMemory;
   shareMemory.closest("label")?.classList.toggle("is-off", noMemory);
@@ -568,7 +568,7 @@ function syncStart(): void {
   updateStart();
 }
 
-// Daftar agent bisa diciutkan. Saat ciut, hanya agent yang sedang dipilih yang terlihat di tombolnya.
+// The agent list can be collapsed. Then its button only shows the chosen agent.
 const agentsToggle = $<HTMLButtonElement>("agents-toggle");
 const agentGroup = $<HTMLDivElement>("agent-group");
 const agentsCurrent = $<HTMLSpanElement>("agents-current");
@@ -634,7 +634,7 @@ shareMemory.addEventListener("change", () => {
   if (folder) localStorage.setItem(`share-memory:${folder}`, String(shareMemory.checked));
 });
 
-// ---------- Salinan terpisah (git worktree) ----------
+// ---------- Separate copy (git worktree) ----------
 
 let repo: RepoStatus | null = null;
 
@@ -694,7 +694,7 @@ initGitBtn.addEventListener("click", async () => {
 });
 
 function cleanError(err: unknown): string {
-  return tr(String(err).replace(/^Error: (Error invoking remote method '[^']+': )?(Error: )?/, ""));
+  return String(err).replace(/^Error: (Error invoking remote method '[^']+': )?(Error: )?/, "");
 }
 
 startBtn.addEventListener("click", async () => {
@@ -756,7 +756,7 @@ function addSession(key: string, agent: AgentInfo, cwd: string, wt?: StartResult
   const meta = el("div", "meta");
   const actionLabel = el("span", "session-action-label");
   actionLabel.hidden = true;
-  actionLabel.setAttribute("data-no-i18n", ""); // sudah diterjemahkan lewat tr(); judul alat dari agent apa adanya
+  actionLabel.setAttribute("data-raw", ""); // tool titles from the agent stay as they are
   meta.append(el("span", "s-title", agent.name), el("span", "folder", wt ? `${basename(cwd)} · copy` : basename(cwd)));
   meta.append(actionLabel, el("span", "jump-hint", "click to jump"));
   const more = el("button", "session-more");
@@ -812,14 +812,14 @@ function addSession(key: string, agent: AgentInfo, cwd: string, wt?: StartResult
     s.panelOpen = !!wt && !narrowWorkspace.matches;
   }
   if (!wt && !terminal) {
-    // Folder Git biasa: panel Perubahan tetap bisa dipakai (dibandingkan dengan commit terakhir).
+    // A plain Git folder: the Changes panel still works (compared with the last commit).
     mao.repoStatus(cwd).then((r) => {
       s.git = !!(r.isRepo && r.hasCommits);
       if (s.git && s.key === activeKey) renderSide(s);
     }).catch(() => undefined);
   }
   sessions.set(key, s);
-  // Event bisa tiba sebelum startSession selesai; putar ulang yang tertunda.
+  // Events can arrive before startSession is done; replay the ones that waited.
   for (const e of early.get(key) ?? []) {
     trackResponseWait(s, e.event, e.speaker);
     apply(s, e.event, e.speaker);
@@ -878,7 +878,7 @@ function activate(key: string): void {
   promptEl.focus();
 }
 
-// ---------- Sesi agent terminal (adapter PTY) ----------
+// ---------- Sessions of terminal agents (PTY adapter) ----------
 
 const TERM_THEME = {
   background: "#1b1f23", foreground: "#e8e8e3", cursor: "#4fa7a0", cursorAccent: "#1b1f23",
@@ -909,7 +909,7 @@ function createTerminal(s: UiSession): NonNullable<UiSession["term"]> {
   new ResizeObserver(() => {
     if (s.key === activeKey || s.key === splitKey) fitTerminal(s);
   }).observe(host);
-  // Ukuran pertama sekaligus menjalankan programnya.
+  // The first size also starts the program.
   requestAnimationFrame(() => {
     fit.fit();
     void mao.ptyResize(s.key, xterm.cols, xterm.rows).catch((err) => append(s, el("div", "note error", cleanError(err))));
@@ -922,7 +922,7 @@ function fitTerminal(s: UiSession): void {
   try {
     s.term.fit.fit();
   } catch {
-    // tampilan belum siap
+    // the view is not ready yet
   }
 }
 
@@ -962,11 +962,11 @@ function refreshHeader(): void {
   previewBtn.hidden = !!s.term;
   actionsBtn.title = s.action ? `Action: ${s.action}` : "Actions";
   actionsBtn.classList.toggle("is-running", !!s.action);
-  // Chip folder kerja (desain rombak-v1: chip branch/worktree di header); jalur lengkap di tooltip.
+  // Chip with the working folder in the header; the full path is in the tooltip.
   raw(pathEl).textContent = basename(s.cwd) || s.cwd;
   pathEl.title = s.cwd;
   renderActivity(s);
-  // Sesi terminal: Hentikan = Ctrl+C ke program.
+  // Terminal session: Stop sends Ctrl+C to the program.
   cancelBtn.disabled = s.term ? s.state !== "ready" : s.state !== "busy";
   cancelBtn.title = s.term ? "Send Ctrl+C to the program" : "";
   if (s.term) s.term.xterm.options.disableStdin = s.state !== "ready";
@@ -991,7 +991,7 @@ function refreshHeader(): void {
   renderSide(s);
 }
 
-// ---------- Panel kanan: Pengerjaan, Perubahan, Log ----------
+// ---------- Right panel: Work, Changes, Log ----------
 
 function renderSide(s: UiSession): void {
   if (s.tab === "changes" && !hasChanges(s)) s.tab = s.term ? "log" : "work";
@@ -1021,20 +1021,20 @@ const filesView = $<HTMLDivElement>("files-view");
 const filesStatus = $<HTMLDivElement>("files-status");
 let filesFor = "";
 
-/** Pohon hanya dibangun ulang saat sesi atau anggota berganti, supaya folder yang terbuka tidak menutup sendiri. */
+/** The tree is only rebuilt when the session or member changes, so open folders do not close by themselves. */
 function renderFilesPane(s: UiSession, force = false): void {
   const member = s.changeMember;
   const id = `${s.key}|${member ?? ""}`;
   if (!force && id === filesFor) return;
   filesFor = id;
   filesStatus.textContent = "";
-  // Hasil yang datang setelah berganti sesi tidak ditulis ke panel sesi lain.
+  // A result that arrives after switching sessions is not written to the panel of another session.
   const report = (text: string) => { if (activeKey === s.key) filesStatus.textContent = text; };
   filesView.replaceChildren(fileTree(
     (rel) => mao.listDir(s.key, rel, member),
     (rel) => void editFile(s, rel, member, true, report),
     (err) => {
-      filesFor = ""; // coba lagi pada tampilan berikutnya
+      filesFor = ""; // try again the next time it is shown
       report(cleanError(err));
     },
   ));
@@ -1122,7 +1122,7 @@ $<HTMLButtonElement>("close-side").addEventListener("click", () => {
   toggleSideBtn.focus();
 });
 
-// ---------- Panel kiri dan kanan: geser lebar, layar penuh ----------
+// ---------- Left and right panel: drag the width, full screen ----------
 
 const sideEl = $<HTMLElement>("side");
 const fullSideBtn = $<HTMLButtonElement>("full-side");
@@ -1134,7 +1134,7 @@ function setSideFull(on: boolean): void {
   fullSideBtn.setAttribute("aria-label", on ? "Exit full screen" : "Full screen");
 }
 fullSideBtn.addEventListener("click", () => setSideFull(!document.body.classList.contains("side-full")));
-// Panel ditutup (atau pindah ke sesi tanpa panel): keluar dari layar penuh.
+// The panel closed (or the session has no panel): leave full screen.
 new MutationObserver(() => {
   if (sideEl.hidden) setSideFull(false);
 }).observe(sideEl, { attributes: true, attributeFilter: ["hidden"] });
@@ -1147,12 +1147,12 @@ document.addEventListener("keydown", (ev) => {
 
 interface ResizeSpec {
   handle: HTMLElement;
-  /** Variabel CSS lebar di <body>. */
+  /** CSS variable of the width, on <body>. */
   cssVar: string;
   storeKey: string;
   min: number;
   max: () => number;
-  /** Lebar bertambah saat ditarik ke kanan (panel kiri) atau ke kiri (panel kanan). */
+  /** The width grows when dragged to the right (left panel) or to the left (right panel). */
   grows: "right" | "left";
   current: () => number;
 }
@@ -1220,7 +1220,7 @@ setupResizer({
   current: () => sideEl.getBoundingClientRect().width,
 });
 
-/** Kelompok pengerjaan untuk giliran yang sedang berjalan; dibuat saat dibutuhkan. */
+/** The work group of the current turn; made when needed. */
 function workGroup(s: UiSession, title?: string): NonNullable<UiSession["workGroup"]> {
   if (s.workGroup && !title) return s.workGroup;
   s.work.querySelector(".side-empty")?.remove();
@@ -1242,7 +1242,7 @@ function keepSideBottom(s: UiSession, pane: HTMLElement, run: () => void): void 
   if (atBottom && s.key === activeKey) pane.scrollTop = pane.scrollHeight;
 }
 
-/** Satu baris ringkas di percakapan: "4 langkah", bisa diklik untuk membuka panel Pengerjaan. */
+/** One short line in the conversation, "4 steps"; a click opens the Work panel. */
 function updateSteps(s: UiSession, toolCallId: string): void {
   if (!s.steps) {
     const button = el("button", "steps");
@@ -1275,15 +1275,15 @@ function renderSteps(s: UiSession): void {
   st.button.dataset.failed = String(failed > 0);
 }
 
-// ---------- Panel Perubahan ----------
+// ---------- Changes panel ----------
 
-/** Pemilih salinan anggota di panel Perubahan (grup dengan salinan per agent). */
+/** Chooses whose copy the Changes panel shows (group with a copy per agent). */
 const changesMembers = el("div", "changes-members");
 changesMembers.setAttribute("role", "radiogroup");
 changesMembers.setAttribute("aria-label", "Agent transcript");
 panes.changes.prepend(changesMembers);
 
-/** Panel Perubahan tersedia: sesi memakai salinan, atau foldernya repo Git. */
+/** The Changes panel is there when the session uses a copy or its folder is a Git repo. */
 function hasChanges(s: UiSession): boolean {
   return !!(s.wt || s.git);
 }
@@ -1383,7 +1383,7 @@ function renderFileList(s: UiSession): void {
       if (f.added === null) num.textContent = "binary";
       else num.append(el("span", "plus", `+${f.added}`), el("span", "minus", `-${f.removed}`));
       const path = el("span", "fpath");
-      path.append(el("bdi", undefined, f.path)); // bdi: path tetap terbaca utuh walau dipotong dari kiri
+      path.append(el("bdi", undefined, f.path)); // bdi: the path stays readable although it is cut on the left
       li.append(mark, path, num);
       li.addEventListener("click", () => {
         s.selectedFile = f.path;
@@ -1414,7 +1414,7 @@ function previewKind(path: string): PreviewKind | null {
   return null;
 }
 
-/** Pratinjau file di panel Perubahan: gambar dan Markdown di sini, PDF di jendela sendiri. */
+/** File preview in the Changes panel: images and Markdown here, PDF in its own window. */
 async function showPreview(s: UiSession, path: string, kind: PreviewKind): Promise<void> {
   const bar = el("div", "preview-bar");
   const back = el("button", "ghost small", "Back to diff");
@@ -1473,7 +1473,7 @@ async function showDiff(s: UiSession, path: string): Promise<void> {
 
 interface DiffRow { cls: "hunk" | "add" | "del" | "ctx" | "meta"; a: string; b: string; text: string }
 
-/** Membaca patch unified menjadi baris berisi nomor baris lama dan baru. */
+/** Reads a unified patch into lines with their old and new line numbers. */
 function parseDiffRows(patch: string, truncated: boolean): DiffRow[] {
   const rows: DiffRow[] = [];
   let oldNo = 0;
@@ -1488,7 +1488,7 @@ function parseDiffRows(patch: string, truncated: boolean): DiffRow[] {
       rows.push({ cls: "hunk", a: "", b: "", text: line });
       continue;
     }
-    if (!inHunk) continue; // lewati kepala diff (diff --git, index, ---, +++)
+    if (!inHunk) continue; // skip the diff header (diff --git, index, ---, +++)
     if (line.startsWith("+")) rows.push({ cls: "add", a: "", b: String(newNo++), text: line.slice(1) });
     else if (line.startsWith("-")) rows.push({ cls: "del", a: String(oldNo++), b: "", text: line.slice(1) });
     else if (line.startsWith(" ")) rows.push({ cls: "ctx", a: String(oldNo++), b: String(newNo++), text: line.slice(1) });
@@ -1502,7 +1502,7 @@ function diffLayoutPref(): "unified" | "split" {
   return localStorageGet("diff-layout") === "split" ? "split" : "unified";
 }
 
-/** Menampilkan diff sebagai tabel: bertumpuk (unified) atau berdampingan (split), sesuai Pengaturan. */
+/** Shows the diff as a table: unified or split, as chosen in Settings. */
 function renderDiff(patch: string, truncated: boolean, s?: UiSession, path?: string): HTMLElement {
   if (/^Binary files /m.test(patch)) return el("div", "diff-empty", "Binary file. No text preview available.");
   const rows = parseDiffRows(patch, truncated);
@@ -1544,7 +1544,7 @@ function renderDiff(patch: string, truncated: boolean, s?: UiSession, path?: str
     }
     return table;
   }
-  // Berdampingan: baris hapus dan tambah yang berurutan dipasangkan kiri-kanan.
+  // Split: removed and added lines that follow each other are paired left and right.
   const half = (tr: HTMLTableRowElement, r: DiffRow | undefined, side: "old" | "new") => {
     const ln = tr.insertCell(); ln.className = "ln";
     const code = tr.insertCell(); code.className = "code";
@@ -1595,7 +1595,7 @@ $<HTMLButtonElement>("refresh-changes").addEventListener("click", () => {
   if (s) void loadChanges(s);
 });
 
-// ---------- Sumber diff, ulasan per baris, buka file, Git ----------
+// ---------- Diff source, review per line, open file, Git ----------
 
 const diffSourceEl = $<HTMLSelectElement>("diff-source");
 const openFileBtn = $<HTMLButtonElement>("open-file");
@@ -1609,7 +1609,7 @@ function sourceKey(v: DiffSourceView): string {
   return v.kind;
 }
 
-/** Diff yang ditampilkan menunjukkan isi file saat ini (bukan pesan lama atau commit lama). */
+/** The diff on screen shows the files as they are now (not an old message or commit). */
 function viewingNow(s: UiSession): boolean {
   return s.diffSource.kind === "all" || s.diffSource.kind === "uncommitted";
 }
@@ -1692,7 +1692,7 @@ function openReviewForm(s: UiSession, tr: HTMLTableRowElement, at: Omit<ReviewCo
   });
 }
 
-/** Isi baris ulasan tetap selebar panel dan menempel di kiri, walau tabel diff lebih lebar (baris kode panjang). */
+/** A review row stays as wide as the panel and sticks to the left, also when the diff table is wider (long code lines). */
 function reviewBox(...children: HTMLElement[]): HTMLElement {
   const box = el("div", "review-box");
   box.style.width = `${Math.max(200, diffView.clientWidth - 24)}px`;
@@ -1703,7 +1703,7 @@ function reviewBox(...children: HTMLElement[]): HTMLElement {
 function reviewNoteRow(s: UiSession, c: ReviewComment): HTMLTableRowElement {
   const tr = document.createElement("tr");
   tr.className = "review-note";
-  tr.dataset.noI18n = "";
+  tr.dataset.raw = "";
   const td = tr.insertCell();
   td.colSpan = 4;
   const del = el("button", "ghost small", "Remove");
@@ -1783,7 +1783,7 @@ async function addOwnAgent(): Promise<void> {
   })));
 }
 
-/** Menambah agent yang berjalan di komputer lain lewat SSH. */
+/** Adds an agent that runs on another computer over SSH. */
 async function addSshAgentFlow(): Promise<void> {
   const f = {
     name: field("Agent name", false, "Claude on a server"),
@@ -1797,7 +1797,7 @@ async function addSshAgentFlow(): Promise<void> {
   const body = el("div", "dialog-body");
   body.append(
     ...Object.values(f).map((x) => x.wrap),
-    el("p", "dialog-note", "Login uses your own SSH key or ssh-agent (no passwords). The agent works on that remote computer, so turn off \"Work in a separate copy\" when starting a session. The agent must already be installed on the server."),
+    el("p", "dialog-note", "The login uses your own SSH key or ssh-agent (no passwords). The agent works on that remote computer, so turn off \"Work in a separate copy\" when starting a session. The agent must already be installed on the server."),
   );
   await modal("Agent over SSH", body, "Add", false, () => addAgent(() => mao.addSshAgent({
     name: f.name.input.value, host: f.host.input.value, user: f.user.input.value, port: f.port.input.value,
@@ -1805,7 +1805,7 @@ async function addSshAgentFlow(): Promise<void> {
   })));
 }
 
-// ---- Bandingkan hasil antar agent ----
+// ---- Compare the results of agents ----
 
 async function openComparePanel(s: UiSession | undefined): Promise<void> {
   const members = s?.group?.layout === "separate" ? s.group.members.filter((m) => m.worktree) : [];
@@ -1822,7 +1822,7 @@ async function openComparePanel(s: UiSession | undefined): Promise<void> {
   for (const { m, files, err } of results) {
     const col = el("div", "cmp-col");
     const { add, del } = stat(files);
-    col.append(el("div", "cmp-name", m.name), el("div", "cmp-sum", err || `${files.length} file · +${add} −${del}`));
+    col.append(el("div", "cmp-name", m.name), el("div", "cmp-sum", err || `${files.length} ${files.length === 1 ? "file" : "files"} · +${add} −${del}`));
     const ul = el("div", "cmp-files");
     for (const f of files) {
       const row = el("div", "cmp-file" + ((touched.get(f.path) ?? 0) > 1 ? " shared" : ""), f.path);
@@ -1851,7 +1851,7 @@ async function openComparePanel(s: UiSession | undefined): Promise<void> {
   await shown;
 }
 
-// ---- GitHub: isu, PR, dan CI ----
+// ---- GitHub: issues, PRs, and CI ----
 
 const CI_LABEL: Record<string, string> = { success: "CI passing", failure: "CI failing", pending: "CI running", none: "No CI" };
 
@@ -1904,12 +1904,12 @@ async function openGithubPanel(s: UiSession | undefined): Promise<void> {
   await shown;
 }
 
-// ---- Editor file ----
+// ---- File editor ----
 
-/** Konfirmasi bergaya aplikasi (menggantikan window.confirm milik sistem). Fokus awal di Batal. */
+/** A confirmation in the style of the app (instead of window.confirm of the system). Cancel has the focus first. */
 function confirmDialog(title: string, message: string, okLabel: string): Promise<boolean> {
   const body = el("div", "dialog-body");
-  body.append(el("p", "dialog-message", tr(message)));
+  body.append(el("p", "dialog-message", message));
   return modal(title, body, okLabel);
 }
 
@@ -2077,7 +2077,7 @@ gitMenuBtn.addEventListener("click", () => {
   }], true);
 });
 
-// ---- Ubah pesan lama lalu ulang ----
+// ---- Edit an old message and rerun ----
 
 function renderEditBanner(s: UiSession): void {
   if (s.editTurn === undefined) {
@@ -2121,7 +2121,7 @@ function startEdit(s: UiSession, turn: number, text: string): void {
 }
 
 function markRewound(s: UiSession, turn: number): void {
-  // Penandaan berjalan sampai akhir percakapan, jadi pesan lama yang belum dipasang harus ikut.
+  // The marking runs to the end of the conversation, so old messages that are not in the DOM yet must be added.
   if (!s.transcript.querySelector(`.turn-user[data-turn="${turn}"]`)) revealOlder(s, Infinity);
   const start = s.transcript.querySelector<HTMLElement>(`.turn-user[data-turn="${turn}"]`);
   if (!start) return;
@@ -2179,14 +2179,14 @@ discardBtn.addEventListener("click", async () => {
   await loadChanges(s);
 });
 
-// ---------- Menu melayang (popover) ----------
+// ---------- Floating menu (popover) ----------
 
 interface MenuItem {
   label: string;
   /** The label and description are the user's own text. */
   own?: boolean;
   desc?: string;
-  /** Teks di kanan baris, mis. nilai yang sedang dipilih. */
+  /** Text on the right of the row, such as the chosen value. */
   value?: string;
   checked?: boolean;
   tag?: string;
@@ -2194,7 +2194,7 @@ interface MenuItem {
   shortcut?: string;
   iconName?: keyof typeof ICONS;
   disabled?: boolean;
-  /** Baris yang membuka sub-menu di samping. */
+  /** A row that opens a submenu at its side. */
   submenu?: () => MenuSection[];
   onSelect?: () => void;
 }
@@ -2213,7 +2213,7 @@ function closePopover(): void {
   popAnchor = null;
 }
 
-/** Menaruh panel di atas jangkar (atau di sampingnya untuk sub-menu), tetap di dalam jendela. */
+/** Puts a panel above its anchor (or beside it for a submenu), inside the window. */
 function placePanel(panel: HTMLElement, rect: DOMRect, side: "above" | "beside", alignRight = false): void {
   const pad = 8;
   const w = panel.offsetWidth;
@@ -2318,7 +2318,7 @@ function openSubmenu(parent: HTMLElement, row: HTMLElement, sections: MenuSectio
   placePanel(panel, new DOMRect(pr.left, rr.top, pr.width, rr.height + Math.max(0, panel.offsetHeight - rr.height)), "beside");
 }
 
-/** Membuka menu di atas tombol. Klik tombol yang sama lagi menutupnya. */
+/** Opens a menu above the button. A second click on the same button closes it. */
 function openMenu(anchor: HTMLElement, sections: MenuSection[] | HTMLElement, alignRight = false): void {
   if (popAnchor === anchor) {
     closePopover();
@@ -2350,7 +2350,7 @@ document.addEventListener("keydown", (ev) => {
 });
 window.addEventListener("resize", closePopover);
 
-// ---------- Pengaturan sesi: model, upaya, mode izin, lainnya ----------
+// ---------- Session settings: model, effort, permission mode, others ----------
 
 let controlsFor: { key: string; config: ConfigOptionView[]; disabled: boolean } | null = null;
 
@@ -2359,7 +2359,7 @@ function optionName(opt: ConfigOptionView): string {
   return opt.options.find((o) => o.value === String(opt.currentValue))?.name ?? String(opt.currentValue);
 }
 
-/** Tanda "Direkomendasikan" / peringatan diambil dari deskripsi yang dikirim agent. */
+/** The "Recommended" mark and the warnings come from the description the agent sends. */
 function optionTag(desc: string | undefined): { tag?: string; tagWarn?: boolean } {
   if (!desc) return {};
   if (/recommend|direkomendasikan|default/i.test(desc)) return { tag: "Recommended" };
@@ -2481,7 +2481,7 @@ async function changeConfig(s: UiSession, opt: ConfigOptionView, value: string |
   }
 }
 
-// ---------- Penggunaan konteks dan biaya ----------
+// ---------- Context use and cost ----------
 
 function formatTokens(n: number): string {
   if (n < 1000) return String(n);
@@ -2593,7 +2593,7 @@ usageBtn.addEventListener("click", () => {
   openMenu(usageBtn, panel, true);
 });
 
-// ---------- Lampiran ----------
+// ---------- Attachments ----------
 
 const KIND_ICON: Record<AttachmentView["kind"], keyof typeof ICONS> = { image: "image", text: "file", file: "file", folder: "folder" };
 const KIND_LABEL: Record<AttachmentView["kind"], string> = { image: "Image", text: "Text file", file: "File", folder: "Folder" };
@@ -2707,11 +2707,11 @@ composerBox.addEventListener("drop", async (ev) => {
     append(s, el("div", "note error", cleanError(err)));
   }
 });
-// Menjatuhkan file di luar kotak tulis tidak boleh membuka file itu di jendela aplikasi.
+// A file dropped outside the message box must not open in the app window.
 window.addEventListener("dragover", (ev) => ev.preventDefault());
 window.addEventListener("drop", (ev) => ev.preventDefault());
 
-// ---------- Event dari agent ----------
+// ---------- Events from the agent ----------
 
 function renderActivity(s: UiSession): void {
   const label = s.activity?.label(Date.now());
@@ -2722,7 +2722,7 @@ function renderActivity(s: UiSession): void {
 
 function createResponseWaitBanner(before: Element) {
   const root = el("div", "response-wait");
-  root.setAttribute("data-no-i18n", "");
+  root.setAttribute("data-raw", "");
   const announcement = el("div", "sr-only");
   announcement.setAttribute("role", "status");
   announcement.setAttribute("aria-live", "polite");
@@ -2813,10 +2813,10 @@ async function onEvent({ sessionKey, event, speaker }: SessionEvent): Promise<vo
 }
 
 function append(s: UiSession, node: HTMLElement): void {
-  // Sesi terminal tidak punya percakapan; catatan aplikasi masuk ke tab Log.
+  // A terminal session has no conversation; notes of the app go to the Log tab.
   if (s.term) {
     if (s.logCount === 0) s.logBody.replaceChildren();
-    s.logBody.append(`[Nayaka] ${tr(node.textContent ?? "")}\n`);
+    s.logBody.append(`[Nayaka] ${node.textContent ?? ""}\n`);
     s.logCount += 1;
     if (s.state === "error" || node.classList.contains("error")) {
       s.panelOpen = true;
@@ -2824,7 +2824,7 @@ function append(s: UiSession, node: HTMLElement): void {
     }
     return;
   }
-  // Saat sesi tersimpan diputar ulang, membaca posisi gulir memaksa layout ulang tiap event.
+  // While a saved session is replayed, reading the scroll position would force a layout for every event.
   const atBottom = !restoring && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 60;
   s.transcript.append(node);
   if (atBottom && s.key === activeKey) scroller.scrollTop = scroller.scrollHeight;
@@ -2836,7 +2836,7 @@ function keepBottom(s: UiSession, wasAtBottom: boolean): void {
   if (s.key === activeKey) syncScrollBtn();
 }
 
-/** Baris terakhir jawaban agent masuk ke log ringkas, supaya tile Grid dan Terminal menampilkan output nyata. */
+/** The last lines of an answer go into the short log, so Grid tiles and Terminal show real output. */
 function logReply(s: UiSession, open: UiSession["open"] | undefined, who?: string): void {
   if (open?.role !== "agent") return;
   const line = open.raw.trim().split("\n").map((x) => x.trim()).filter(Boolean).pop();
@@ -2847,9 +2847,9 @@ function logReply(s: UiSession, open: UiSession["open"] | undefined, who?: strin
 }
 
 function appendText(s: UiSession, role: "agent" | "thought", text: string, speaker?: string): void {
-  // Saat sesi tersimpan diputar ulang, membaca posisi gulir memaksa layout ulang tiap event.
+  // While a saved session is replayed, reading the scroll position would force a layout for every event.
   const atBottom = !restoring && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 60;
-  // Grup: tiap anggota punya gelembung jawabannya sendiri, jadi jawaban yang ditulis bersamaan tidak tercampur.
+  // Group: each member has its own answer bubble, so answers written at the same time do not mix.
   const mine = speaker ? s.openBy.get(speaker) : undefined;
   if (mine && mine.role === role) {
     s.open = mine;
@@ -2869,10 +2869,10 @@ function appendText(s: UiSession, role: "agent" | "thought", text: string, speak
       main.append(el("div", "speaker", member.name), prose);
       turn.append(b, main);
     } else if (s.metaDue !== false) {
-      // Kartu jawaban pertama di giliran ini: baris meta "<Agent>" (durasi ditambahkan saat giliran selesai).
+      // The first answer card of this turn: the meta line "<Agent>" (the duration is added when the turn ends).
       const main = el("div", "turn-main");
       const meta = el("div", "turn-meta", s.agent.name);
-      meta.setAttribute("data-no-i18n", "");
+      meta.setAttribute("data-raw", "");
       main.append(meta, prose);
       turn.append(badge(s.agent), main);
       s.metaDue = false;
@@ -2906,7 +2906,7 @@ function toolIcon(status: string | undefined): SVGSVGElement {
     case "completed": return icon("check");
     case "failed": return icon("cross");
     case "interrupted":
-    case "cancelled": return icon("cross"); // r28: set by main when a turn is cancelled mid-tool
+    case "cancelled": return icon("cross"); // set by main when a turn is cancelled mid-tool
     case "in_progress": return icon("spinner", 16, "spin");
     default: return icon("clock");
   }
@@ -2916,7 +2916,7 @@ function apply(s: UiSession, e: UiEvent, speaker?: string): void {
   const failed = e.kind === "notice" && e.level === "error" ? promptFailure(e.text) : undefined;
   if (failed && !restoring) s.failedPrompt = failed;
   else if ((e.kind === "message" && e.role === "user") || (e.kind === "state" && e.state === "closed" && !speaker)) s.failedPrompt = undefined;
-  // Kartu izin atau login memotong jawaban anggota itu; teks berikutnya masuk gelembung baru di bawah kartu.
+  // A permission or login card cuts the answer of that member; the next text goes into a new bubble under the card.
   if (speaker && (e.kind === "permission" || e.kind === "auth")) s.openBy.delete(speaker);
   if ((s.group || e.kind === "group") && applyGroup(s, e, speaker)) {
     if (s.key === activeKey) refreshHeader();
@@ -3010,9 +3010,9 @@ function apply(s: UiSession, e: UiEvent, speaker?: string): void {
     case "message":
       if (e.role === "user") {
         const turn = el("div", "turn-user");
-        // Baris meta kartu pesan: "You · 11:20". Saat sesi diputar ulang waktunya tidak diketahui, jadi hanya "You".
+        // Meta line of a message card: "You · 11:20". The time is unknown when a session is replayed, so it is only "You".
         const meta = el("div", "turn-meta", restoring ? "You" : `You · ${new Date().toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" })}`);
-        meta.setAttribute("data-no-i18n", "");
+        meta.setAttribute("data-raw", "");
         turn.append(meta);
         s.metaDue = true;
         s.turnMeta = undefined;
@@ -3028,7 +3028,7 @@ function apply(s: UiSession, e: UiEvent, speaker?: string): void {
         }
         if (e.text) {
           const body = el("div", undefined, e.text);
-          body.dataset.noI18n = "";
+          body.dataset.raw = "";
           turn.append(body);
         }
         if (!e.steered && s.turnMark !== undefined) {
@@ -3055,7 +3055,7 @@ function apply(s: UiSession, e: UiEvent, speaker?: string): void {
         }
         s.open = null;
         s.openBy.clear();
-        // Pesan sisipan bagian dari giliran yang sama: langkahnya tetap di kelompok yang sedang berjalan.
+        // An inserted message is part of the same turn: its steps stay in the current group.
         if (!e.steered) {
           s.steps = null;
           s.workSpeaker = undefined;
@@ -3097,7 +3097,7 @@ function apply(s: UiSession, e: UiEvent, speaker?: string): void {
     }
 
     case "plan": {
-      // Rencana selalu dikirim utuh; ganti isi rencana di kelompok giliran ini.
+      // A plan always arrives whole; replace the plan in the group of this turn.
       const group = speakerWork(s, speaker);
       const list = el("ol", "plan-list");
       for (const p of e.entries) {
@@ -3134,7 +3134,7 @@ function apply(s: UiSession, e: UiEvent, speaker?: string): void {
         const name = opt.kind === "allow_once" && opt.name === "Allow" ? "Allow once" : opt.name; // same words as Board
         const b = el("button", cls, name);
         b.type = "button";
-        b.setAttribute("data-no-i18n", ""); // label dari agent ditampilkan apa adanya
+        b.setAttribute("data-raw", ""); // labels from the agent are shown as they are
         b.addEventListener("click", async () => {
           card.dataset.answer = name;
           await mao.answerPermission(s.key, e.requestId, opt.optionId);
@@ -3158,7 +3158,7 @@ function apply(s: UiSession, e: UiEvent, speaker?: string): void {
         const answer = el("div", "answer");
         if (card.dataset.answer) {
           const name = el("span", undefined, card.dataset.answer);
-          name.setAttribute("data-no-i18n", "");
+          name.setAttribute("data-raw", "");
           answer.append("Answered: ", name);
         } else answer.append("Cancelled");
         card.append(answer);
@@ -3199,12 +3199,12 @@ function apply(s: UiSession, e: UiEvent, speaker?: string): void {
         });
         card.append(el("div", "card-text", "Choose how to log in:"), buttons);
       }
-      // Login lewat terminal yang disediakan agent sendiri (ACP terminal auth).
+      // Login in a terminal that the agent itself offers (ACP terminal auth).
       const termMethods = e.methods.filter((m) => m.type === "terminal");
       if (termMethods.length) {
         const buttons = el("div", "buttons");
         for (const m of termMethods) {
-          const b = el("button", agentMethods.length ? undefined : "primary", termMethods.length > 1 ? m.name : "Login di terminal");
+          const b = el("button", agentMethods.length ? undefined : "primary", termMethods.length > 1 ? m.name : "Log in in a terminal");
           b.type = "button";
           b.title = m.description ?? "";
           b.addEventListener("click", async () => {
@@ -3268,7 +3268,7 @@ function apply(s: UiSession, e: UiEvent, speaker?: string): void {
       if (s.recentLog.length > 20) s.recentLog.shift();
       keepSideBottom(s, panes.log, () => {
         if (s.logCount === 0) s.logBody.replaceChildren();
-        s.logBody.append(tr(e.text) + "\n");
+        s.logBody.append(e.text + "\n");
       });
       s.logCount += 1;
       break;
@@ -3276,7 +3276,7 @@ function apply(s: UiSession, e: UiEvent, speaker?: string): void {
   if (s.key === activeKey) refreshHeader();
 }
 
-// ---------- Grup: beberapa agent dalam satu percakapan ----------
+// ---------- Groups: several agents in one conversation ----------
 
 function memberOf(s: UiSession, id: string | undefined): GroupMemberView | undefined {
   return id ? s.group?.members.find((m) => m.id === id) : undefined;
@@ -3286,7 +3286,7 @@ function speakerName(s: UiSession, speaker?: string): string {
   return memberOf(s, speaker)?.name ?? s.agent.name;
 }
 
-/** Lencana bertumpuk: logo tiap anggota grup. */
+/** Stacked badges: the logo of each group member. */
 function groupBadge(members: { agentId: AgentId }[], small = false): HTMLSpanElement {
   const b = el("span", small ? "badge badge-stack small" : "badge badge-stack");
   b.setAttribute("aria-hidden", "true");
@@ -3302,7 +3302,7 @@ function stepNode(text: string, tone: "info" | "ok" | "warn" = "info"): HTMLDivE
   return d;
 }
 
-/** Langkah di panel Pengerjaan dikelompokkan per agent: kelompok baru tiap kali agent yang bekerja berganti. */
+/** Steps in the Work panel are grouped per agent: a new group each time another agent takes over. */
 function speakerWork(s: UiSession, speaker?: string): NonNullable<UiSession["workGroup"]> {
   const member = memberOf(s, speaker);
   if (!member || s.workSpeaker === member.id) return workGroup(s);
@@ -3322,12 +3322,12 @@ function renderListItem(s: UiSession): void {
   if (s.key === activeKey) titleEl.textContent = titleEl.title = s.title || s.agent.name;
 }
 
-/** Event khusus grup. Mengembalikan false kalau event diproses seperti sesi biasa. */
+/** Events that only groups have. Returns false when the event is handled as in a normal session. */
 function applyGroup(s: UiSession, e: UiEvent, speaker?: string): boolean {
   switch (e.kind) {
     case "group": {
       if (!s.group) {
-        // Sesi satu agent menjadi grup: pengaturan agent lama pindah ke anggotanya.
+        // A session with one agent becomes a group: the settings of the first agent move to its member.
         const config = new Map<string, ConfigOptionView[]>();
         const first = e.members.find((m) => m.agentId === s.agent.id);
         if (first && s.config.length) config.set(first.id, s.config);
@@ -3339,7 +3339,7 @@ function applyGroup(s: UiSession, e: UiEvent, speaker?: string): boolean {
         s.group.settings = e.settings;
       }
       if (e.layout === "separate") {
-        // Panel Perubahan menampilkan salinan satu anggota; awalnya anggota pertama.
+        // The Changes panel shows the copy of one member; the first member to begin with.
         const current = e.members.find((m) => m.id === s.changeMember && m.worktree) ?? e.members.find((m) => m.worktree);
         s.changeMember = current?.id;
         s.wt = current?.worktree;
@@ -3366,12 +3366,12 @@ function applyGroup(s: UiSession, e: UiEvent, speaker?: string): boolean {
       return true;
     case "usage":
     case "tokens":
-      // Konteks dan token dihitung per agent; belum ditampilkan untuk grup.
+      // Context and tokens are counted per agent; not shown for groups yet.
       return !!speaker;
     case "notice": {
       if (!speaker) return false;
       const name = speakerName(s, speaker);
-      append(s, el("div", e.level === "error" ? "note error" : "note", e.text.startsWith(`${name}:`) ? e.text : `${name}: ${tr(e.text)}`));
+      append(s, el("div", e.level === "error" ? "note error" : "note", e.text.startsWith(`${name}:`) ? e.text : `${name}: ${e.text}`));
       s.open = null;
       return true;
     }
@@ -3379,7 +3379,7 @@ function applyGroup(s: UiSession, e: UiEvent, speaker?: string): boolean {
       if (!speaker) return false;
       keepSideBottom(s, panes.log, () => {
         if (s.logCount === 0) s.logBody.replaceChildren();
-        s.logBody.append(`[${speakerName(s, speaker)}] ${tr(e.text)}\n`);
+        s.logBody.append(`[${speakerName(s, speaker)}] ${e.text}\n`);
       });
       s.logCount += 1;
       return true;
@@ -3471,7 +3471,7 @@ function groupModeSections(s: UiSession): MenuSection[] {
   return sections;
 }
 
-/** Model, upaya, mode izin, dan pengaturan lain untuk satu anggota grup. */
+/** Model, effort, permission mode, and other settings of one group member. */
 function memberSections(s: UiSession, m: GroupMemberView): MenuSection[] {
   const config = s.group?.config.get(m.id) ?? [];
   if (!config.length) return [{ items: [{ label: m.state === "ready" ? "This agent has no settings" : STATE_LABEL[m.state], disabled: true }] }];
@@ -3503,13 +3503,13 @@ function groupControls(s: UiSession, disabled: boolean): HTMLElement[] {
   return [mode, who];
 }
 
-/** Nama dan status tiap anggota di judul sesi grup. */
+/** Name and state of each member in the title of a group session. */
 function memberStrip(s: UiSession): HTMLElement[] {
   return s.group!.members.map((m) => {
     const c = el("span", "member");
     const d = el("span", "dot");
     d.dataset.state = m.state;
-    c.title = `${m.name}: ${tr(STATE_LABEL[m.state])}`;
+    c.title = `${m.name}: ${STATE_LABEL[m.state]}`;
     c.append(d, el("span", undefined, m.name));
     return c;
   });
@@ -3543,9 +3543,9 @@ async function invite(s: UiSession, a: AgentInfo): Promise<void> {
   }
 }
 
-// ---------- Login ulang ----------
+// ---------- Log in again ----------
 
-/** Isi kartu "perlu login": tombol login di terminal, tombol coba lagi, dan perintah login untuk dijalankan sendiri. */
+/** The "login needed" card: a button to log in in a terminal, a button to try again, and the login command to run yourself. */
 function loginActions(s: UiSession, speaker: string | undefined, hint: string): HTMLElement[] {
   const agentId = memberOf(s, speaker)?.agentId ?? s.agent.id;
   const info = agents.find((a) => a.id === agentId);
@@ -3553,7 +3553,7 @@ function loginActions(s: UiSession, speaker: string | undefined, hint: string): 
   const buttons = el("div", "buttons");
   const status = el("div", "card-text");
   if (info?.canLogin) {
-    const login = el("button", "primary", "Login di terminal");
+    const login = el("button", "primary", "Log in in a terminal");
     login.type = "button";
     login.title = "Open terminal in Nayaka running official login command";
     login.addEventListener("click", async () => {
@@ -3598,10 +3598,10 @@ function loginActions(s: UiSession, speaker: string | undefined, hint: string): 
   ];
 }
 
-/** Terminal login → sesi yang meminta login, supaya bisa kembali ke sana setelah login selesai. */
+/** Login terminal → the session that asked for the login, to go back to it afterwards. */
 const loginOrigin = new Map<string, { key: string; name: string }>();
 
-/** Dipanggil saat program di terminal login selesai. */
+/** Called when the program in the login terminal ends. */
 /** Terminals in which an agent is installed or updated: the list of agents is read again afterwards. */
 const installTerms = new Map<string, "install" | "update">();
 
@@ -3655,9 +3655,9 @@ function loginFinished(termKey: string): void {
   t.term?.host.parentElement?.append(note);
 }
 
-// ---------- Kirim, hentikan, tutup ----------
+// ---------- Send, stop, close ----------
 
-/** Kotak tulis aktif saat agent siap, dan juga saat bekerja (pesan masuk antrean atau disisipkan). */
+/** The message box is on when the agent is ready, and also while it works (messages are queued or inserted). */
 function canType(s: UiSession): boolean {
   return !s.term && (s.state === "ready" || s.state === "busy" || !!s.queue?.items.some((item) => item.held));
 }
@@ -3740,13 +3740,13 @@ async function sendPrompt(steer = false): Promise<void> {
       await mao.sendPrompt(s.key, text, draft.map((a) => a.path));
     } catch (err) {
       const msg = cleanError(err);
-      if (!msg.startsWith("BATAS_BIAYA:")) throw err;
-      const ok = await confirmDialog("Daily cost limit", `${msg.replace("BATAS_BIAYA: ", "")} Send this message anyway?`, "Send");
+      if (!msg.startsWith("COST_LIMIT:")) throw err;
+      const ok = await confirmDialog("Daily cost limit", `${msg.replace("COST_LIMIT: ", "")} Send this message anyway?`, "Send");
       if (!ok) throw new Error("Message not sent because of the daily cost limit. Change the limit on the Cost & router page.");
       await mao.sendPrompt(s.key, text, draft.map((a) => a.path), true);
     }
   } catch (err) {
-    // Kalau pesan belum terkirim (mis. lampiran sudah dihapus), kembalikan isinya supaya tidak hilang.
+    // When a message was not sent (such as a deleted attachment), put its text back so it is not lost.
     if (review.length) {
       s.review = [...review, ...s.review];
       renderReviewChip();
@@ -3775,16 +3775,16 @@ promptEl.addEventListener("input", () => {
   const s = activeKey ? sessions.get(activeKey) : undefined;
   if (s) sendBtn.disabled = !canType(s) || (!promptEl.value.trim() && !s.draft.length && !s.review.length);
 });
-// Enter mengirim; Shift+Enter membuat baris baru. Saat mengetik dengan IME (isComposing), Enter dibiarkan.
+// Enter sends; Shift+Enter starts a new line. While typing with an IME (isComposing), Enter is left alone.
 promptEl.addEventListener("keydown", (ev) => {
   if (ev.key === "Enter" && !ev.shiftKey && !ev.altKey && !ev.isComposing) {
     ev.preventDefault();
-    // Ctrl+Enter (Cmd+Enter di Mac) saat agent bekerja: sisipkan ke pekerjaan yang sedang berjalan.
+    // Ctrl+Enter (Cmd+Enter on a Mac) while the agent works: insert into the current work.
     void sendPrompt(ev.ctrlKey || ev.metaKey);
   }
 });
 cancelBtn.addEventListener("click", () => activeKey && cancelSessionTurn(activeKey));
-/** Perubahan belum digabung di semua salinan sesi, bukan hanya milik anggota yang sedang tampil di panel. */
+/** Unmerged changes in all copies of the session, not only of the member the panel shows. */
 async function unmergedOf(s: UiSession): Promise<{ count: number; branches: string } | null> {
   const members = s.group?.members.filter((m) => m.worktree) ?? [];
   const copies = members.length
@@ -3793,7 +3793,7 @@ async function unmergedOf(s: UiSession): Promise<{ count: number; branches: stri
   let count = 0;
   const branches: string[] = [];
   for (const c of copies) {
-    // Salinan yang gagal dibaca dianggap tidak berubah, supaya sesinya tetap bisa ditutup.
+    // A copy that cannot be read counts as unchanged, so its session can still be closed.
     const n = (await mao.getChanges(s.key, c.member, { kind: "all" }).catch(() => [])).length;
     if (n) branches.push(c.branch);
     count += n;
@@ -3805,10 +3805,10 @@ closeBtn.addEventListener("click", async () => {
   const s = activeKey ? sessions.get(activeKey) : undefined;
   if (!s) return;
   const unmerged = await unmergedOf(s);
-  // "busy" termasuk agent yang sedang menunggu izin.
+  // "busy" includes an agent that waits for permission.
   const warnings = [
-    ...(s.state === "busy" ? [tr("The agent is working and will be stopped.")] : []),
-    ...(unmerged ? [tr(`There are still ${unmerged.count} unmerged changes. If you close the session, they stay saved in branch "${unmerged.branches}" and can be merged later through Git. Close the session?`)] : []),
+    ...(s.state === "busy" ? ["The agent is working and will be stopped."] : []),
+    ...(unmerged ? [`There are still ${unmerged.count} unmerged changes. If you close the session, they stay saved in branch "${unmerged.branches}" and can be merged later through Git. Close the session?`] : []),
   ];
   if (warnings.length && !(await confirmDialog("Close session", warnings.join(" "), "Close session"))) return;
   const res = await mao.closeSession(s.key);
@@ -3817,7 +3817,7 @@ closeBtn.addEventListener("click", async () => {
   refreshHeader();
 });
 
-// ---------- Daftar sesi: judul, cari, sematkan, arsip ----------
+// ---------- Session list: title, search, pin, archive ----------
 
 const sessionSearch = $<HTMLInputElement>("session-search");
 const showArchivedBtn = $<HTMLButtonElement>("show-archived");
@@ -3840,7 +3840,7 @@ sessionSearch.addEventListener("input", () => {
       savedSearch = { query, keys: new Set(keys) };
       renderSessionList();
     } catch {
-      // Judul dan transkrip yang sudah dibuka tetap bisa dicari.
+      // Titles, and transcripts that were already opened, can still be searched.
     }
   }, 120);
 });
@@ -3849,9 +3849,9 @@ showArchivedBtn.addEventListener("click", () => {
   renderSessionList();
 });
 
-/** Urutan: yang disematkan di atas, lalu urutan dibuat. Pencarian mencocokkan judul, agent, folder, dan isi percakapan. */
+/** Order: pinned first, then by creation. The search looks at title, agent, folder, and conversation. */
 let listRenderPending = false;
-/** Menggambar ulang daftar paling banyak sekali per frame (event agent bisa datang sangat sering). */
+/** Draws the list again at most once per frame (agent events can come very often). */
 function scheduleListRender(): void {
   if (listRenderPending) return;
   listRenderPending = true;
@@ -3861,7 +3861,7 @@ function scheduleListRender(): void {
   });
 }
 
-// ---------- Board dan Agent grid ----------
+// ---------- Board and Agent grid ----------
 
 type MainView = "board" | "sessions" | "grid" | "review";
 
@@ -3874,7 +3874,7 @@ let gridLayout: GridLayout = localStorageGet("grid-layout") === "terminal" ? "te
 /** Review view state: which session and file are shown, and the parsed diff of that file. */
 const reviewState: { key?: string; path?: string; rows?: ReviewModel["rows"]; message?: string; busy?: boolean; loading?: string } = {};
 
-/** Membuat nav dan dua view kalau shell belum menyediakannya. Shell yang punya markup menang. */
+/** Makes the nav and the two views when the shell does not have them. Markup of the shell wins. */
 function ensureViewShell(): NonNullable<typeof viewShell> {
   if (viewShell) return viewShell;
   const main = $<HTMLElement>("main");
@@ -4200,7 +4200,7 @@ function workspaceNode(): HTMLElement | null {
 
 function markNav(): void {
   const shell = ensureViewShell();
-  // Halaman Costs, Settings, dst. menutupi tampilan ini, jadi hanya tombol halaman itu yang disorot.
+  // Pages like Costs and Settings cover this view, so only the button of that page is marked.
   const covered = mainEl.classList.contains("ext-open");
   for (const item of shell.nav.querySelectorAll<HTMLElement>("[data-view]")) {
     const active = !covered && item.dataset.view === activeNav;
@@ -4301,7 +4301,7 @@ function initViews(): void {
   setView("board");
 }
 
-/** Jenis tindakan untuk warna titik di panel Needs you. */
+/** Kind of action, for the dot color in the Needs you panel. */
 function sessionActionKind(s: UiSession): "permission" | "held" | "error" | "failed" | undefined {
   if (s.cards.size) return "permission";
   if (s.queue?.items.some((item) => item.held)) return "held";
@@ -4310,14 +4310,14 @@ function sessionActionKind(s: UiSession): "permission" | "held" | "error" | "fai
   return undefined;
 }
 
-/** Judul baris di panel Needs you, mis. "Needs approval: Write file". */
+/** Title of a row in the Needs you panel, such as "Needs approval: Write file". */
 function sessionActionText(s: UiSession, action: string): string {
   const kind = sessionActionKind(s);
   if (kind === "permission") {
     const tool = s.cards.values().next().value?.querySelector(".card-sub")?.textContent?.trim();
     return tool ? `${action}: ${tool}` : action;
   }
-  return kind === "failed" ? `${action}: ${tr(s.failedPrompt ?? "")}` : action;
+  return kind === "failed" ? `${action}: ${s.failedPrompt ?? ""}` : action;
 }
 
 function sessionAction(s: UiSession): string | undefined {
@@ -4402,7 +4402,7 @@ function renderSessionList(): void {
     s.listItem.hidden = !show;
     const action = sessionAction(s);
     const label = s.listItem.querySelector<HTMLElement>(".session-action-label")!;
-    // Second line under the title (Stitch session list): what needs you, else the lane.
+    // Second line under the title: what needs you, else the lane.
     const { status, tone } = sessionStatus(sessionViewInput(s));
     s.dot.dataset.tone = tone;
     label.hidden = false;
@@ -4436,7 +4436,7 @@ function renderSessionList(): void {
     syncClearClosed();
     return;
   }
-  // Sisa sesi dikelompokkan per folder proyek; proyek dengan kegiatan terbaru di atas.
+  // The other sessions are grouped by project folder; the project with the latest activity comes first.
   const groups = new Map<string, UiSession[]>();
   for (const s of visible) {
     if (attention.includes(s)) continue;
@@ -4482,7 +4482,7 @@ async function toggleArchive(s: UiSession): Promise<void> {
     try {
       await mao.closeSession(s.key);
     } catch {
-      // Sudah berhenti.
+      // Already stopped.
     }
   }
   await setMeta(s, { archived: !s.archived });
@@ -4492,7 +4492,7 @@ async function toggleArchive(s: UiSession): Promise<void> {
   }
 }
 
-/** Ganti nama langsung di daftar: Enter menyimpan, Esc membatalkan. */
+/** Rename in the list: Enter saves, Esc cancels. */
 function renameSession(s: UiSession): void {
   const span = s.listItem.querySelector<HTMLElement>(".s-title");
   if (!span) return;
@@ -4518,7 +4518,7 @@ function renameSession(s: UiSession): void {
   input.addEventListener("blur", () => void finish(true));
 }
 
-// ---------- Kotak tulis: perintah /, panggil ulang, tempelan panjang, draf, kutip ----------
+// ---------- Message box: / commands, recall, long pastes, drafts, quotes ----------
 
 const slashMenu = $<HTMLUListElement>("slash-menu");
 let slashIndex = 0;
@@ -4526,7 +4526,7 @@ interface SuggestItem {
   name: string;
   description: string;
   hint?: string;
-  /** Jalur relatif file yang dilampirkan saat item @ dipilih. */
+  /** Relative paths of the files that are attached when an @ item is chosen. */
   attach?: string;
 }
 let slashItems: SuggestItem[] = [];
@@ -4535,7 +4535,7 @@ let slashToken: { start: number; end: number } | null = null;
 let slashSeq = 0;
 let slashTimer: ReturnType<typeof setTimeout> | undefined;
 
-/** Daftar skill untuk menu "$": gabungan skill kelolaan Nayaka dan yang terdeteksi di folder agent. */
+/** The skills in the "$" menu: those Nayaka manages and those found in the folders of the agents. */
 let skillHints: { at: number; items: { name: string; description: string; agents: Set<string> }[] } | null = null;
 async function loadSkillHints(): Promise<{ name: string; description: string; agents: Set<string> }[]> {
   if (skillHints && Date.now() - skillHints.at < 60_000) return skillHints.items;
@@ -4601,8 +4601,8 @@ function renderSlashMenu(): void {
 }
 
 /**
- * Menu saran di kotak tulis: "/" perintah agent (di awal pesan), "@" file proyek (dilampirkan),
- * "$" skill untuk agent sesi ini (disisipkan sebagai $nama).
+ * Suggestions in the message box: "/" commands of the agent (at the start), "@" project files (attached),
+ * "$" skills for the agent of this session (put in as $name).
  */
 function updateSlashMenu(): void {
   const s = activeKey ? sessions.get(activeKey) : undefined;
@@ -4685,7 +4685,7 @@ function pickSlash(i: number): void {
   promptEl.dispatchEvent(new Event("input"));
 }
 
-/** Panah atas di kotak tulis kosong (atau berisi pesan yang sedang dipanggil ulang): pesan sebelumnya. */
+/** Up arrow in an empty message box (or one with a recalled message): the previous message. */
 let recallIndex = -1;
 function recall(s: UiSession, dir: 1 | -1): boolean {
   if (!s.sent.length) return false;
@@ -4740,13 +4740,13 @@ promptEl.addEventListener("input", () => {
 });
 promptEl.addEventListener("blur", () => setTimeout(() => (slashMenu.hidden = true), 100));
 
-/** Tempelan lebih dari 32 ribu karakter dijadikan lampiran file teks. Ctrl+Shift+V menempel apa adanya. */
+/** A paste of more than 32,000 characters becomes a text file attachment. Ctrl+Shift+V pastes it as it is. */
 const LARGE_PASTE = 32 * 1024;
 let pasteInline = false;
 promptEl.addEventListener("paste", async (ev) => {
   const inline = pasteInline;
   pasteInline = false;
-  // Gambar dari papan klip (mis. tangkapan layar): disimpan lalu dilampirkan.
+  // An image from the clipboard (such as a screenshot): saved, then attached.
   const img = [...(ev.clipboardData?.items ?? [])].find((i) => i.kind === "file" && i.type === "image/png");
   const imgSession = activeKey ? sessions.get(activeKey) : undefined;
   if (img && imgSession) {
@@ -4780,7 +4780,7 @@ promptEl.addEventListener("paste", async (ev) => {
   }
 });
 
-// Draf tersimpan (prompt stash): Ctrl+S menyimpan isi kotak tulis untuk dipakai nanti, di sesi mana pun.
+// Saved drafts (prompt stash): Ctrl+S keeps the text of the message box for later, in any session.
 const stashBtn = $<HTMLButtonElement>("stash-btn");
 interface Stash {
   text: string;
@@ -4840,7 +4840,7 @@ stashBtn.addEventListener("click", () => {
 });
 syncStashBtn();
 
-// Kutip: pilih teks di jawaban agent, lalu klik Kutip untuk menaruhnya di kotak tulis.
+// Quote: select text in an answer, then click Quote to put it into the message box.
 const citeBtn = $<HTMLButtonElement>("cite-btn");
 let citeText = "";
 document.addEventListener("mouseup", () => {
@@ -4878,9 +4878,9 @@ scroller.addEventListener("scroll", () => {
   syncScrollBtn();
 });
 
-// ---------- Tombol ke pesan terbaru ----------
+// ---------- Button to the latest message ----------
 
-/** Tampil kalau sesi chat aktif dan jarak ke dasar lebih dari 60 px. Dihitung sekali per frame. */
+/** Shown when a chat session is open and more than 60 px from the bottom. Worked out once per frame. */
 function syncScrollBtn(): void {
   if (scrollBtnFrame) return;
   scrollBtnFrame = requestAnimationFrame(() => {
@@ -4911,12 +4911,12 @@ document.addEventListener("keydown", (ev) => {
   jumpToBottom();
 });
 
-// ---------- Riwayat panjang ----------
+// ---------- Long history ----------
 
-/** Jumlah blok teratas (pesan, catatan, alat) yang dipasang saat sesi tersimpan dibuka, dan per muat tambahan. */
+/** Number of top blocks (messages, notes, tools) shown when a saved session opens, and added each time. */
 const TRANSCRIPT_WINDOW = 80;
 
-/** Melepas semua kecuali TRANSCRIPT_WINDOW blok terakhir dari DOM: layout dan gambar pesan lama tidak dibuat sampai digulir. */
+/** Takes all but the last TRANSCRIPT_WINDOW blocks out of the DOM: old messages get no layout or images until scrolled to. */
 function hideOlder(s: UiSession): void {
   const extra = s.transcript.childElementCount - TRANSCRIPT_WINDOW;
   if (extra <= 0) return;
@@ -4926,7 +4926,7 @@ function hideOlder(s: UiSession): void {
   s.older = range.extractContents();
 }
 
-/** Memasang kembali `count` blok terakhir dari bagian yang tersembunyi ke atas percakapan. */
+/** Puts the last `count` blocks of the hidden part back at the top of the conversation. */
 function revealOlder(s: UiSession, count: number): void {
   const older = s.older;
   if (!older?.firstChild) return;
@@ -4943,10 +4943,10 @@ function revealOlder(s: UiSession, count: number): void {
   renderLazy(s);
 }
 
-/** Selama sesi tersimpan diputar ulang, markdown jawaban ditunda (bagian terbesar memori renderer). */
+/** While a saved session is replayed, the markdown of answers waits (it takes most of the renderer's memory). */
 let restoring = false;
 
-/** Merender markdown jawaban yang tertunda dan sudah terpasang di percakapan. */
+/** Renders the waiting markdown of answers that are now in the conversation. */
 function renderLazy(s: UiSession): void {
   if (!s.lazyProse) return;
   for (const [target, open] of s.lazyProse) {
@@ -4957,7 +4957,7 @@ function renderLazy(s: UiSession): void {
   if (!s.lazyProse.size) s.lazyProse = undefined;
 }
 
-/** Saat pengguna mendekati puncak, muat satu blok lagi dan pertahankan posisi baca. */
+/** When the user gets near the top, add one more block and keep the reading position. */
 function loadOlderNearTop(s: UiSession, sc: HTMLElement): void {
   if (!s.older?.firstChild || sc.scrollTop > 400) return;
   const before = sc.scrollHeight;
@@ -4966,11 +4966,11 @@ function loadOlderNearTop(s: UiSession, sc: HTMLElement): void {
   sc.scrollTop = top + (sc.scrollHeight - before);
 }
 
-// ---------- Antrean pesan ----------
+// ---------- Message queue ----------
 
 const queueBox = $<HTMLDivElement>("queue-box");
 
-/** Mengembalikan fokus ke composer (atau sasaran tersedia) setelah aksi kartu/antrean tanpa merebut fokus sesi lain. */
+/** Gives the focus back to the message box (or the next target) after an action on a card or the queue, without taking it from another session. */
 function restoreFocusAfterAction(s: UiSession, sourceEl?: HTMLElement | null): void {
   if (s.key !== activeKey) return;
   if (!settingsPage.hidden || !costPage.hidden || !autoPage.hidden || !extPage.hidden) return;
@@ -5086,7 +5086,7 @@ function renderQueue(s: UiSession): void {
 
 const CP_STATUS: Record<string, string> = { added: "now", modified: "changed", deleted: "deleted" };
 
-/** Baris di bawah jawaban: file yang diubah untuk satu pesan, dengan tombol kembalikan ke sebelum pesan itu. */
+/** The row under an answer: the files changed for one message, with a button to go back to before that message. */
 function checkpointRow(s: UiSession, id: number, files: { path: string; status: string; member?: string }[]): HTMLElement {
   const row = el("details", "checkpoint");
   const summary = el("summary");
@@ -5148,9 +5148,9 @@ function restoredRow(s: UiSession, id: number, undoId: number, count: number): H
   return row;
 }
 
-// ---------- Sesi tersimpan ----------
+// ---------- Saved sessions ----------
 
-/** Menampilkan sesi dari pemakaian sebelumnya: percakapannya diputar ulang, dengan tombol Lanjutkan sesi. */
+/** Shows a session from an earlier run: its conversation is replayed, with a Continue session button. */
 async function restoreSaved(): Promise<void> {
   let saved: SavedSessionSummary[];
   try {
@@ -5181,7 +5181,7 @@ async function restoreSaved(): Promise<void> {
   renderSessionList();
 }
 
-/** Memutar ulang percakapan sesi tersimpan, sekali, saat sesi itu pertama kali dibuka atau menerima event. */
+/** Replays the conversation of a saved session, once, when it is first opened or gets an event. */
 function replaySaved(s: UiSession): Promise<void> {
   const pending = s.pending;
   if (!pending) return Promise.resolve();
@@ -5235,7 +5235,7 @@ function replaySaved(s: UiSession): Promise<void> {
   return pending.loading;
 }
 
-/** Melanjutkan sesi yang masih terbuka saat aplikasi ditutup, satu per satu agar tidak membuka banyak agent sekaligus. */
+/** Continues the sessions that were open when the app closed, one by one, so not many agents start at once. */
 async function reopenSessions(): Promise<void> {
   let keys: string[] = [];
   try {
@@ -5259,7 +5259,7 @@ function formatWhen(ms: number): string {
     : d.toLocaleString(uiLocale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", ...hourOpts() });
 }
 
-/** Bilah di bawah percakapan sesi yang agent-nya sudah berhenti: lanjutkan, atau alasan tidak bisa dilanjutkan. */
+/** The bar under the conversation of a session whose agent has stopped: continue, or why that is not possible. */
 function showResumeBar(s: UiSession, blocked: string | null, savedAt?: number, crashed = false): void {
   s.resumeBar?.remove();
   const bar = el("div", crashed ? "resume-bar crashed" : "resume-bar");
@@ -5301,11 +5301,11 @@ function showResumeBar(s: UiSession, blocked: string | null, savedAt?: number, c
   if (s.key === activeKey) scroller.scrollTop = scroller.scrollHeight;
 }
 
-// ---------- Hapus sesi ----------
+// ---------- Delete a session ----------
 
 /**
- * Menghapus sesi dari daftar. Sesi yang masih berjalan ditutup dulu (agent dihentikan); salinan yang masih berisi
- * perubahan tetap disimpan sebagai branch, sama seperti Tutup sesi.
+ * Deletes a session from the list. A session that still runs is closed first (its agent is stopped); a copy with
+ * unmerged changes is kept as a branch, as with Close session.
  */
 async function removeSession(key: string, ask = true): Promise<boolean> {
   const s = sessions.get(key);
@@ -5322,10 +5322,10 @@ async function removeSession(key: string, ask = true): Promise<boolean> {
     try {
       await mao.closeSession(key);
     } catch {
-      // Sesi sudah tidak ada di proses utama: cukup hapus dari tampilan.
+      // The main process no longer has the session: removing it from the view is enough.
     }
   }
-  // Catatan percakapan yang tersimpan ikut dihapus.
+  // The saved conversation is deleted too.
   mao.forgetSession(key).catch(() => undefined);
   s.term?.xterm.dispose();
   s.listItem.remove();
@@ -5354,14 +5354,14 @@ clearClosedBtn.addEventListener("click", async () => {
   for (const s of done) void removeSession(s.key, false);
 });
 
-/** Tombol "Hapus yang selesai" hanya muncul kalau ada sesi yang sudah ditutup. */
+/** The "Remove finished" button only shows when there are closed sessions. */
 function syncClearClosed(): void {
   const n = [...sessions.values()].filter((s) => s.state === "closed" && !s.archived).length;
   clearClosedBtn.hidden = n === 0;
   clearClosedBtn.textContent = `Remove ${n} closed`;
 }
 
-// ---------- Halaman Plugin (MCP dan skill) ----------
+// ---------- Plugins page (MCP and skills) ----------
 
 const mainEl = $<HTMLElement>("main");
 const extPage = $<HTMLElement>("ext-page");
@@ -5382,7 +5382,7 @@ let plFilter: "all" | "mcp" | "skill" = "all";
 let lastRegistry: RegistryView | null = null;
 let lastInventory: ExtensionInventory | null = null;
 let showAllDetected = false;
-/** Baris yang sedang dibuka rinciannya, supaya tetap terbuka setelah daftar digambar ulang. */
+/** The row whose details are open, so it stays open after the list is drawn again. */
 const openRows = new Set<string>();
 
 function setExtOpen(open: boolean): void {
@@ -5457,7 +5457,7 @@ function renderDrift(drift: ExtensionDriftView[]): void {
     li.dataset.agent = agent;
     li.setAttribute("aria-label", `${name}: ${n} ${n === 1 ? "change" : "changes"}`);
     const label = el("span", "", name);
-    label.dataset.noI18n = "";
+    label.dataset.raw = "";
     li.append(logo(agent as AgentId), label, el("span", "pl-drift-count", String(n)));
     agentsRow.append(li);
   }
@@ -5465,7 +5465,7 @@ function renderDrift(drift: ExtensionDriftView[]): void {
   for (const d of drift.slice(0, 8)) {
     const li = el("li", "", `${DRIFT_VERB[d.change]} · ${d.kind === "mcp" ? "MCP" : "Skill"} · `);
     const name = el("span", "", d.name);
-    name.dataset.noI18n = "";
+    name.dataset.raw = "";
     li.append(name, ` · ${AGENT_NAME[d.agent as BuiltinAgentId] ?? d.agent}`);
     list.append(li);
   }
@@ -5473,7 +5473,7 @@ function renderDrift(drift: ExtensionDriftView[]): void {
   const seen = el("button", "ghost small", "Mark as seen");
   seen.type = "button";
   seen.addEventListener("click", async () => {
-    await mao.ackExtensionDrift().catch((err) => alertT(cleanError(err)));
+    await mao.ackExtensionDrift().catch((err) => window.alert(cleanError(err)));
     await loadInventory();
     $<HTMLDivElement>("pl-drift").querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
   });
@@ -5513,7 +5513,7 @@ function renderRegistry(reg: RegistryView): void {
   renderPluginPage();
 }
 
-/** Ubin ikon: huruf pertama nama di atas warna yang tetap untuk nama itu. Tidak ada logo yang diambil dari internet. */
+/** Icon tile: the first letter of the name on a color that is always the same for that name. No logo comes from the internet. */
 function plTile(name: string, hue = hueFor(name)): HTMLSpanElement {
   const t = el("span", "pl-tile", (name.trim()[0] ?? "?").toUpperCase());
   t.style.setProperty("--h", String(hue));
@@ -5527,7 +5527,7 @@ function catalogEntryFor(name: string): CatalogEntry | undefined {
   return undefined;
 }
 
-/** Ubin untuk baris daftar: pakai warna katalog kalau namanya cocok. */
+/** Tile for a list row: uses the catalog color when the name matches. */
 function rowTile(name: string): HTMLSpanElement {
   return plTile(name, catalogEntryFor(name)?.hue);
 }
@@ -5536,9 +5536,9 @@ interface PlRow {
   key: string;
   kind: "plugin" | "mcp" | "skill";
   name: string;
-  /** Baris kecil di bawah nama. */
+  /** Small line under the name. */
   sub: string;
-  /** Teks tambahan untuk pencarian. */
+  /** More text for the search. */
   search: string;
   detail: () => HTMLElement[];
   menu?: () => MenuSection[];
@@ -5560,7 +5560,7 @@ function plRowEl(row: PlRow): HTMLLIElement {
   main.setAttribute("aria-expanded", String(open));
   const text = el("span", "pl-row-text");
   const name = el("span", "pl-row-name", row.name);
-  name.setAttribute("data-no-i18n", "");
+  name.setAttribute("data-raw", "");
   text.append(name, el("span", "pl-row-sub", row.sub));
   main.append(rowTile(row.name), text);
   head.append(main);
@@ -5627,7 +5627,7 @@ function mineRows(reg: RegistryView): PlRow[] {
         const out: HTMLElement[] = [];
         if (p.description) out.push(el("p", "pl-detail-desc", p.description));
         out.push(detailLine("Format", FORMAT_LABEL[p.format]), detailLine("Source", p.source, true));
-        if (p.skills.length) out.push(detailLine("Skill", p.skills.join(", ")));
+        if (p.skills.length) out.push(detailLine("Skills", p.skills.join(", ")));
         if (p.mcpServers.length) out.push(detailLine("Connectors", p.mcpServers.join(", ")));
         out.push(el("p", "pl-detail-note", "Used by every agent. Manage each of its skills or connectors in this list."));
         return out;
@@ -5749,7 +5749,7 @@ function isInstalled(entry: CatalogEntry, have: Set<string>): boolean {
   return have.has(nameKey(entry.name)) || have.has(nameKey(entry.id)) || (entry.repo ? have.has(nameKey(entry.repo)) || have.has(nameKey(`${entry.repo}.git`)) : false);
 }
 
-/** Konektor: buka formulir yang sudah terisi untuk ditinjau. Kumpulan skill: pratinjau impor dari repo. */
+/** Connector: opens the filled-in form for review. Skill collection: a preview of the import from the repo. */
 function addFromCatalog(entry: CatalogEntry): void {
   if (entry.repo) {
     const repo = entry.repo;
@@ -5779,7 +5779,7 @@ function catalogCard(entry: CatalogEntry, have: Set<string>): HTMLLIElement {
   const li = el("li", "pl-card");
   const text = el("div", "pl-card-text");
   const name = el("div", "pl-card-name", entry.name);
-  name.setAttribute("data-no-i18n", "");
+  name.setAttribute("data-raw", "");
   const desc = el("div", "pl-card-desc", entry.desc);
   desc.title = entry.desc;
   text.append(name, desc);
@@ -5850,7 +5850,7 @@ plDetectedMore.addEventListener("click", () => {
   renderPluginPage();
 });
 
-// ---------- Plugin dan skill bersama: impor ----------
+// ---------- Shared plugins and skills: import ----------
 
 const importBtn = $<HTMLButtonElement>("pl-add");
 const importUrlForm = $<HTMLFormElement>("import-url-form");
@@ -5904,7 +5904,7 @@ function showImportPreview(p: ImportPreview): void {
   }
   if (p.skills.length) {
     const group = el("div", "import-group");
-    group.append(el("div", "ext-name", p.plugins.length ? "Other skills" : "Skill"));
+    group.append(el("div", "ext-name", p.plugins.length ? "Other skills" : "Skills"));
     for (const it of p.skills) group.append(importRow("Skill", it));
     card.append(group);
   }
@@ -6031,7 +6031,7 @@ mcpTransport.addEventListener("change", () => {
   mcpForm.querySelector<HTMLElement>('[data-for="url"]')!.hidden = stdio;
 });
 
-/** "KUNCI=nilai" atau "Nama: nilai", satu per baris. */
+/** "KEY=value" or "Name: value", one per line. */
 function parsePairs(text: string, sep: "=" | ":", what: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const raw of text.split(/\r?\n/)) {
@@ -6082,7 +6082,7 @@ void (async () => {
 })();
 
 
-// ---------- Biaya & router ----------
+// ---------- Costs & router ----------
 
 const costPage = $<HTMLElement>("cost-page");
 const openCostBtn = $<HTMLButtonElement>("open-cost");
@@ -6118,7 +6118,7 @@ function costCell(l: CostLine): HTMLElement {
   const reported = Object.entries(l.costs).filter(([, v]) => Number.isFinite(v) && v >= 0) as [string, number][];
   const name = costName(l);
   const td = el("td", "num", "");
-  td.setAttribute("data-no-i18n", "");
+  td.setAttribute("data-raw", "");
   if (reported.length) {
     td.textContent = reported.map(([cur, v]) => money(v, cur)).join(" + ");
     td.title = `Reported by provider/agent: ${reported.map(([cur, v]) => `${cur} ${v}`).join(", ")}.`;
@@ -6146,7 +6146,7 @@ function costCell(l: CostLine): HTMLElement {
 
 function tokenCell(l: CostLine): HTMLElement {
   const td = el("td", "num", `${l.tokensApprox ? "~" : ""}${formatTokens(l.tokens)}`);
-  td.setAttribute("data-no-i18n", "");
+  td.setAttribute("data-raw", "");
   if (l.tokensApprox) td.title = "Partly from context size at the end of each turn: this agent sends no token report.";
   return td;
 }
@@ -6154,7 +6154,7 @@ function tokenCell(l: CostLine): HTMLElement {
 /** Input, output or cached tokens; empty when the agent does not report the split. */
 function splitCell(v: number | undefined): HTMLElement {
   const td = el("td", "num", v === undefined ? "" : formatTokens(v));
-  td.setAttribute("data-no-i18n", "");
+  td.setAttribute("data-raw", "");
   if (v === undefined) td.title = "Not reported by the agent";
   return td;
 }
@@ -6178,7 +6178,7 @@ openCostBtn.addEventListener("click", () => setCostOpen(costPage.hidden));
 $<HTMLButtonElement>("close-cost").addEventListener("click", () => setCostOpen(false));
 
 let costTimer: number | undefined;
-/** Ringkasan di kiri bawah diperbarui setelah giliran agent selesai (ditunda sebentar supaya tidak berulang-ulang). */
+/** The summary at the bottom left is updated after an agent's turn (with a short delay, so it does not repeat). */
 function refreshCostsSoon(): void {
   window.clearTimeout(costTimer);
   costTimer = window.setTimeout(() => void loadCosts(), 600);
@@ -6243,12 +6243,12 @@ async function loadCosts(): Promise<void> {
 const NOT_REPORTED = "Not reported";
 const COST_DAYS_SHOWN = 7;
 let allCostDays = false;
-/** Tanggal yang rinciannya dibuka; bertahan saat tabel dimuat ulang. */
+/** The dates whose details are open; kept when the table is loaded again. */
 const openCostDays = new Set<string>();
 
-/** Satu baris ringkasan per hari; rincian per agent muncul saat harinya dibuka. */
+/** One summary row per day; the details per agent show when the day is opened. */
 function costDayRows(d: CostDay): HTMLTableRowElement[] {
-  // Router lokal mencatat permintaan yang sama dengan agent, jadi tidak ikut dijumlahkan.
+  // The local router records the same requests as the agent, so it is not added up.
   const own = d.lines.filter((l) => !l.router);
   const sum = (pick: (l: CostLine) => number | undefined) => own.reduce<number | undefined>((n, l) => (pick(l) === undefined ? n : (n ?? 0) + pick(l)!), undefined);
   const day = el("tr", "cost-day day-start");
@@ -6270,10 +6270,10 @@ function costDayRows(d: CostDay): HTMLTableRowElement[] {
   const estimated = sum((l) => (l.costs.USD === undefined ? l.measuredUsd ?? l.estUsd : undefined));
   const total = reported === undefined && estimated === undefined ? undefined : (reported ?? 0) + (estimated ?? 0);
   const cost = el("td", "num", total === undefined ? "" : `${estimated ? "~" : ""}${usd(total)}`);
-  cost.setAttribute("data-no-i18n", "");
+  cost.setAttribute("data-raw", "");
   cost.title = `Reported ${reported === undefined ? "none" : usd(reported)} · Estimated ${estimated === undefined ? "none" : `~${usd(estimated)}`}. The local router is listed in the details, not added here.`;
   const tokens = el("td", "num", `${own.some((l) => l.tokensApprox) ? "~" : ""}${formatTokens(sum((l) => l.tokens) ?? 0)}`);
-  tokens.setAttribute("data-no-i18n", "");
+  tokens.setAttribute("data-raw", "");
   day.append(date, agents, el("td", "num", String(sum((l) => l.prompts) ?? 0)), splitCell(sum((l) => l.input)), splitCell(sum((l) => l.output)), splitCell(sum((l) => l.cached)), tokens, cost);
   const lines = d.lines.map((l) => {
     const row = el("tr", "cost-line");
@@ -6339,7 +6339,7 @@ $<HTMLButtonElement>("budget-clear").addEventListener("click", async () => {
   }
 });
 
-// Pembersihan salinan kerja
+// Clean-up of working copies
 const cleanupDays = $<HTMLInputElement>("cleanup-days");
 const cleanupStatus = $<HTMLParagraphElement>("cleanup-status");
 async function loadCleanup(): Promise<void> {
@@ -6448,7 +6448,7 @@ $<HTMLButtonElement>("save-router").addEventListener("click", async () => {
 
 void init();
 
-// ---------- Aksi proyek dan script persiapan ----------
+// ---------- Project actions and setup scripts ----------
 
 const actionsBtn = $<HTMLButtonElement>("actions-btn");
 
@@ -6500,7 +6500,7 @@ actionsBtn.addEventListener("click", async () => {
   try {
     cur = await mao.getProjectScripts(s.cwd);
   } catch {
-    // tetap tampilkan menu pengaturan
+    // still show the menu to set them up
   }
   const run = (name: string) => mao.runAction(s.key, name).catch((err) => append(s, el("div", "note error", cleanError(err))));
   const items: MenuItem[] = s.action
@@ -6512,7 +6512,7 @@ actionsBtn.addEventListener("click", async () => {
   ], true);
 });
 
-// ---------- Halaman Jadwal & impor ----------
+// ---------- Schedules & import page ----------
 
 const autoPage = $<HTMLElement>("auto-page");
 const openAutoBtn = $<HTMLButtonElement>("open-auto");
@@ -6549,9 +6549,9 @@ function whenText(ms: number): string {
 }
 
 function daysText(days: number[]): string {
-  if (days.length === 7) return tr("every day");
-  if (days.join() === "1,2,3,4,5") return tr("Monday–Friday");
-  return days.map((d) => tr(DAY_SHORT[d])).join(", ");
+  if (days.length === 7) return "every day";
+  if (days.join() === "1,2,3,4,5") return "Monday–Friday";
+  return days.map((d) => DAY_SHORT[d]).join(", ");
 }
 
 async function loadSchedules(): Promise<void> {
@@ -6697,16 +6697,16 @@ function waitReady(s: UiSession, ms: number): Promise<boolean> {
   });
 }
 
-/** Menjalankan jadwal: sesi baru dengan agent dan folder jadwal, lalu perintahnya dikirim saat agent siap. */
+/** Runs a schedule: a new session with its agent and folder, and its instruction is sent when the agent is ready. */
 function notify(title: string, body: string): void {
   try {
-    new Notification(tr(title), { body: tr(body) });
+    new Notification(title, { body });
   } catch {
-    // notifikasi tidak tersedia
+    // notifications are not available
   }
 }
 
-/** Tugas otomatis (jadwal atau webhook): sesi baru dengan agent dan folder tugas, lalu perintahnya dikirim saat agent siap. */
+/** An automatic task (schedule or webhook): a new session with its agent and folder, and its instruction is sent when the agent is ready. */
 async function runAutomated(job: { name: string; agentId: string; cwd: string; worktree: boolean; prompt: string }, kind: "Schedule" | "Webhook" | "CLI", startNote: string): Promise<void> {
   const agent = agents.find((a) => a.id === job.agentId);
   if (!agent) {
@@ -6732,10 +6732,10 @@ async function runAutomated(job: { name: string; agentId: string; cwd: string; w
     return;
   }
   try {
-    // Notifikasi "selesai" dikirim proses utama, sama seperti sesi lain.
+    // The main process sends the "finished" notification, as for other sessions.
     await mao.sendPrompt(s.key, job.prompt, []);
   } catch (err) {
-    append(s, el("div", "note error", `Command ${kind.toLowerCase()} wasn't sent: ${cleanError(err).replace("BATAS_BIAYA: ", "")}`));
+    append(s, el("div", "note error", `Command ${kind.toLowerCase()} wasn't sent: ${cleanError(err).replace("COST_LIMIT: ", "")}`));
   }
 }
 
@@ -6799,7 +6799,7 @@ function renderForeign(): void {
 $<HTMLInputElement>("foreign-search").addEventListener("input", renderForeign);
 $<HTMLButtonElement>("reload-foreign").addEventListener("click", () => void loadForeign());
 
-// ---------- Akun agent, pemakaian dari riwayat, pembagian tugas ----------
+// ---------- Agent accounts, use from the history, delegation ----------
 
 const fmtTok = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} jt` : n >= 1e3 ? `${Math.round(n / 1e3)} rb` : String(n));
 
@@ -6850,7 +6850,7 @@ function quotaNode(q: QuotaView | undefined, checking = false): HTMLElement {
     const min = l.windowMinutes;
     const label = min === 10080 ? "Weekly" : !min ? "Limit" : min % 60 ? min + "m" : min / 60 + "h";
     const amount = left > 0 && left < 1 ? "<1" : Math.floor(left);
-    // Nama kelompok model hanya perlu kalau batasnya lebih dari satu kelompok.
+    // The name of a model group is only needed when there are limits for more than one group.
     if (grouped && l.group && groups.delete(l.group)) box.append(el("span", "quota-group", l.group));
     const row = el("div", "quota-row");
     const bar = el("div", "quota-bar");
@@ -6875,10 +6875,10 @@ function quotaNode(q: QuotaView | undefined, checking = false): HTMLElement {
   return box;
 }
 
-/** Batas akun Claude dan Antigravity dari pembacaan terakhir; ditampilkan dulu sambil yang baru diambil. */
+/** Account limits of Claude and Antigravity from the last reading; shown while the new ones are fetched. */
 let accountLimits: Record<string, QuotaView["limits"]> = {};
 
-/** OpenCode tidak punya batas akun sendiri: batasnya milik penyedia model yang dipakai. */
+/** OpenCode has no account limits of its own: they belong to the model provider it uses. */
 function openCodeCard(): HTMLElement {
   const card = el("div", "account-card");
   card.setAttribute("role", "group");
@@ -6927,13 +6927,13 @@ async function loadAccounts(): Promise<void> {
       radio.name = `acc-${agent}`;
       radio.checked = id === active;
       radio.addEventListener("change", async () => {
-        await mao.setActiveAccount(agent, id).catch((err) => alertT(cleanError(err)));
+        await mao.setActiveAccount(agent, id).catch((err) => window.alert(cleanError(err)));
         await loadAccounts();
         box.querySelector<HTMLInputElement>(`input[name="acc-${agent}"]:checked`)?.focus({ preventScroll: true });
       });
       const lab = el("label", "account-label");
       const title = el("span", "", label);
-      title.dataset.noI18n = "";
+      title.dataset.raw = "";
       lab.append(radio, title);
       li.append(lab);
       const fileFound = list.find((a) => a.id === id)?.credentialFilePresent;
@@ -6951,7 +6951,7 @@ async function loadAccounts(): Promise<void> {
           const res = await mao.startLogin(agent, id);
           addSession(res.key, { id: "term:login", name: `Sign in to ${name} (${label})`, kind: "terminal", installed: true, installHint: "", loginHint: "" }, "Account login", undefined, true);
         } catch (err) {
-          alertT(cleanError(err));
+          window.alert(cleanError(err));
         }
       });
       li.append(login);
@@ -6984,7 +6984,7 @@ async function loadAccounts(): Promise<void> {
       try {
         await mao.addAccount(agent, f.input.value);
       } catch (err) {
-        alertT(cleanError(err));
+        window.alert(cleanError(err));
       }
       void loadAccounts();
     });
@@ -6997,11 +6997,11 @@ async function loadAccounts(): Promise<void> {
   } catch {
     accountLimits = {};
   }
-  // Kalau daftar sudah dimuat ulang, simpul lama tidak lagi di halaman dan penggantian ini tidak berpengaruh.
+  // When the list was loaded again, the old node is no longer on the page and this change has no effect.
   for (const [key, node] of liveQuota) node.replaceWith(quotaNode({ ...quota[key], limits: accountLimits[key] ?? [] }));
 }
 
-// ---------- Akses dari HP ----------
+// ---------- Phone access ----------
 
 function renderRemote(v: RemoteView): void {
   $<HTMLInputElement>("remote-on").checked = v.enabled;
@@ -7044,7 +7044,7 @@ $<HTMLButtonElement>("remote-newtoken").addEventListener("click", () => {
   void confirmDialog("New token", "Generate a new token? The old address on your phone will stop working.", "Create").then((ok) => { if (ok) void changeRemote({ newToken: true }); });
 });
 
-// Tautan pairing sekali pakai: tombol dan kotaknya dibuat di sini karena index.html bukan milik renderer.
+// Pairing link for one use: its button and box are made here, because index.html does not have them.
 {
   const newToken = $<HTMLButtonElement>("remote-newtoken");
   const pair = el("button", "ghost", "Create pairing link");
@@ -7086,7 +7086,7 @@ for (const [id, field] of [["bg-tray", "tray"], ["bg-notify", "notify"], ["bg-re
   });
 }
 
-// Notifikasi sistem diklik: buka sesinya.
+// A click on a system notification opens its session.
 mao.onFocusSession((key) => {
   if (sessions.has(key)) activate(key);
 });
@@ -7095,12 +7095,12 @@ $<HTMLInputElement>("deleg-toggle").addEventListener("change", (ev) => {
   void mao.setDelegation((ev.target as HTMLInputElement).checked);
 });
 
-// ---------- Pratinjau aplikasi web ----------
+// ---------- Preview of web apps ----------
 
 const previewBtn = $<HTMLButtonElement>("preview-btn");
 const LOCAL_URL = /https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?::\d{2,5})?(?:\/[^\s"'`<>)\]]*)?/g;
 
-/** Mencatat alamat server lokal yang muncul di teks (mis. "Local: http://localhost:5173/"). */
+/** Notes local server addresses that show up in text (such as "Local: http://localhost:5173/"). */
 function notePreviewUrls(s: UiSession, text: string): void {
   const found = text.match(LOCAL_URL);
   if (!found) return;
@@ -7119,7 +7119,7 @@ async function openPreviewUrl(s: UiSession | undefined, url: string): Promise<vo
     await mao.openPreview(url);
   } catch (err) {
     if (s) append(s, el("div", "note error", cleanError(err)));
-    else alertT(cleanError(err));
+    else window.alert(cleanError(err));
   }
 }
 
@@ -7131,7 +7131,7 @@ async function askPreviewUrl(s?: UiSession): Promise<void> {
   await openPreviewUrl(s, f.input.value);
 }
 
-/** Design Mode: pilih elemen di jendela pratinjau, lalu sisipkan HTML, CSS, dan tangkapan layarnya ke prompt. */
+/** Design Mode: pick an element in the preview window, then put its HTML, CSS, and screenshot into the prompt. */
 async function designPickFlow(s: UiSession | undefined): Promise<void> {
   if (!s) return;
   try {
@@ -7159,7 +7159,7 @@ previewBtn.addEventListener("click", () => {
   ], true);
 });
 
-// ---------- Tema ----------
+// ---------- Theme ----------
 
 type ThemePref = "dark" | "light" | "system";
 const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
@@ -7179,19 +7179,19 @@ function setTheme(pref: ThemePref): void {
   try {
     localStorage.setItem("theme", pref);
   } catch {
-    // penyimpanan tidak tersedia
+    // no storage
   }
   applyTheme();
 }
 
 
-// ---------- Pengaturan tambahan: jam, diff, sidebar ----------
+// ---------- More settings: clock, diff, sidebar ----------
 
 function saveLocal(key: string, value: string): void {
   try {
     localStorage.setItem(key, value);
   } catch {
-    // penyimpanan tidak tersedia
+    // no storage
   }
 }
 
@@ -7215,9 +7215,9 @@ $<HTMLSelectElement>("set-group").addEventListener("change", (ev) => {
   renderSessionList();
 });
 
-// ---------- Tema VS Code ----------
+// ---------- VS Code themes ----------
 
-/** Warna tema VS Code yang dipetakan ke variabel warna Nayaka. Hanya warna; tema tidak bisa menjalankan apa pun. */
+/** Theme colors of VS Code mapped to the color variables of Nayaka. Only colors; a theme cannot run anything. */
 const VS_MAP: [string, string[]][] = [
   ["--bg", ["editor.background"]],
   ["--sidebar", ["sideBar.background", "activityBar.background", "editor.background"]],
@@ -7255,7 +7255,7 @@ function stripJsonComments(text: string): string {
   return out.replace(/,(\s*[}\]])/g, "$1");
 }
 
-/** Mengubah tema VS Code (JSON) menjadi variabel warna. Hanya nilai warna heksadesimal yang diterima. */
+/** Turns a VS Code theme (JSON) into color variables. Only hexadecimal colors are accepted. */
 function vsThemeVars(json: string): { name: string; type: "dark" | "light"; vars: Record<string, string> } {
   const t = JSON.parse(stripJsonComments(json)) as { name?: unknown; type?: unknown; colors?: Record<string, unknown> };
   const colors = t.colors && typeof t.colors === "object" ? t.colors : {};
@@ -7328,7 +7328,7 @@ $<HTMLButtonElement>("vs-theme-remove").addEventListener("click", () => {
   syncAppearance();
 });
 
-// ---------- Pintasan keyboard yang bisa diubah ----------
+// ---------- Keyboard shortcuts that can be changed ----------
 
 type ShortcutId = "palette" | "newSession" | "togglePanel" | "nextSession" | "prevSession" | "settings" | "split" | "dictate";
 const SHORTCUTS: { id: ShortcutId; label: string; def: string }[] = [
@@ -7344,7 +7344,7 @@ const SHORTCUTS: { id: ShortcutId; label: string; def: string }[] = [
 
 const CODE_KEYS: Record<string, string> = { BracketRight: "]", BracketLeft: "[", Comma: ",", Period: ".", Slash: "/", Backslash: "\\", Semicolon: ";", Quote: "'", Minus: "-", Equal: "=", Backquote: "`" };
 
-/** Kombinasi dari kejadian keyboard, mis. "Ctrl+Shift+K". null kalau hanya tombol pengubah. */
+/** The combination of a keyboard event, such as "Ctrl+Shift+K". null for modifier keys alone. */
 function comboOf(ev: KeyboardEvent): string | null {
   let key: string;
   if (/^Key[A-Z]$/.test(ev.code)) key = ev.code.slice(3);
@@ -7412,7 +7412,7 @@ document.addEventListener("keydown", (ev) => {
   }
   const combo = comboOf(ev);
   if (!combo) return;
-  if (!/^(Ctrl|Alt)\+/.test(combo) && !/^F\d/.test(combo)) return; // butuh Ctrl atau Alt supaya tidak mengganggu mengetik
+  if (!/^(Ctrl|Alt)\+/.test(combo) && !/^F\d/.test(combo)) return; // needs Ctrl or Alt, so it does not get in the way of typing
   const map = shortcutMap();
   for (const id of Object.keys(map) as ShortcutId[]) if (map[id] === combo && id !== capturing) map[id] = "";
   map[capturing] = combo;
@@ -7422,7 +7422,7 @@ document.addEventListener("keydown", (ev) => {
 }, true);
 
 
-// ---------- Panel terbagi: sesi kedua berdampingan ----------
+// ---------- Split panel: a second session side by side ----------
 
 const splitPane = $<HTMLElement>("split-pane");
 const splitScroller = $<HTMLDivElement>("split-scroller");
@@ -7449,7 +7449,7 @@ function openSplit(key: string): void {
   if (!s) return;
   void replaySaved(s);
   if (key === activeKey) {
-    // Sesi utama pindah ke panel terbagi; sesi lain (kalau ada) jadi utama.
+    // The main session moves to the split panel; another session (if any) becomes the main one.
     const other = orderedSessions().find((x) => x.key !== key);
     if (!other) return;
     activate(other.key);
@@ -7459,7 +7459,7 @@ function openSplit(key: string): void {
   splitScroller.append(s.transcript);
   s.transcript.hidden = false;
   splitPane.hidden = false;
-  $<HTMLFormElement>("split-form").hidden = !!s.term; // terminal diketik langsung
+  $<HTMLFormElement>("split-form").hidden = !!s.term; // terminals are typed into directly
   renderSplitHead();
   splitScroller.scrollTop = splitScroller.scrollHeight;
 }
@@ -7506,16 +7506,9 @@ splitPrompt.addEventListener("keydown", (ev) => {
 });
 
 
-// ---------- Tentang Nayaka ----------
+// ---------- About Nayaka ----------
 
 let aboutLoaded = false;
-
-function translateMarkdownLines(md: string): string {
-  return md.split("\n").map((line) => {
-    const m = /^(\s*(?:#{1,6}\s+|[-*+]\s+|\d+\.\s+)?)(.*)$/.exec(line);
-    return m && m[2].trim() ? m[1] + tr(m[2]) : line;
-  }).join("\n");
-}
 
 async function loadAbout(): Promise<void> {
   if (aboutLoaded) return;
@@ -7528,7 +7521,7 @@ async function loadAbout(): Promise<void> {
       if (v) dl.append(el("dt", undefined, k), el("dd", undefined, v));
     }
     const notes = $<HTMLDivElement>("about-changelog");
-    if (i.changelog) renderMarkdown(notes, translateMarkdownLines(i.changelog.replace(/^# .*\n+/, "")), openLink);
+    if (i.changelog) renderMarkdown(notes, i.changelog.replace(/^# .*\n+/, ""), openLink);
     else notes.textContent = "Release notes not found.";
   } catch {
     // diabaikan
@@ -7537,9 +7530,9 @@ async function loadAbout(): Promise<void> {
 
 $<HTMLButtonElement>("about-logs").addEventListener("click", () => void mao.openLogsFolder().catch(() => undefined));
 
-// ---------- Onboarding pertama kali ----------
+// ---------- First start ----------
 
-/** Satu kartu di tengah layar saat Nayaka pertama kali dibuka: status agent dan pilihan tampilan. */
+/** One card in the middle of the screen when Nayaka opens for the first time: agent states and appearance. */
 function showOnboarding(): void {
   const dlg = document.createElement("dialog");
   dlg.className = "app-dialog onboard";
@@ -7638,7 +7631,7 @@ function showOnboarding(): void {
   go.focus();
 }
 
-// ---------- Halaman Pengaturan ----------
+// ---------- Settings page ----------
 
 const settingsPage = $<HTMLElement>("settings-page");
 const openSettingsBtn = $<HTMLButtonElement>("open-settings");
@@ -7778,7 +7771,7 @@ async function openLogin(a: AgentInfo): Promise<void> {
   addSession(res.key, { id: "term:login", name: `Sign in to ${a.name}`, kind: "terminal", installed: true, installHint: "", loginHint: "" }, "Account login", undefined, true);
 }
 
-// Warna aksen: tiap palet mengatur permukaan dan aksen untuk tema gelap dan terang (lihat styles.css).
+// Accent color: each palette sets surfaces and accent for the dark and light theme (see styles.css).
 const PALETTES: { id: string; name: string; dot: string }[] = [
   { id: "default", name: "Terracotta", dot: "#c24a2e" },
   { id: "teal", name: "Teal", dot: "#4fa7a0" },
@@ -7802,7 +7795,7 @@ function setPalette(id: string): void {
   try {
     localStorage.setItem("palette", id);
   } catch {
-    // penyimpanan tidak tersedia
+    // no storage
   }
   applyPalette();
   syncAppearance();
@@ -7817,7 +7810,7 @@ function applyZoom(): void {
   try {
     void mao.setZoom(zoomPref()).catch(() => undefined);
   } catch {
-    // versi lama tanpa setZoom
+    // an old version without setZoom
   }
 }
 
@@ -7851,7 +7844,7 @@ $<HTMLSelectElement>("set-zoom").addEventListener("change", (ev) => {
   try {
     localStorage.setItem("zoom", (ev.target as HTMLSelectElement).value);
   } catch {
-    // penyimpanan tidak tersedia
+    // no storage
   }
   applyZoom();
 });
@@ -7886,7 +7879,7 @@ applyPalette();
 applyCustomTheme();
 applyZoom();
 
-// ---------- Palet perintah dan pintasan keyboard ----------
+// ---------- Command palette and keyboard shortcuts ----------
 
 interface Command {
   label: string;
@@ -7910,7 +7903,7 @@ let paletteItems: Command[] = [];
 let paletteIndex = 0;
 let paletteReturn: HTMLElement | null = null;
 
-/** Sesi di daftar kiri, sesuai urutan tampilannya. */
+/** The sessions of the left list, in the order shown. */
 function orderedSessions(): UiSession[] {
   const byItem = new Map([...sessions.values()].map((s) => [s.listItem, s]));
   return [...sessionList.querySelectorAll("li")].map((li) => byItem.get(li as HTMLLIElement)).filter((s): s is UiSession => !!s && !s.listItem.hidden);
@@ -7939,7 +7932,7 @@ const newBox = $<HTMLElement>("new-session-box");
 function setNewOpen(open: boolean): void {
   newBox.hidden = !open;
   newToggle.setAttribute("aria-expanded", String(open));
-  // r28 (OpenCode): a hidden panel cannot keep focus, so hand it back to the toggle.
+  // A hidden panel cannot keep focus, so hand it back to the toggle.
   if (!open && newBox.contains(document.activeElement)) newToggle.focus();
 }
 
@@ -7981,7 +7974,7 @@ function commands(): Command[] {
     { label: "New session", hint: "Choose agent and folder", keys: shortcutLabel("newSession"), run: newSession },
     { label: "Show welcome screen", hint: "Agent status and appearance", run: showOnboarding },
     { label: "Show getting started", hint: "Five steps from the first agent to the first review", run: showFirstSteps },
-    ...paneLinks.map((link) => ({ label: `Settings: ${tr(link.textContent ?? "")}`, run: () => openSettings(link.dataset.pane!) })),
+    ...paneLinks.map((link) => ({ label: `Settings: ${link.textContent ?? ""}`, run: () => openSettings(link.dataset.pane!) })),
     { label: "Add agent over SSH…", hint: "Agent on a server or another computer", run: () => void addSshAgentFlow() },
   ];
   if (s) {
@@ -8012,7 +8005,7 @@ function commands(): Command[] {
   return list;
 }
 
-/** Hasil pencarian file dan percakapan untuk kueri yang sedang diketik. */
+/** Found files and conversations for the text being typed. */
 let paletteFound: Command[] = [];
 let paletteSearchSeq = 0;
 let paletteSearchTimer: ReturnType<typeof setTimeout> | undefined;
@@ -8171,18 +8164,17 @@ document.addEventListener("keydown", (ev) => {
   }
 });
 
-// ---------- Language (English only) ----------
+// ---------- Start ----------
 
-void mao.setUiLang("en").catch(() => undefined);
-// P7: the fixed selects use the styled listbox; the native element stays underneath.
+// The fixed selects use the styled listbox; the native element stays underneath.
 for (const id of ["voice-provider", "set-theme", "set-zoom", "set-time", "set-diff", "set-sort", "set-group", "router-fallback", "mcp-transport", "diff-source"]) {
   enhanceSelect($<HTMLSelectElement>(id));
 }
 for (const k of document.querySelectorAll("kbd")) k.textContent = keyText(k.textContent ?? "");
-startI18n();
+startKeyText();
 initViews();
 
-/** Offline banner (Stitch states sheet): agents that call a hosted model cannot answer without a network. */
+/** Offline banner: agents that call a hosted model cannot answer without a network. */
 function syncOffline(): void {
   let banner = document.getElementById("mc-offline");
   if (navigator.onLine) {
@@ -8225,7 +8217,7 @@ function renderWebhooks(v: WebhooksView): void {
     if (!h.enabled) name.append(el("span", "pill", "Disabled"));
     if (h.hasSecret) name.append(el("span", "pill", "GitHub"));
     const url = el("div", "ext-desc hook-url", h.url);
-    url.dataset.noI18n = "";
+    url.dataset.raw = "";
     info.append(
       name,
       el("div", "ext-desc", `${AGENT_NAME[h.agentId as BuiltinAgentId] ?? h.agentId} · ${h.cwd}${h.worktree ? " · separate copy" : ""}`),
@@ -8370,13 +8362,13 @@ $<HTMLButtonElement>("hook-out-save").addEventListener("click", async () => {
 $<HTMLButtonElement>("hook-out-test").addEventListener("click", async () => {
   try {
     await mao.testOutgoingWebhook();
-    autoError.textContent = tr("Test sent.");
+    autoError.textContent = "Test sent.";
   } catch (err) {
     autoError.textContent = cleanError(err);
   }
 });
 
-// Penjelasan panjang di bawah pilihan sesi baru ditampilkan sebagai tooltip, supaya sidebar tetap ringkas.
+// Long explanations under the new session choices are shown as tooltips, so the sidebar stays short.
 for (const label of document.querySelectorAll<HTMLLabelElement>(".wt-check")) {
   const sub = label.querySelector<HTMLElement>(".wt-sub");
   if (!sub) continue;

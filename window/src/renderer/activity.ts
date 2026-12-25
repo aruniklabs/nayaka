@@ -1,6 +1,6 @@
 import type { UiEvent } from "../shared/types";
 
-/** Alasan dari catatan "Prompt failed: ..." (di grup diawali nama agent); undefined untuk catatan lain. */
+/** The reason in a note "Prompt failed: ..." (in a group it starts with the agent's name); undefined for other notes. */
 export function promptFailure(text: string): string | undefined {
   return /^(?:[^:\n]{1,60}: )?Prompt failed: ([\s\S]+)$/.exec(text)?.[1].trim();
 }

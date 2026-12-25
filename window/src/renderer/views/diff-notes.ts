@@ -27,7 +27,7 @@ export function noteChip(note: DiffNote, remove: () => void): HTMLButtonElement 
   const button = document.createElement("button");
   button.type = "button";
   button.className = "diff-note-chip";
-  button.dataset.noI18n = "";
+  button.dataset.raw = "";
   const ref = `${note.path}:${note.line}${note.side === "old" ? " (old)" : ""}`;
   button.title = `${ref}\n${note.text}`;
   button.setAttribute("aria-label", `Remove note on ${ref}: ${note.text}`);

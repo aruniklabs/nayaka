@@ -1,9 +1,9 @@
 /*
- * Nayaka — lembar kerja.
- * Kanvas tinta gelap, dua lembar (daftar sesi dan ruang kerja) dipisah celah 8px.
- * Teks memakai Inter; kode dan meta JetBrains Mono.
- * Kunyit hanya untuk tindakan utama dan status bekerja. Kisi 4px.
- * Huruf: 11 / 12 / 13 / 15 (baca) / 17 (judul) / 24 (halaman).
+ * Nayaka: the worksheet.
+ * A dark ink canvas with two sheets (session list and workspace), 8px apart.
+ * Text is in Inter; code and meta in JetBrains Mono.
+ * The accent is only for main actions and the working state. 4px grid.
+ * Type: 11 / 12 / 13 / 15 (reading) / 17 (title) / 24 (page).
  */
 @font-face {
   font-family: "Inter Variable";
@@ -75,7 +75,7 @@
   --mc-add-bg: #E4F1E8; --mc-del-bg: #F7E3E0;
   --shadow-float: 0 8px 24px rgb(28 27 25 / 0.12); --agent-ink: #000;
 }
-/* Palet: hanya aksen dan rona kanvas; semua teks di atas aksen ≥ 4,5:1. */
+/* Palettes: only the accent and the tint of the canvas; all text on the accent is at least 4.5:1. */
 :root[data-palette="ocean"] { --accent: #5aa9e6; --accent-text: #7dbcec; --on-accent: #08131d; --accent-tint: #172433; --canvas: #0c1118; }
 :root[data-theme="light"][data-palette="ocean"] { --accent: #1f63a3; --accent-text: #1b5791; --on-accent: #ffffff; --accent-tint: #e2edf8; --canvas: #dbe3ec; }
 :root[data-palette="forest"] { --accent: #6fbf8e; --accent-text: #8ccfa5; --on-accent: #0b1810; --accent-tint: #172a20; --canvas: #0c120f; }
@@ -84,13 +84,13 @@
 :root[data-theme="light"][data-palette="dusk"] { --accent: #5b40b8; --accent-text: #5039a3; --on-accent: #ffffff; --accent-tint: #ebe6f9; --canvas: #e1ddec; }
 :root[data-palette="rose"] { --accent: #f08aa4; --accent-text: #f4a3b7; --on-accent: #2a0f18; --accent-tint: #2e1c23; --canvas: #140e11; }
 :root[data-theme="light"][data-palette="rose"] { --accent: #a8335a; --accent-text: #962d50; --on-accent: #ffffff; --accent-tint: #f8e4ea; --canvas: #eadde2; }
-/* id "amber" dipertahankan untuk pilihan tersimpan; warnanya kini bata agar beda dari kunyit bawaan. */
+/* The id "amber" stays for saved choices; its color is now brick, to differ from the default. */
 :root[data-palette="amber"] { --accent: #e0775a; --accent-text: #ef8f74; --on-accent: #1f0d07; --accent-tint: #2d1b16; --canvas: #130e0c; }
 :root[data-theme="light"][data-palette="amber"] { --accent: #b04a2c; --accent-text: #9c4026; --on-accent: #ffffff; --accent-tint: #f8e6df; --canvas: #eadcd6; }
 :root[data-palette="teal"] { --accent: #4fa7a0; --accent-text: #72bab4; --on-accent: #0a1918; --accent-tint: #162a29; --canvas: #0c1312; }
 :root[data-theme="light"][data-palette="teal"] { --accent: #1f6c66; --accent-text: #1b5f5a; --on-accent: #ffffff; --accent-tint: #e0f0ee; --canvas: #d9e5e4; }
 
-/* ---------- Dasar ---------- */
+/* ---------- Base ---------- */
 * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--hairline-strong) transparent; }
 body {
   margin: 0; display: flex; height: 100vh; overflow: hidden;
@@ -102,7 +102,7 @@ button, textarea, input, select { font: inherit; color: inherit; }
 textarea, input { caret-color: var(--accent-text); }
 :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 
-/* ---------- Tombol ---------- */
+/* ---------- Buttons ---------- */
 button {
   cursor: pointer; padding: 0 12px;
   border: 1px solid var(--hairline-strong); line-height: 16px;
@@ -117,7 +117,7 @@ button.reject { color: var(--fail); }
 .icon-btn { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; flex: none; color: var(--muted); }
 .icon-btn:hover:not(:disabled), .icon-btn[aria-expanded="true"] { color: var(--text); background: var(--raised); }
 
-/* ---------- Lencana agent dan titik status ---------- */
+/* ---------- Agent badges and status dots ---------- */
 .badge { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--raised); }
 .badge-stack { display: inline-grid; grid-template-columns: 1fr 1fr; gap: 1px; padding: 5px; place-items: center; }
 .badge-stack .logo { width: 8px; height: 8px; }
@@ -139,7 +139,7 @@ button.reject { color: var(--fail); }
 .dot[data-tone="neutral"] { --tone: var(--ok); }
 .member .dot { width: 6px; height: 6px; }
 
-/* ---------- Lembar: daftar sesi ---------- */
+/* ---------- Sheet: session list ---------- */
 #sidebar { flex: none; display: flex; flex-direction: column; overflow: hidden;
   contain: layout paint; width: var(--sidebar-w, 264px); background: var(--sidebar); border: 0; border-right: 1px solid var(--hairline); border-radius: 0; box-shadow: none;
 }
@@ -201,7 +201,7 @@ button.reject { color: var(--fail); }
 .section-link { padding: 6px 10px; text-align: left; background: transparent; border-color: transparent; color: var(--secondary); }
 .section-link:focus, .section-link:hover { color: var(--text); background: var(--panel); }
 
-/* ---------- Lembar: ruang kerja ---------- */
+/* ---------- Sheet: workspace ---------- */
 #main { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; height: 100vh; background: var(--bg); border: 0; border-radius: 0; box-shadow: none; }
 #session-header {
   height: 56px; flex: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--hairline); padding: 0 16px 0 24px;
@@ -233,7 +233,7 @@ button.reject { color: var(--fail); }
 .chat { flex: 1; display: flex; flex-direction: column; min-width: 0; container-type: inline-size; --col-pad: 24px; }
 #scroller { flex: 1; overflow-y: auto; }
 
-/* Layar kosong */
+/* Empty screen */
 .empty { height: 100%; display: grid; place-content: center; justify-items: center; text-align: center; padding: 24px; color: var(--secondary); }
 .empty-mark { margin-bottom: 20px; color: var(--text); }
 .empty-title { margin: 0 0 8px; font-family: var(--font); font-weight: 600; color: var(--text); }
@@ -242,12 +242,12 @@ button.reject { color: var(--fail); }
 .empty-badges .badge { width: 32px; height: 32px; }
 .empty-badges .logo { background: var(--muted); }
 
-/* ---------- Percakapan ---------- */
+/* ---------- Conversation ---------- */
 .transcript { margin: 0 auto; display: flex; flex-direction: column; }
 .transcript.transcript-term { display: flex; flex-direction: column; max-width: none; height: 100%; padding: 16px 16px 16px 24px; }
 .transcript.transcript-term[hidden] { display: none; }
 .task-busy { flex: none; padding-bottom: 12px; color: var(--secondary); font-size: 13px; }
-/* Prompt pengguna: rata kiri sebagai lembar catatan. */
+/* User prompt: on the left, like a sheet of notes. */
 .turn-user .turn-edit { position: absolute; top: 8px; right: 8px; opacity: 0; font-family: var(--font); transition: opacity var(--motion-state) var(--ease-state); }
 .turn-user:hover .turn-edit, .turn-user .turn-edit:focus-visible { opacity: 1; }
 .turn-attachments { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
@@ -290,8 +290,8 @@ button.reject { color: var(--fail); }
 .steps[data-failed="true"] svg { color: var(--warn); }
 .steps-link { font-weight: 500; }
 
-/* Kartu tindakan (izin, login): satu-satunya tempat warna peringatan memenuhi permukaan. */
-/* Satu baris: ikon dan judul di kiri, keputusan di kanan (dari eksplorasi Stitch). */
+/* Action cards (permission, login): the only place where a warning color fills the surface. */
+/* One row: icon and title on the left, the decision on the right. */
 .card {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; row-gap: 10px;
 }
@@ -315,7 +315,7 @@ button.reject { color: var(--fail); }
 .resume-sub { font-size: 12px; color: var(--muted); }
 .resume-bar button { flex: none; }
 
-/* ---------- Penulis pesan: pulau melayang di dasar lembar ---------- */
+/* ---------- Message box: an island floating at the bottom of the sheet ---------- */
 .queue-box { max-width: clamp(720px, 70%, 1040px); margin: 0 auto 8px; padding: 10px 10px 10px 14px; }
 .queue-head { display: flex; align-items: center; gap: 12px; min-height: 28px; font-size: 12px; }
 .queue-title { color: var(--secondary); font-weight: 600; }
@@ -341,8 +341,8 @@ button.reject { color: var(--fail); }
   right: 28px; bottom: calc(var(--scroll-btn-bottom, 0px) + 14px); border-radius: var(--r-sm); width: auto; padding: 0 12px; height: 32px; background: var(--raised); color: var(--text); border: 1px solid var(--hairline); box-shadow: none;
 }
 
-/* ---------- Panel kanan ---------- */
-/* Panel kanan jadi lembar ketiga di dalam ruang kerja. */
+/* ---------- Right panel ---------- */
+/* The right panel is the third sheet in the workspace. */
 .side {
   width: var(--side-w, 360px); min-width: 300px; max-width: min(560px, calc(100% - 360px)); flex: none;
   display: flex; flex-direction: column; min-height: 0; overflow: hidden; contain: layout paint;
@@ -380,7 +380,7 @@ button.reject { color: var(--fail); }
 .resizer:focus-visible { outline: none; }
 #sidebar-resizer::after { left: 3px; }
 
-/* Panel terbagi */
+/* Split panel */
 .split-pane { flex: 1; min-width: 320px; display: flex; flex-direction: column; border-left: 1px solid var(--hairline); background: var(--bg); }
 .split-head { height: 56px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--hairline); }
 .split-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font); font-weight: 600; }
@@ -389,7 +389,7 @@ button.reject { color: var(--fail); }
 .split-form { display: flex; gap: 8px; align-items: flex-end; padding: 8px 12px 12px; }
 .split-form textarea { flex: 1; resize: none; padding: 10px 14px; border: 1px solid var(--hairline-strong); background: var(--panel); color: var(--text); font: inherit; }
 
-/* ---------- Menu melayang, palet perintah, dialog ---------- */
+/* ---------- Floating menus, command palette, dialogs ---------- */
 .pop-panel {
   position: fixed; pointer-events: auto; min-width: 240px; max-width: 360px; max-height: calc(100vh - 16px); overflow-y: auto; padding: 6px; border: 1px solid var(--hairline-strong); box-shadow: var(--shadow-float);
   animation: pop-in var(--motion-panel) var(--ease-panel);
@@ -418,7 +418,7 @@ button.reject { color: var(--fail); }
 .dialog-error { flex: 1; color: var(--fail); font-size: 13px; }
 .schedule-folder .dialog-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ---------- Halaman (Pengaturan, Biaya, Otomasi, Ekstensi) ---------- */
+/* ---------- Pages (Settings, Costs, Automations, Extensions) ---------- */
 .ext-inner { margin: 0 auto; display: flex; flex-direction: column; }
 .ext-top, .pl-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 8px; }
 .ext-top h1, .pl-top h1 { margin: 0; font-family: var(--font); font-weight: 600; font-size: 20px; line-height: 28px; letter-spacing: 0; }
@@ -444,7 +444,7 @@ button.reject { color: var(--fail); }
 .pl-filter button:hover:not(:disabled) { color: var(--text); }
 .pl-filter button[aria-pressed="true"] { background: var(--raised); color: var(--text); }
 
-/* ---------- Isian formulir ---------- */
+/* ---------- Form fields ---------- */
 .ext-form input, .ext-form select, .ext-form textarea, .budget-row input, .rule input, .rule select, .fallback-row select, .hook-port input, .diff-source-label select, .diff-table tr.review-form textarea {
   color: var(--text); border: 1px solid var(--hairline-strong); border-radius: var(--r-sm); font: inherit; font-size: 13px;
 }
@@ -461,7 +461,7 @@ button.reject { color: var(--fail); }
 .import-row input { width: 16px; height: 16px; margin: 2px 0 0; flex: none; }
 .onboard-agent .badge { width: 24px; height: 24px; }
 
-/* ---------- Jendela sempit ---------- */
+/* ---------- Narrow window ---------- */
 @media (max-width: 960px) {
   :root { --gutter: 6px; }
   .who-path { display: none; }
@@ -478,7 +478,7 @@ button.reject { color: var(--fail); }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
-/* ---------- Komponen pendukung dan aturan fungsional ---------- */
+/* ---------- Supporting parts and functional rules ---------- */
 .error-text { color: var(--fail); font-size: 12px; line-height: 16px; white-space: pre-wrap; }
 .error-text:empty { display: none; }
 .logo { width: 16px; height: 16px; background: var(--text); mask: center / contain no-repeat; -webkit-mask: center / contain no-repeat; }
@@ -993,8 +993,8 @@ body:has(#ext-page:not([hidden])) .section-nav-ext { display: grid; }
 .onboard-mark { background: var(--raised); }
 #scroll-bottom[hidden] { display: none; }
 
-/* ---------- Integrate feature parity ---------- */
-/* Panel "Perlu tindakan" memakai lembar daftar sesi yang sama. */
+/* ---------- Inspector, permission cards, sidebar ---------- */
+/* The "Needs you" panel uses the same sheet as the session list. */
 #session-list li.needs-panel { display: block; height: auto; padding: 0; margin: 0 0 4px; cursor: default; background: none; }
 #session-list li.needs-panel:hover { background: none; }
 .needs-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -1025,17 +1025,17 @@ body:has(#ext-page:not([hidden])) .section-nav-ext { display: grid; }
 #session-list .needs-list li.attention .meta .jump-hint { display: inline !important; flex: none; font-size: 12px; line-height: 16px; color: var(--muted); }
 #session-list .needs-list li.attention .meta .jump-hint::before { content: "· "; }
 
-/* Inspector dan baris meta percakapan dari integrasi. */
+/* Inspector and meta lines of the conversation. */
 #session-header .inspector-btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 1px solid var(--hairline-strong); border-radius: var(--r-sm); }
 .turn-meta { margin-bottom: 6px; white-space: normal; }
 
-/* Kartu izin dan prompt terputus. */
+/* Permission cards and interrupted prompts. */
 .card.perm-card .card-head > svg { color: var(--accent-text); background: var(--accent-tint); }
 
-/* Tombol label integrasi disembunyikan agar bentuk ikon desain4 tetap utuh. */
+/* Button labels are hidden so the icon buttons keep their shape. */
 .send-label, .attach-label { display: none; }
 
-/* Fokus kartu: sidebar menyempit, dan bisa dilipat di jendela sempit. */
+/* Card focus: the sidebar gets narrower, and can be folded in a narrow window. */
 #show-sidebar { display: none; flex: none; }
 body.card-focus #sidebar { width: var(--sidebar-w, 272px); }
 @media (max-width: 960px) {
@@ -1044,8 +1044,8 @@ body.card-focus #sidebar { width: var(--sidebar-w, 272px); }
   body.card-focus #show-sidebar { display: inline-flex; align-items: center; height: 30px; padding: 0 10px; border: 1px solid var(--hairline-strong); border-radius: var(--r-sm); }
 }
 
-/* ---------- Rombak v3: Stitch v2 (Mission Control) ----------
- * Flush shell like the v2 frames: sidebar on surface-2 with one hairline, workspace on bg.
+/* ---------- Shell ----------
+ * Flush: sidebar on surface-2 with one hairline, workspace on bg.
  * Accent only in three places: the Allow button, the permission card border,
  * and the Needs you count. Everything else is neutral. Inter for UI, JetBrains Mono for meta.
  */
@@ -1130,7 +1130,7 @@ kbd { font: 400 12px/16px var(--mono); color: var(--muted); padding: 0 4px; bord
 .steps .spin, .steps-link { color: var(--secondary); }
 .tool { background: var(--panel); }
 .tool[data-status="in_progress"] { background: var(--panel); }
-.tool[data-status="in_progress"] > svg, .tool[data-status="in_progress"] .status { color: var(--accent-text); } /* r25: Running in terracotta (accent-text, 5.9:1 dark / 6.6:1 light); completed and failed keep their own rules */
+.tool[data-status="in_progress"] > svg, .tool[data-status="in_progress"] .status { color: var(--accent-text); } /* Running in terracotta (accent-text, 5.9:1 dark / 6.6:1 light); completed and failed keep their own rules */
 .tool[data-status="pending"] { background: var(--panel); box-shadow: inset 0 0 0 1px var(--hairline-strong); }
 
 /* Permission card: one line, accent border, no decorative icon. */
@@ -1202,8 +1202,6 @@ dialog::backdrop { background: rgb(0 0 0 / 0.55); }
 .ext-form input, .ext-form select, .ext-form textarea, .budget-row input, .rule input, .rule select, .fallback-row select, .hook-port input, .diff-source-label select, .diff-table tr.review-form textarea { background: var(--bg); border-color: var(--hairline); }
 .ext-form input:focus, .ext-form select:focus, .ext-form textarea:focus, .budget-row input:focus, .rule input:focus, .rule select:focus, .fallback-row select:focus { border-color: var(--hairline-strong); }
 .swatch { width: 24px; height: 24px; border-color: var(--panel); }
-/* shortcut: default palette swatch dot still amber in renderer.ts PALETTES; OpenCode to set #c24a2e there, then drop this. */
-.swatch[aria-label="Kunyit"], .swatch[aria-label="Turmeric"] { --dot: #C24A2E !important; }
 .mode-switch { background: var(--bg); border: 1px solid var(--hairline); border-radius: var(--r); }
 .mode-switch button[aria-checked="true"] { background: var(--raised); box-shadow: none; }
 .wt-check input, .import-row input { accent-color: var(--secondary); }
@@ -1237,7 +1235,7 @@ dialog::backdrop { background: rgb(0 0 0 / 0.55); }
   .actions-sep, .who-path { display: none; }
 }
 
-/* ---------- r18: Sesi baru ringkas, picker ikon, izin Allow-kiri/Deny-kanan ---------- */
+/* ---------- Compact new session, icon picker, Allow on the left and Deny on the right ---------- */
 #new-session-box .new-session { padding: 6px 4px; gap: 6px; }
 .mode-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .mode-row .mode-switch { flex: 1 1 auto; min-width: 0; height: 30px; }
@@ -1283,7 +1281,7 @@ dialog::backdrop { background: rgb(0 0 0 / 0.55); }
 .card.perm-card .buttons button:first-child:not(.primary), .card.perm-card .buttons button.reject { background: var(--raised); color: var(--text); border-color: var(--hairline); font-weight: 400; }
 .card.perm-card .buttons button.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600; }
 
-/* r20: transcript and composer share one column. .chat is the size container; inside #scroller,
+/* Transcript and composer share one column. .chat is the size container; inside #scroller,
    (100cqw - 100%) / 2 is the scrollbar gutter, so the transcript pads that much less and its
    boxes line up with the composer box whatever the scrollbar width. */
 @media (max-width: 960px) { .chat { --col-pad: 16px; } }
@@ -1301,7 +1299,7 @@ dialog::backdrop { background: rgb(0 0 0 / 0.55); }
 .mode-row .mode-switch button { padding: 0 6px; white-space: nowrap; height: 24px; }
 .mode-row .agent-add { flex-basis: 30px; width: 30px; height: 30px; }
 
-/* r24 D18: compact New session, 8px between its parts. From OpenCode's r22 block, with text kept at
+/* Compact New session, 8px between its parts. With text kept at
    ≥12px and every control at least a 24px target (WCAG 2.5.8); agent icons 32px, Start 36px.
    The two option checkboxes share one row; a lone visible one takes the whole row. */
 #new-session-box.new-session { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: 0 0 4px; container: nsbox / inline-size; flex-shrink: 0; overflow: visible; }
@@ -1322,21 +1320,21 @@ dialog::backdrop { background: rgb(0 0 0 / 0.55); }
 #new-session-box .wt-check { min-height: 24px; gap: 6px; align-items: center; }
 #new-session-box .wt-title { font-size: 12px; line-height: 16px; }
 #new-session-box #start-error:empty { display: none; }
-/* Narrow drawer: checkboxes stack again. Short windows: see the r26 block at the end (the sidebar scrolls, not the box). */
+/* Narrow drawer: checkboxes stack again. Short windows: see the block at the end (the sidebar scrolls, not the box). */
 @container nsbox (width < 220px) {
   #new-session-box.new-session > :is(#wt-box, #separate-choice, #memory-choice):not([hidden]) { grid-column: 1 / -1; }
   #new-session-box #start { height: auto; min-height: 36px; padding-block: 4px; line-height: 16px; }
 }
 
-/* r25 Agent row: the segmented switch frames its 24px buttons (1px border + 1px inset) and the + button
+/* Agent row: the segmented switch frames its 24px buttons (1px border + 1px inset) and the + button
    matches the frame height, so both line up top and bottom. */
 #new-session-box .mode-row .mode-switch { box-sizing: border-box; height: 28px; padding: 1px; gap: 2px; align-items: center; }
 #new-session-box .mode-row .agent-add { box-sizing: border-box; flex: 0 0 28px; width: 28px; height: 28px; }
 #new-session-box .mode-switch button:focus-visible, #new-session-box .agent-add:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
 /* Custom-agent remove stays a 16px corner dot: a 24px hit area inside the 32px icon would cover its centre, so a
-   click meant to pick the agent would open "Remove agent". Known gap, see docs/release/r25-integration.md. */
+   click meant to pick the agent would open "Remove agent". */
 
-/* r26 short window (not fullscreen): the New session box keeps its full height and never scrolls on its own, and
+/* Short window (not fullscreen): the New session box keeps its full height and never scrolls on its own, and
    Start is no longer sticky. A sticky Start covered the second line of the checkboxes ("copy", "history") and could not
    be scrolled away. When the window is too short, the whole sidebar scrolls vertically, so every control stays reachable. */
 @media (min-width: 601px) { #sidebar { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; } }
@@ -1382,7 +1380,7 @@ dialog > #dictation-bar { top: 8px; }
 .file-tree button { display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--text); font: inherit; padding-left: 20px; }
 .file-tree summary:hover, .file-tree button:hover { background: var(--raised); }
 
-/* Pencarian terminal dan terminal di panel terbagi */
+/* Terminal search, and terminals in the split panel */
 .term-search, .term-search-toggle { position: absolute; top: 0; right: 16px; z-index: 5; }
 .term-search { display: flex; gap: 4px; align-items: center; padding: 4px; background: var(--panel); border: 1px solid var(--hairline-strong); border-radius: 8px; font-size: 12px; }
 .term-search[hidden] { display: none; }

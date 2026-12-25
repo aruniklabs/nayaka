@@ -7,7 +7,8 @@
 <p align="center">One desktop window for all your coding agents.</p>
 
 <p align="center">
-  <a href="https://github.com/aruniklabs/nayaka/releases"><strong>Download</strong></a> ·
+  <a href="https://aruniklabs.github.io/nayaka/"><strong>Website</strong></a> ·
+  <a href="https://github.com/aruniklabs/nayaka/releases">Download</a> ·
   <a href="#install">Install</a> ·
   <a href="#first-steps">First steps</a> ·
   <a href="CHANGELOG.md">Release notes</a> ·

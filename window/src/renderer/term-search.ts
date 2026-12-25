@@ -1,4 +1,4 @@
-// Pencarian riwayat terminal: tombol di pojok terminal atau Ctrl+Shift+F.
+// Search in the terminal history: the button in the corner of the terminal, or Ctrl+Shift+F.
 import { SearchAddon } from "@xterm/addon-search";
 import type { Terminal } from "@xterm/xterm";
 import { keyText, modKey } from "./keys";
@@ -43,7 +43,7 @@ export function termSearch(xterm: Terminal, host: HTMLElement): void {
   };
   const toggle = button(keyText("Search terminal (Ctrl+Shift+F)"), "Search", () => show(true));
   toggle.classList.add("term-search-toggle");
-  // Riwayat dicari dari yang terbaru.
+  // The search starts at the newest lines.
   input.addEventListener("input", () => find(true));
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter") find(!e.shiftKey);

@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-// r25 UI fixes; geometry is measured in Electron by newsession-probe, this guards the CSS contract.
+// Guards the CSS of the New session box.
 const css = readFileSync("src/renderer/styles.css", "utf8");
-const block = css.slice(css.indexOf("/* r25 Agent row"));
+const block = css.slice(css.indexOf("/* Agent row"));
 
 test("Agent row: switch frame and + share one 28px height, buttons stay 24px and on one line", () => {
-  assert.ok(block.length > 200, "r25 block present");
+  assert.ok(block.length > 200, "block present");
   assert.match(block, /\.mode-row \.mode-switch \{ box-sizing: border-box; height: 28px; padding: 1px;/);
   assert.match(block, /\.mode-row \.agent-add \{ box-sizing: border-box; flex: 0 0 28px; width: 28px; height: 28px; \}/);
   assert.match(css, /#new-session-box \.mode-row \.mode-switch button \{ height: 24px; min-height: 24px;[^}]*white-space: nowrap/);
@@ -24,15 +24,15 @@ test("Running tool row is terracotta (accent-text), not green; failed keeps its 
   assert.match(css, /\.tool\[data-status="failed"\] > svg, \.tool\[data-status="failed"\] \.status \{ color: var\(--fail\); \}/);
 });
 
-test("r26 short window: Start is not sticky, the box does not shrink or scroll, the sidebar scrolls instead", () => {
+test("short window: Start is not sticky, the box does not shrink or scroll, the sidebar scrolls instead", () => {
   assert.doesNotMatch(css, /#start \{[^}]*position: sticky/, "a sticky Start covered the checkboxes");
-  const r26 = css.slice(css.indexOf("/* r26 short window"));
+  const block2 = css.slice(css.indexOf("/* Short window"));
   assert.match(css, /#new-session-box\.new-session \{[^}]*flex-shrink: 0; overflow: visible; \}/);
-  assert.match(r26, /@media \(min-width: 601px\) \{ #sidebar \{ overflow-y: auto; overflow-x: hidden;/);
-  assert.match(r26, /body\.sidebar-peek #sidebar \{ overflow-y: auto; overflow-x: hidden;/);
+  assert.match(block2, /@media \(min-width: 601px\) \{ #sidebar \{ overflow-y: auto; overflow-x: hidden;/);
+  assert.match(block2, /body\.sidebar-peek #sidebar \{ overflow-y: auto; overflow-x: hidden;/);
 });
 
-test("closed New session panel really disappears: [hidden] wins over the D18 grid", () => {
+test("closed New session panel really disappears: [hidden] wins over the grid", () => {
   const grid = css.indexOf("#new-session-box.new-session { display: grid;");
   const hidden = css.lastIndexOf("#new-session-box[hidden] { display: none; }");
   assert.ok(grid > 0 && hidden > grid, "the [hidden] rule comes after the grid rule (same specificity, later wins)");
@@ -41,6 +41,6 @@ test("closed New session panel really disappears: [hidden] wins over the D18 gri
 test("Close session asks first while the agent is working or waiting for permission", () => {
   const src = readFileSync("src/renderer/renderer.ts", "utf8");
   const handler = src.slice(src.indexOf('closeBtn.addEventListener("click"'), src.indexOf("mao.closeSession(s.key)", src.indexOf('closeBtn.addEventListener("click"')));
-  assert.match(handler, /s\.state === "busy" \? \[tr\("The agent is working and will be stopped\."\)\]/);
+  assert.match(handler, /s\.state === "busy" \? \["The agent is working and will be stopped\."\]/);
   assert.match(handler, /warnings\.length && !\(await confirmDialog\(/);
 });

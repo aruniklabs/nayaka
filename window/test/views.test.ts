@@ -176,9 +176,9 @@ test("search and folder grouping narrow the table", () => {
   assert.equal(groupRows(rows, false).length, 1);
 });
 
-// ---- Stub DOM minimum ----
-// jsdom tidak ada di node_modules dan registry npm read-only, jadi test render
-// memakai stub lokal. Cakupan: API yang dipakai views/{dom,board,grid,review}.ts.
+// ---- Minimal DOM stub ----
+// There is no jsdom in node_modules, so the render tests use this stub.
+// It covers the API that views/{dom,board,grid,review}.ts use.
 
 class FakeText {
   nodeType = 3 as const;
@@ -786,7 +786,7 @@ test("agent picker roving tabindex wraps and prefers the active installed agent"
   assert.equal(rovingIndex(6, 2, "End"), 5);
 });
 
-test("r18 layout keeps picker icons horizontal and compact", () => {
+test("layout keeps picker icons horizontal and compact", () => {
   const root = join(__dirname, "..");
   const css = readFileSync(join(root, "src/renderer/styles.css"), "utf8");
   const html = readFileSync(join(root, "src/renderer/index.html"), "utf8");

@@ -71,7 +71,7 @@ function renderTile(tile: TileModel, actions: BoardActions): HTMLElement {
 
 export type GridLayout = "tiles" | "terminal";
 
-/** Terminal layout (Stitch terminal grid): one mono pane per session, inline question on blocked panes. */
+/** Terminal layout: one mono pane per session, inline question on blocked panes. */
 function renderTerm(tile: TileModel, actions: BoardActions): HTMLElement {
   const node = div("mc-term");
   node.dataset.state = tile.state === "failed" ? "error" : tile.state;
@@ -106,7 +106,7 @@ function renderTerm(tile: TileModel, actions: BoardActions): HTMLElement {
   return node;
 }
 
-/** Menggambar Agent grid. Header, wadah .mc-grid, dan bilah kunci milik shell dipakai ulang. */
+/** Draws the Agent grid. The header, the .mc-grid container, and the key bar of the shell are used again. */
 export function renderGrid(host: HTMLElement, tiles: TileModel[], actions: BoardActions, layout: GridLayout = "tiles", setLayout?: (layout: GridLayout) => void): void {
   let body = host.querySelector<HTMLElement>(".mc-grid-body");
   if (!body) {

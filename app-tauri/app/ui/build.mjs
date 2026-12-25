@@ -22,7 +22,7 @@ if (changed.includes("Content-Security-Policy") || !changed.includes("bridge.js"
 writeFileSync(`${out}/index.html`, changed);
 const icon = (_, file) => `url("data:image/svg+xml;base64,${readFileSync(`${page}/agent-icons/${file}`).toString("base64")}")`;
 writeFileSync(`${out}/styles.css`, readFileSync(`${page}/styles.css`, "utf8").replace(/url\("agent-icons\/([\w-]+\.svg)"\)/g, icon));
-for (const f of ["views.css", "select.css", "diff-notes.css", "brand", "agent-icons"]) cpSync(`${page}/${f}`, `${out}/${f}`, { recursive: true });
+for (const f of ["views.css", "select.css", "diff-notes.css", "agent-icons"]) cpSync(`${page}/${f}`, `${out}/${f}`, { recursive: true });
 cpSync("node_modules/@xterm/xterm/css/xterm.css", `${out}/xterm.css`);
 for (const f of ["inter", "jetbrains-mono"]) {
   cpSync(`node_modules/@fontsource-variable/${f}/files/${f}-latin-wght-normal.woff2`, `${out}/fonts/${f}-latin-wght-normal.woff2`);

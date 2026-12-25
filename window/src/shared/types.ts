@@ -1,15 +1,15 @@
-// Tipe yang dipakai bersama oleh proses utama (main) dan tampilan (renderer).
-// Renderer tidak pernah melihat pesan ACP mentah: semua diterjemahkan dulu ke UiEvent.
+// Types shared by the main process and the window (renderer).
+// The renderer never sees raw ACP messages: they all become UiEvents first.
 
-/** Agent ACP bawaan. */
+/** The ACP agents that come with Nayaka. */
 export type BuiltinAgentId = "claude" | "codex" | "antigravity" | "opencode" | "deepseek" | "pi";
-/** Agent ACP yang ditambahkan sendiri: "acp:<nama>", mis. Qwen Code dengan perintah "qwen --acp". */
+/** An ACP agent added by the user: "acp:<name>", such as Qwen Code with the command "qwen --acp". */
 export type CustomAcpId = `acp:${string}`;
 export type AgentId = BuiltinAgentId | CustomAcpId;
 
 export const MAX_MEMBERS = 6;
 
-/** Agent terminal (adapter PTY): "term:<nama>". */
+/** A terminal agent (PTY adapter): "term:<name>". */
 export type TerminalId = `term:${string}`;
 
 export interface RegistryAgentView {
@@ -21,37 +21,37 @@ export interface RegistryAgentView {
   website?: string;
   license?: string;
   authors?: string[];
-  /** Cara memasang di komputer ini; null kalau belum tersedia untuk sistem ini. */
+  /** How to install it on this computer; null when there is nothing for this system. */
   method?: "binary" | "npx" | "uvx" | null;
   /** The site the program is downloaded from, e.g. "github.com". */
   from?: string | null;
   /** The logo as SVG text. */
   icon?: string;
-  /** Sudah dipasang: versinya dan id agent di Nayaka. */
+  /** Installed: its version and its agent id in Nayaka. */
   installedVersion?: string;
   agentId?: string;
-  /** Agent ini sudah bawaan Nayaka (mis. Claude Code). */
+  /** Nayaka already comes with this agent (such as Claude Code). */
   builtinName?: string;
 }
 
 export interface AgentInfo {
   id: AgentId | TerminalId;
   name: string;
-  /** "acp": percakapan terstruktur lewat ACP. "terminal": program CLI dijalankan apa adanya di terminal (PTY). */
+  /** "acp": a structured conversation over ACP. "terminal": the CLI program runs as it is in a terminal (PTY). */
   kind: "acp" | "terminal";
-  /** Agent terminal yang ditambahkan sendiri (bisa dihapus). */
+  /** A terminal agent added by the user (can be removed). */
   custom?: boolean;
-  /** Dipasang dari ACP Registry: id registry dan versinya. */
+  /** Installed from the ACP Registry: its registry id and version. */
   registry?: { id: string; version: string };
-  /** Perintah yang dijalankan, untuk agent terminal. */
+  /** The command that is run, for terminal agents. */
   command?: string;
-  /** false kalau agent belum terpasang (paket tidak ada di node_modules, atau perintahnya tidak ditemukan). */
+  /** false when the agent is not installed (the package or its command is not found). */
   installed: boolean;
-  /** Cara memasang agent, ditampilkan kalau belum terpasang. */
+  /** How to install the agent, shown when it is not installed. */
   installHint: string;
-  /** Perintah login resmi, ditampilkan kalau agent minta login. */
+  /** The official login command, shown when the agent asks for a login. */
   loginHint: string;
-  /** Agent ACP: perintah login-nya bisa dijalankan di terminal di dalam aplikasi. */
+  /** ACP agent: its login command can run in a terminal inside the app. */
   canLogin?: boolean;
 
   // Settings > Agents. Only the Tauri app reports these.
@@ -195,10 +195,10 @@ export interface DictationView extends DictationSettings {
 }
 
 export type SessionState =
-  | "starting" // proses agent sedang dijalankan + initialize
-  | "needs_auth" // agent minta login sebelum sesi dibuat
-  | "ready" // sesi siap menerima prompt
-  | "busy" // sedang mengerjakan prompt
+  | "starting" // the agent process is starting + initialize
+  | "needs_auth" // the agent asks for a login before the session is made
+  | "ready" // the session is ready for a prompt
+  | "busy" // working on a prompt
   | "error"
   | "closed";
 
@@ -206,7 +206,7 @@ export interface AuthMethodView {
   id: string;
   name: string;
   description?: string;
-  /** "agent": aplikasi bisa memanggil authenticate. Selain itu: login lewat terminal. */
+  /** "agent": the app can call authenticate. Otherwise: login in a terminal. */
   type: string;
 }
 
@@ -216,19 +216,19 @@ export interface PermissionOptionView {
   kind: "allow_once" | "allow_always" | "reject_once" | "reject_always";
 }
 
-/** Satu pilihan pengaturan sesi dari agent (model, upaya, mode izin, dll.). */
+/** One session setting of the agent (model, effort, permission mode, and so on). */
 export interface ConfigOptionView {
   id: string;
   name: string;
   description?: string;
-  /** "model", "thought_level" (upaya), "mode", "speed", atau kategori lain dari agent. */
+  /** "model", "thought_level" (effort), "mode", "speed", or another category of the agent. */
   category?: string;
   type: "select" | "boolean";
   currentValue: string | boolean;
   options: { value: string; name: string; description?: string; group?: string }[];
 }
 
-/** Pengaturan sesi yang dipilih pengguna, disimpan supaya dipakai lagi saat sesi dilanjutkan. Nama hanya untuk pesan. */
+/** Session settings the user chose, saved to use again when the session continues. The names are only for messages. */
 export interface ConfigChoice {
   id: string;
   value: string | boolean;
@@ -237,7 +237,7 @@ export interface ConfigChoice {
   valueName: string;
 }
 
-/** Jumlah token yang dipakai sesi ini, dijumlahkan dari jawaban tiap prompt (kalau agent mengirimkannya). */
+/** Tokens used by this session, added up from the answer to each prompt (when the agent sends them). */
 export interface TokenUsageView {
   total: number;
   input: number;
@@ -245,15 +245,15 @@ export interface TokenUsageView {
   thought: number;
   cachedRead: number;
   cachedWrite: number;
-  /** Jumlah pesan yang punya data token. */
+  /** Number of messages with token data. */
   turns: number;
   last: { total: number; input: number; output: number };
 }
 
 export interface UsageView {
-  /** Token yang sedang terpakai di konteks. */
+  /** Tokens now used in the context. */
   used: number;
-  /** Ukuran jendela konteks (token). */
+  /** Size of the context window (tokens). */
   size: number;
   cost?: { amount: number; currency: string };
 }
@@ -261,19 +261,19 @@ export interface UsageView {
 export type UiEvent =
   | { kind: "state"; state: SessionState; detail?: string }
   | { kind: "message"; role: "agent" | "thought" | "user"; text: string; attachments?: AttachmentView[]; steered?: boolean }
-  /** Perintah garis miring (/) yang ditawarkan agent, mis. /review atau skill. */
+  /** Slash commands (/) the agent offers, such as /review or skills. */
   | { kind: "commands"; commands: { name: string; description: string; hint?: string }[] }
-  /** Pesan ke-n sesi ini dimulai (untuk Ubah & ulang). */
+  /** Message n of this session started (for Edit and rerun). */
   | { kind: "turn_start"; turn: number }
-  /** Percakapan diulang dari pesan ke-n; pesan sesudahnya tidak dipakai lagi oleh agent. */
+  /** The conversation was rerun from message n; the agent no longer uses the messages after it. */
   | { kind: "rewind"; turn: number }
-  /** Aksi proyek yang sedang berjalan di sesi ini (null: tidak ada). */
+  /** The project action that runs in this session (null: none). */
   | { kind: "action"; name: string | null }
-  /** Judul, sematan, atau arsip sesi berubah. */
+  /** The title, pin, or archive state of the session changed. */
   | { kind: "meta"; title?: string; pinned?: boolean; archived?: boolean }
-  /** Kemampuan sesi: bisa menyisipkan pesan ke pekerjaan yang sedang berjalan. */
+  /** What the session can do: insert messages into the current work. */
   | { kind: "caps"; steer: boolean }
-  /** Antrean pesan yang menunggu giliran. paused: antrean berhenti (mis. setelah Hentikan) sampai dilanjutkan. */
+  /** Messages waiting for their turn. paused: the queue has stopped (such as after Stop) until it is continued. */
   | { kind: "queue"; items: QueuedView[]; paused: boolean; reason?: string }
   | { kind: "tool"; toolCallId: string; title?: string; status?: string; toolKind?: string }
   | { kind: "plan"; entries: { content: string; status: string }[] }
@@ -285,18 +285,18 @@ export type UiEvent =
   | { kind: "tokens"; tokens: TokenUsageView }
   | { kind: "turn_end"; stopReason: string }
   | { kind: "notice"; level: "info" | "error"; text: string }
-  /** Keluaran stderr agent: untuk diagnosis, ditampilkan terlipat. */
+  /** stderr output of the agent: to find problems, shown folded. */
   | { kind: "log"; text: string }
-  /** Sesi grup: daftar anggota dan cara kerja grup. */
+  /** Group session: the members and the way the group works. */
   | { kind: "group"; members: GroupMemberView[]; settings: GroupSettings; layout: GroupLayout }
-  /** Sesi grup: penanda langkah, mis. "Codex memeriksa pekerjaan Claude Code". */
+  /** Group session: marks a step, such as "Codex checks the work of Claude Code". */
   | { kind: "step"; text: string; tone?: "info" | "ok" | "warn" }
-  /** Checkpoint: file yang diubah agent untuk satu pesan; folder bisa dikembalikan ke sebelum pesan itu. */
+  /** Checkpoint: files the agent changed for one message; the folder can go back to before that message. */
   | { kind: "checkpoint"; id: number; files: CheckpointFileView[] }
   | { kind: "checkpoint_restored"; id: number; undoId: number; files: number }
   | { kind: "checkpoint_undone"; undoId: number };
 
-/** Sumber diff di panel Perubahan. */
+/** Diff source of the Changes panel. */
 export type DiffSourceView = { kind: "all" } | { kind: "uncommitted" } | { kind: "checkpoint"; id: number } | { kind: "commit"; sha: string };
 
 export interface CommitView {
@@ -308,7 +308,7 @@ export interface CommitView {
 export interface ProjectScriptsView {
   setup?: string;
   actions: { name: string; command: string }[];
-  /** Saran perintah persiapan dari isi folder, mis. "npm install". */
+  /** Suggested setup command from the folder's files, such as "npm install". */
   suggested?: string;
 }
 
@@ -328,7 +328,7 @@ export interface ScheduleView {
 
 export type ScheduleInput = Omit<ScheduleView, "id" | "lastRun" | "nextRun"> & { id?: string };
 
-/** Tugas otomatis dari webhook: buka sesi baru lalu kirim perintahnya. */
+/** Automatic task from a webhook: open a new session, then send its instruction. */
 export interface AutomationRun {
   name: string;
   agentId: string;
@@ -366,7 +366,7 @@ export interface ForeignSessionView {
   title: string;
   updatedAt: number;
   bytes: number;
-  /** Sudah pernah diimpor (kunci sesi di Nayaka). */
+  /** Imported before (the session key in Nayaka). */
   imported?: string;
 }
 
@@ -378,35 +378,35 @@ export interface QueuedView {
 }
 
 export interface CheckpointFileView {
-  /** Path relatif terhadap akar repo. */
+  /** Path relative to the repo root. */
   path: string;
   status: "added" | "modified" | "deleted";
-  /** Grup dengan salinan per agent: anggota yang salinannya berubah. */
+  /** Group with a copy per agent: the member whose copy changed. */
   member?: string;
 }
 
 /**
- * Cara kerja grup:
- * - discuss: berdiskusi bergiliran
- * - review: satu agent mengerjakan, yang lain memeriksa
- * - auto: aplikasi memilih satu agent untuk tiap pesan (router)
- * - parallel: semua agent mengerjakan pesan yang sama sekaligus, masing-masing di salinannya sendiri
- * - coordinator: agent utama memecah tugas, agent lain mengerjakan bagiannya, lalu agent utama merangkum
+ * How a group works:
+ * - discuss: talk in turns
+ * - review: one agent does the work, the others check it
+ * - auto: the app chooses one agent for each message (router)
+ * - parallel: all agents do the same message at once, each in its own copy
+ * - coordinator: the main agent splits the task, the others do their parts, then the main agent sums up
  */
 export type GroupMode = "discuss" | "review" | "auto" | "parallel" | "coordinator";
 
-/** shared: semua agent di satu folder kerja. separate: tiap agent di salinan (worktree) sendiri. */
+/** shared: all agents in one working folder. separate: each agent in its own copy (worktree). */
 export type GroupLayout = "shared" | "separate";
 
 export interface GroupSettings {
   mode: GroupMode;
-  /** Mode diskusi: berapa kali tiap agent mendapat giliran per pesan (1-3). */
+  /** Discuss: how many turns each agent gets per message (1-3). */
   rounds: number;
-  /** Mode periksa: berapa kali pelaksana boleh memperbaiki setelah diperiksa (0-2). */
+  /** Review: how many times the working agent may fix its work after a check (0-2). */
   fixRounds: number;
-  /** Mode periksa: id anggota yang mengerjakan. */
+  /** Review: id of the member that does the work. */
   lead: string;
-  /** Mode paralel: id anggota yang membandingkan hasil semua agent. "" = tanpa pembanding. */
+  /** Parallel: id of the member that compares the results of all agents. "" = no comparison. */
   judge: string;
 }
 
@@ -414,16 +414,16 @@ export interface GroupSettings {
 export type AccountAgentId = "claude" | "codex" | "antigravity";
 
 export interface GroupMemberView {
-  /** id anggota di dalam grup, mis. "m1". */
+  /** id of a member in the group, such as "m1". */
   id: string;
   agentId: AgentId;
   name: string;
   state: SessionState;
-  /** Grup dengan salinan per agent: branch salinan anggota ini. */
+  /** Group with a copy per agent: the branch of this member's copy. */
   worktree?: { branch: string; into: string | null };
 }
 
-// ---------- Sesi tersimpan ----------
+// ---------- Saved sessions ----------
 
 export interface SavedSessionView {
   key: string;
@@ -435,7 +435,7 @@ export interface SavedSessionView {
   worktree?: { branch: string; into: string | null };
   transcript: { event: UiEvent; speaker?: string }[];
   updatedAt: number;
-  /** null kalau sesi bisa dilanjutkan; kalau tidak, alasannya. */
+  /** null when the session can be continued; otherwise the reason. */
   blocked: string | null;
   pinned?: boolean;
   archived?: boolean;
@@ -445,17 +445,17 @@ export interface SavedSessionView {
 
 export interface CleanupReport {
   removed: string[];
-  /** Salinan yang dibiarkan karena masih berisi perubahan yang belum digabung. */
+  /** Copies that were kept because they still have unmerged changes. */
   kept: string[];
   days: number;
 }
 
-// ---------- Biaya ----------
+// ---------- Costs ----------
 
-/** Pemakaian satu agent dalam satu hari. */
+/** Use of one agent on one day. */
 export interface CostLine {
   agent: string;
-  /** Biaya per mata uang, dari laporan agent. Agent yang tidak melaporkan biaya: kosong. */
+  /** Cost per currency, as reported by the agent. Empty for agents that report no cost. */
   costs: Record<string, number>;
   tokens: number;
   prompts: number;
@@ -478,15 +478,15 @@ export interface CostLine {
 }
 
 export interface CostDay {
-  /** Tanggal lokal, YYYY-MM-DD. */
+  /** Local date, YYYY-MM-DD. */
   date: string;
   lines: CostLine[];
 }
 
 export interface CostView {
-  /** Hari terbaru lebih dulu, paling banyak 14 hari. */
+  /** Newest day first, at most 14 days. */
   days: CostDay[];
-  /** Batas biaya harian dalam USD. null = tanpa batas. */
+  /** Daily cost limit in USD. null = no limit. */
   budget: number | null;
   todayUsd: number;
   todayTokens: number;
@@ -500,26 +500,26 @@ export interface CostView {
 
 export interface RouteRule {
   id: string;
-  /** Kata atau frasa; cocok kalau muncul di pesan (huruf besar/kecil diabaikan). */
+  /** A word or phrase; matches when it is in the message (upper and lower case are the same). */
   keywords: string[];
   agent: AgentId;
 }
 
 export interface RouterConfig {
   rules: RouteRule[];
-  /** Kalau tidak ada aturan yang cocok: agent termurah hari ini, pelaksana grup, atau bergantian. */
+  /** When no rule matches: the cheapest agent today, the working agent of the group, or in turn. */
   fallback: "cheapest" | "lead" | "rotate";
 }
 
-/** Event yang dikirim main → renderer, ditandai dengan sesi asalnya. */
+/** An event from main → renderer, marked with its session. */
 export interface SessionEvent {
   sessionKey: string;
   event: UiEvent;
-  /** Sesi grup: id anggota yang mengirim event ini. */
+  /** Group session: id of the member that sends this event. */
   speaker?: string;
 }
 
-/** Keadaan Git di folder yang dipilih. */
+/** Git state of the chosen folder. */
 export interface RepoStatus {
   gitAvailable: boolean;
   isRepo: boolean;
@@ -531,11 +531,11 @@ export interface RepoStatus {
 
 export interface StartResult {
   key: string;
-  /** Sesi agent terminal: tampilannya terminal, bukan percakapan. */
+  /** Session of a terminal agent: shows a terminal, not a conversation. */
   terminal?: boolean;
-  /** Sesi grup (beberapa agent dalam satu percakapan). */
+  /** Group session (several agents in one conversation). */
   group?: boolean;
-  /** Ada kalau sesi bekerja di salinan terpisah (git worktree). */
+  /** Set when the session works in a separate copy (git worktree). */
   worktree?: { branch: string; into: string | null };
 }
 
@@ -553,18 +553,18 @@ export interface MergeView {
 }
 
 export interface CloseResult {
-  /** Branch yang disimpan karena masih berisi perubahan yang belum digabung. */
+  /** The branch that was kept because it still has unmerged changes. */
   keptBranch?: string;
-  /** Salinan belum dihapus karena masih ada terminal yang berjalan di dalamnya. */
+  /** The copy was not deleted yet because a terminal still runs in it. */
   keptForTerminal?: boolean;
 }
 
-// ---------- Registry MCP & Skill ----------
+// ---------- Registry of MCP servers and skills ----------
 
 /** Agents offered for MCP servers and skills. DeepSeek and Pi stay in BuiltinAgentId only so old sessions can be read. */
 export type AgentToggles = Record<Exclude<BuiltinAgentId, "deepseek" | "pi">, boolean> & Partial<Record<"deepseek" | "pi", boolean>>;
 
-/** Bentuk yang aman dikirim ke tampilan: nilai rahasia tidak pernah ikut. */
+/** The form that is safe to send to the window: secret values are never in it. */
 export interface McpServerView {
   id: string;
   name: string;
@@ -581,7 +581,7 @@ export interface SkillView {
   name: string;
   description: string;
   agents: AgentToggles;
-  /** Agent yang folder skill-nya sudah berisi skill bernama sama yang bukan milik Nayaka. */
+  /** Agents whose skill folder already has a skill with this name that Nayaka does not own. */
   blockedFor: BuiltinAgentId[];
   installedFor: BuiltinAgentId[];
 }
@@ -614,7 +614,7 @@ export interface PluginView {
   name: string;
   description: string;
   format: "claude" | "antigravity" | "gemini";
-  /** Asal impor: path folder/zip atau URL Git. */
+  /** Where the import comes from: the path of a folder or zip, or a Git URL. */
   source: string;
   skills: string[];
   mcpServers: string[];
@@ -627,16 +627,16 @@ export interface RegistryView {
   secretsEncrypted: boolean;
 }
 
-/** Satu skill atau server MCP di pratinjau impor. */
+/** One skill or MCP server in the import preview. */
 export interface ImportItem {
-  /** Kunci pilihan: nama skill, atau "<plugin>::<server>" untuk MCP. */
+  /** Key of the choice: the skill name, or "<plugin>::<server>" for MCP. */
   key: string;
   name: string;
   description?: string;
   transport?: "stdio" | "http" | "sse";
-  /** Sudah ada di registry dengan nama sama, jadi akan dilewati. */
+  /** Already in the registry with the same name, so it will be skipped. */
   exists: boolean;
-  /** Variabel lingkungan yang dirujuk tapi belum di-set di komputer ini. */
+  /** Environment variables that are used but not set on this computer. */
   missingEnv?: string[];
 }
 
@@ -667,158 +667,156 @@ export interface McpInput {
   agents?: Partial<AgentToggles>;
 }
 
-/** File atau folder yang dilampirkan ke prompt. */
+/** A file or folder attached to the prompt. */
 export interface AttachmentView {
   path: string;
   name: string;
-  /** "image" dikirim sebagai gambar, "text" disisipkan isinya, "file"/"folder" dikirim sebagai tautan. */
+  /** "image" is sent as an image, "text" is put in as text, "file"/"folder" is sent as a link. */
   kind: "image" | "text" | "file" | "folder";
   size?: number;
 }
 
-/** API yang dibuka preload ke renderer (window.mao). */
+/** The API that the bridge gives the renderer (window.mao). */
 export interface MaoApi {
   listAgents(): Promise<AgentInfo[]>;
   pickFolder(): Promise<string | null>;
   repoStatus(cwd: string): Promise<RepoStatus>;
   initRepo(cwd: string): Promise<RepoStatus>;
   startSession(agentId: AgentInfo["id"], cwd: string, useWorktree: boolean, shareMemory?: boolean): Promise<StartResult>;
-  /** Mengetik ke terminal sesi agent terminal. */
+  /** Types into the terminal of a terminal agent's session. */
   ptyWrite(sessionKey: string, data: string): Promise<void>;
-  /** Ukuran terminal berubah. Panggilan pertama sekaligus menjalankan programnya. */
+  /** The terminal size changed. The first call also starts the program. */
   ptyResize(sessionKey: string, cols: number, rows: number): Promise<void>;
   onPtyData(listener: (sessionKey: string, data: string) => void): () => void;
-  /** Menambah agent terminal sendiri (nama + perintah + argumen). */
-  /** Menambah agent ACP sendiri, mis. { name: "Qwen Code", command: "qwen", args: ["--acp"] }. */
-  /** Agent ACP yang dijalankan di komputer lain lewat SSH. */
+  /** Adds a terminal agent of the user (name + command + arguments). */
+  /** Adds an ACP agent of the user, such as { name: "Qwen Code", command: "qwen", args: ["--acp"] }. */
+  /** An ACP agent that runs on another computer over SSH. */
   addSshAgent(input: { name: string; host: string; user?: string; port?: string; identity?: string; remoteDir?: string; remoteCommand: string }): Promise<AgentInfo[]>;
   addAcpAgent(input: { name: string; command: string; args: string[] | string; terminal?: boolean }): Promise<AgentInfo[]>;
-  /** Menghapus agent ACP tambahan; agent dari ACP Registry ikut dihapus file programnya. */
+  /** Removes an added ACP agent; the program files of an agent from the ACP Registry are deleted too. */
   removeCustomAgent(id: string): Promise<AgentInfo[]>;
-  /** Daftar agent di ACP Registry. fresh: abaikan salinan 5 menit terakhir. */
+  /** The agents in the ACP Registry. fresh: do not use the copy of the last 5 minutes. */
   listRegistry(fresh?: boolean): Promise<RegistryAgentView[]>;
-  /** Memasang atau memperbarui agent dari ACP Registry. */
+  /** Installs or updates an agent from the ACP Registry. */
   installRegistryAgent(id: string): Promise<AgentInfo[]>;
   onRegistryLog(listener: (e: { id: string; text: string }) => void): () => void;
-  /** Login lewat terminal dengan cara yang diberikan agent sendiri (ACP terminal auth). */
+  /** Login in a terminal in the way the agent itself gives (ACP terminal auth). */
   startAuthTerminal(sessionKey: string, methodId: string, member?: string): Promise<StartResult>;
-  /** member: grup dengan salinan per agent; salinan anggota mana yang dilihat. */
+  /** member: group with a copy per agent; whose copy is shown. */
   getChanges(sessionKey: string, member?: string, source?: DiffSourceView): Promise<ChangedFileView[]>;
   listCommits(sessionKey: string, member?: string): Promise<CommitView[]>;
-  /** Membaca/menyimpan file di folder kerja sesi (path relatif terhadap akar repo, maks. 1 MB, teks saja). */
+  /** Reads or saves a file in the session's working folder (path relative to the repo root, at most 1 MB, text only). */
   readWorkspaceFile(sessionKey: string, path: string, member?: string, inFolder?: boolean): Promise<string>;
   listDir(sessionKey: string, path: string, member?: string): Promise<DirEntry[]>;
   openShell(sessionKey: string, member?: string): Promise<StartResult & { cwd: string }>;
   writeWorkspaceFile(sessionKey: string, path: string, content: string, member?: string, inFolder?: boolean): Promise<void>;
   gitCommit(sessionKey: string, message: string, member?: string): Promise<boolean>;
   gitPush(sessionKey: string, member?: string): Promise<string>;
-  /** Membuat pull request (GitHub) atau merge request (GitLab) dari branch salinan. Mengembalikan alamatnya. */
+  /** Makes a pull request (GitHub) or merge request (GitLab) from the branch of the copy. Returns its address. */
   createPullRequest(sessionKey: string, title: string, body: string, member?: string): Promise<string>;
-  /** Mengubah pesan ke-n lalu mengulang dari situ (sesi satu agent). revertFiles: kembalikan file ke sebelum pesan itu. */
+  /** Edits message n and reruns from there (session with one agent). revertFiles: put the files back to before that message. */
   editPrompt(sessionKey: string, turn: number, text: string, revertFiles: boolean): Promise<void>;
-  /** Script proyek untuk folder ini: persiapan salinan baru dan tombol aksi. */
+  /** Project scripts of this folder: setup of a new copy, and action buttons. */
   getProjectScripts(cwd: string): Promise<ProjectScriptsView>;
   setProjectScripts(cwd: string, scripts: { setup?: string; actions: { name: string; command: string }[] }): Promise<ProjectScriptsView>;
   runAction(sessionKey: string, name: string): Promise<void>;
   stopAction(sessionKey: string): Promise<void>;
-  /** Jadwal: buka sesi dan kirim perintah otomatis pada jam tertentu (aplikasi harus terbuka). */
+  /** Schedules: open a session and send an instruction at a set time (the app must be open). */
   listSchedules(): Promise<ScheduleView[]>;
   saveSchedule(input: ScheduleInput): Promise<ScheduleView>;
   removeSchedule(id: string): Promise<void>;
   onScheduleDue(listener: (s: ScheduleView) => void): () => void;
-  /** Sesi lama Claude Code dan Codex di komputer ini. */
+  /** Old Claude Code and Codex sessions on this computer. */
   listForeignSessions(): Promise<ForeignSessionView[]>;
-  /** Mengimpor sesi lama menjadi sesi tersimpan. Mengembalikan kuncinya. */
+  /** Imports an old session as a saved session. Returns its key. */
   importForeignSession(file: string, agent: "claude" | "codex"): Promise<string>;
   getFileDiff(sessionKey: string, path: string, member?: string, source?: DiffSourceView): Promise<{ patch: string; truncated: boolean }>;
   mergeChanges(sessionKey: string, member?: string): Promise<MergeView>;
   discardChanges(sessionKey: string, member?: string): Promise<void>;
-  /** force: tetap kirim walau batas biaya harian sudah tercapai. */
+  /** force: send although the daily cost limit was reached. */
   sendPrompt(sessionKey: string, text: string, attachments?: string[], force?: boolean): Promise<void>;
-  /** Dialog pilih file untuk dilampirkan. Kosong kalau dibatalkan. */
+  /** Dialog to choose files to attach. Empty when cancelled. */
   pickAttachments(): Promise<AttachmentView[]>;
-  /** Dialog pilih folder untuk dilampirkan. null kalau dibatalkan. */
+  /** Dialog to choose a folder to attach. null when cancelled. */
   pickAttachmentFolder(): Promise<AttachmentView | null>;
-  /** Keterangan file yang ditarik ke kotak tulis. */
+  /** Details of files that were dragged into the message box. */
   describeAttachments(paths: string[]): Promise<AttachmentView[]>;
-  /** Path asli file yang ditarik ke jendela (webUtils.getPathForFile). */
+  /** The real path of a file that was dragged into the window (webUtils.getPathForFile). */
   pathForFile(file: File): string;
   cancel(sessionKey: string): Promise<void>;
   answerPermission(sessionKey: string, requestId: string, optionId: string | null): Promise<void>;
   authenticate(sessionKey: string, methodId: string, member?: string): Promise<void>;
   closeSession(sessionKey: string): Promise<CloseResult>;
   setConfigOption(sessionKey: string, configId: string, value: string | boolean, member?: string): Promise<void>;
-  /** Grup baru berisi 2-6 agent ACP yang bekerja di folder yang sama. */
-  /** layout "separate": tiap agent di salinan sendiri (perlu Git); dipakai untuk mode paralel. */
+  /** A new group of 2-6 ACP agents that work in the same folder. */
+  /** layout "separate": each agent in its own copy (needs Git); used for Parallel. */
   startGroup(agentIds: AgentId[], cwd: string, useWorktree: boolean, layout?: GroupLayout): Promise<StartResult>;
-  /** Mengajak agent lain ke sesi ini. Sesi satu agent berubah menjadi grup; riwayatnya diteruskan ke agent baru. */
+  /** Adds another agent to this session. A session with one agent becomes a group; the new agent gets its history. */
   inviteAgent(sessionKey: string, agentId: AgentId): Promise<void>;
   setGroupSettings(sessionKey: string, settings: Partial<GroupSettings>): Promise<void>;
-  /** Sesi tersimpan dari pemakaian sebelumnya (yang tidak sedang berjalan). */
+  /** Saved sessions from earlier runs (that are not running). */
   listSaved(): Promise<SavedSessionView[]>;
-  /** Menjalankan lagi sesi tersimpan atau sesi yang sudah berhenti, dengan kunci yang sama. */
+  /** Starts a saved or stopped session again, with the same key. */
   resumeSession(sessionKey: string): Promise<StartResult>;
-  /** Menghapus catatan sesi tersimpan. */
+  /** Deletes the record of a saved session. */
   forgetSession(sessionKey: string): Promise<void>;
-  /** Mengubah judul, sematan, atau arsip sesi (yang berjalan maupun tersimpan). */
+  /** Changes the title, pin, or archive state of a session (running or saved). */
   updateSession(sessionKey: string, meta: { title?: string; pinned?: boolean; archived?: boolean }): Promise<void>;
-  /** Pembersihan salinan kerja: berapa hari sesi tidak dipakai sebelum salinannya dihapus (0 = tidak otomatis). */
+  /** Clean-up of working copies: days without use before the copy of a session is deleted (0 = not automatic). */
   getCleanupDays(): Promise<number>;
   setCleanupDays(days: number): Promise<number>;
   cleanupWorktrees(): Promise<CleanupReport>;
-  /** Menyimpan teks panjang sebagai file lampiran. */
+  /** Saves long text as an attached file. */
   saveTextAttachment(text: string): Promise<AttachmentView>;
-  /** Menaruh pesan di antrean; dikirim otomatis setelah giliran yang sedang berjalan selesai. */
+  /** Puts a message in the queue; it is sent when the current turn is done. */
   queuePrompt(sessionKey: string, text: string, attachments?: string[]): Promise<void>;
   /**
-   * Menyisipkan pesan ke pekerjaan agent yang sedang berjalan (kalau agent mendukung).
-   * "queued": agent sudah selesai, jadi pesan dikirim sebagai pesan biasa lewat antrean.
+   * Inserts a message into the agent's current work (when the agent supports it).
+   * "queued": the agent was already done, so the message goes through the queue as a normal one.
    */
   steerPrompt(sessionKey: string, text: string): Promise<"injected" | "queued">;
   removeQueued(sessionKey: string, id: number): Promise<void>;
-  /** Pesan antrean ini dikirim sekarang: disisipkan kalau agent sedang bekerja, atau dikirim duluan kalau tidak. */
+  /** Sends this queued message now: inserted when the agent works, or sent first when it does not. */
   sendQueuedNow(sessionKey: string, id: number): Promise<void>;
   resumeQueue(sessionKey: string): Promise<void>;
-  /** Mengembalikan file yang diubah sejak checkpoint `id` ke keadaan sebelum pesan itu. Bisa diurungkan. */
+  /** Puts the files changed since checkpoint `id` back to before that message. Can be undone. */
   restoreCheckpoint(sessionKey: string, id: number): Promise<void>;
   undoRestore(sessionKey: string, undoId: number): Promise<void>;
-  /** Membuka terminal di dalam aplikasi yang menjalankan perintah login resmi agent. */
-  /** accountId: login untuk akun tertentu (lihat listAccounts); kosong = akun yang aktif. */
+  /** Opens a terminal in the app that runs the agent's official login command. */
+  /** accountId: log in for this account (see listAccounts); empty = the active account. */
   startLogin(agentId: AgentId, accountId?: string | null): Promise<StartResult>;
-  /** Memasang agent: terminal yang menjalankan npm, atau membuka halaman unduhan resminya. */
+  /** Installs an agent: a terminal that runs npm, or its official download page. */
   installAgent(agentId: AgentId): Promise<StartResult | { url: string }>;
   /** Antigravity accounts report only whether a login file exists in their isolated profile (never its contents). */
   listAccounts(): Promise<Record<AccountAgentId, { accounts: { id: string; name: string; credentialFilePresent?: boolean }[]; active: string | null }>>;
   addAccount(agent: AccountAgentId, name: string): Promise<{ id: string; name: string }>;
   removeAccount(agent: AccountAgentId, id: string): Promise<void>;
   setActiveAccount(agent: AccountAgentId, id: string | null): Promise<void>;
-  /** Token per hari dari riwayat lokal Claude Code dan Codex (termasuk pemakaian di luar Nayaka). */
+  /** Tokens per day from the local history of Claude Code and Codex (also use outside Nayaka). */
   getAgentUsage(): Promise<{ day: string; agent: "claude" | "codex"; input: number; output: number; cached: number; messages: number }[]>;
   getDelegation(): Promise<boolean>;
   getWebhooks(): Promise<WebhooksView>;
   setWebhookServer(value: { enabled: boolean; port: number; public: boolean }): Promise<WebhooksView>;
-  /** secret: kosong = hapus, tidak diisi (undefined) = tetap. */
+  /** secret: empty = delete, undefined = keep. */
   saveWebhook(input: { id?: string; name: string; agentId: string; cwd: string; prompt: string; worktree: boolean; enabled: boolean; secret?: string }): Promise<WebhooksView>;
   removeWebhook(id: string): Promise<WebhooksView>;
   setOutgoingWebhook(url: string): Promise<WebhooksView>;
   testOutgoingWebhook(): Promise<void>;
   onAutomationDue(listener: (run: AutomationRun) => void): () => void;
-  /** Menyimpan gambar dari papan klip (base64 PNG) sebagai lampiran. */
+  /** Saves an image from the clipboard (base64 PNG) as an attachment. */
   saveImageAttachment(base64: string): Promise<AttachmentView>;
-  /** Membuka alamat (mis. http://localhost:3000) di jendela pratinjau di dalam aplikasi. */
+  /** Opens an address (such as http://localhost:3000) in the preview window of the app. */
   openPreview(url: string): Promise<void>;
   githubOverview(key: string): Promise<GithubOverview>;
-  /** Design Mode: pengguna mengklik elemen di pratinjau; null kalau dibatalkan. */
+  /** Design Mode: the user clicks an element in the preview; null when cancelled. */
   designPick(): Promise<{ text: string; attachment?: AttachmentView } | null>;
   setDelegation(on: boolean): Promise<void>;
-  /** Cari file proyek sesi ini dan isi percakapan semua sesi, untuk palet perintah. */
+  /** Finds project files of this session and text in all conversations, for the command palette. */
   quickSearch(key: string | undefined, query: string): Promise<QuickSearchResult>;
-  /** Menyiapkan file proyek (jalur relatif) sebagai lampiran prompt. */
+  /** Prepares a project file (relative path) as an attachment. */
   attachProjectFile(key: string, path: string): Promise<AttachmentView>;
-  /** Bahasa tampilan, untuk menu tray dan notifikasi. */
-  setUiLang(lang: "id" | "en"): Promise<void>;
-  /** Tetap berjalan di tray saat jendela ditutup, dan notifikasi sistem. */
-  /** Sesi yang terbuka saat aplikasi terakhir ditutup, untuk dilanjutkan otomatis. */
+  /** Keep running in the tray when the window closes, and system notifications. */
+  /** The sessions that were open when the app last closed, to continue by themselves. */
   takeReopen(): Promise<string[]>;
   getRemote(): Promise<RemoteView>;
   setRemote(v: { enabled?: boolean; lan?: boolean; newToken?: boolean }): Promise<RemoteView>;
@@ -831,9 +829,9 @@ export interface MaoApi {
   setActiveSession(key: string | undefined): Promise<void>;
   readWorkspaceMedia(key: string, path: string, member?: string): Promise<{ mime: string; base64: string }>;
   previewWorkspacePdf(key: string, path: string, member?: string): Promise<void>;
-  /** Kuota per akun; kunci "claude:" / "codex:" untuk akun bawaan, "agent:id" untuk akun tambahan. */
+  /** Quota per account; the key "claude:" / "codex:" is the default account, "agent:id" an added one. */
   getQuota(): Promise<Record<string, QuotaView>>;
-  /** Batas tiap akun Claude ("claude:<id>"), ditanyakan ke Claude Code (beberapa detik). Akun yang gagal dibaca tidak ada di hasil. */
+  /** Limits of each Claude account ("claude:<id>"), asked from Claude Code (takes a few seconds). Accounts that cannot be read are not in the result. */
   getVoice(): Promise<VoiceView>;
   setVoice(input: Partial<VoiceSettings> & { key?: string; removeKey?: boolean }): Promise<VoiceView>;
   transcribe(wav: Uint8Array): Promise<string>;
@@ -842,9 +840,9 @@ export interface MaoApi {
   appInfo(): Promise<{ version: string; electron?: string; chrome?: string; node?: string; tauri?: string; webview?: string; platform: string; dataDir: string; changelog: string }>;
   getBackground(): Promise<BackgroundSettings>;
   setBackground(v: Partial<BackgroundSettings>): Promise<BackgroundSettings>;
-  /** Notifikasi diklik: buka sesi ini. */
+  /** A notification was clicked: open this session. */
   onFocusSession(listener: (key: string) => void): () => void;
-  /** Menjalankan ulang agent di sesi ini (mis. setelah login). member: anggota grup. */
+  /** Starts the agent of this session again (such as after a login). member: a group member. */
   restartAgent(sessionKey: string, member?: string): Promise<void>;
   getCosts(): Promise<CostView>;
   setBudget(dailyUsd: number | null): Promise<CostView>;
@@ -858,20 +856,20 @@ export interface MaoApi {
   importMcpJson(text: string): Promise<{ added: string[]; registry: RegistryView }>;
   setMcpAgents(id: string, agents: Partial<AgentToggles>): Promise<RegistryView>;
   removeMcp(id: string): Promise<RegistryView>;
-  /** Membuka dialog pilih folder skill (berisi SKILL.md), lalu menambahkannya. null kalau dibatalkan. */
+  /** Opens a dialog to choose a skill folder (with SKILL.md) and adds it. null when cancelled. */
   addSkill(): Promise<RegistryView | null>;
   setSkillAgents(name: string, agents: Partial<AgentToggles>): Promise<RegistryView>;
   removeSkill(name: string): Promise<RegistryView>;
-  /** Pilih folder atau file .zip/.skill/.plugin lalu tampilkan pratinjau impor. null kalau dibatalkan. */
+  /** Choose a folder or a .zip/.skill/.plugin file, then show the import preview. null when cancelled. */
   importPick(kind: "folder" | "file"): Promise<ImportPreview | null>;
-  /** Unduh repo Git (https) lalu tampilkan pratinjau impor. */
+  /** Downloads a Git repo (https), then shows the import preview. */
   importUrl(url: string): Promise<ImportPreview>;
-  /** Pasang item yang dipilih (kunci dari ImportItem) untuk semua agent. */
+  /** Installs the chosen items (keys of ImportItem) for all agents. */
   importApply(id: string, keys: string[]): Promise<ImportResult>;
   importCancel(): Promise<void>;
   removePlugin(name: string): Promise<RegistryView>;
   openLogsFolder(): Promise<void>;
-  /** Membuka tautan http(s) dari balasan agent di browser bawaan sistem. */
+  /** Opens an http(s) link from an answer in the default browser. */
   openExternal(url: string): Promise<void>;
   onEvent(listener: (e: SessionEvent) => void): () => void;
 }
@@ -884,7 +882,7 @@ export interface BackgroundSettings {
 }
 
 export interface QuickSearchResult {
-  /** Jalur relatif file proyek yang cocok. */
+  /** Relative paths of the project files that match. */
   files: string[];
   texts: { key: string; title: string; role: "user" | "agent"; snippet: string }[];
 }
@@ -901,7 +899,7 @@ export interface RemoteView {
   lan: boolean;
   port: number;
   running: boolean;
-  /** Alamat untuk dibuka dari HP; sudah berisi token, jadi jangan dibagikan. */
+  /** Address to open on a phone; it has the token in it, so do not share it. */
   urls: string[];
 }
 
@@ -917,7 +915,7 @@ export type VoiceProvider = "gemini" | "openai";
 
 export interface VoiceSettings {
   provider: VoiceProvider;
-  /** Hanya dipakai layanan "openai"; Gemini selalu ke alamat Google. */
+  /** Only used by the "openai" service; Gemini always uses Google's address. */
   url: string;
   sttModel: string;
   ttsModel: string;
@@ -930,14 +928,14 @@ export const VOICE_PRESETS: Record<VoiceProvider, Omit<VoiceSettings, "provider"
   openai: { url: "https://api.openai.com/v1", sttModel: "gpt-4o-mini-transcribe", ttsModel: "tts-1", voice: "alloy" },
 };
 
-/** Kunci API tidak pernah dikirim ke tampilan, hanya ada atau tidaknya. */
+/** API keys are never sent to the window, only whether there is one. */
 export interface VoiceView extends VoiceSettings {
   hasKey: boolean;
 }
 
 export interface DirEntry {
   name: string;
-  /** Relatif terhadap folder kerja, selalu dengan "/". */
+  /** Relative to the working folder, always with "/". */
   path: string;
   dir: boolean;
 }

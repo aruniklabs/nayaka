@@ -45,12 +45,8 @@ test("cards and cost rows answer hover with a surface step, not a glow", () => {
   assert.doesNotMatch(hover, /box-shadow|--accent/);
 });
 
-test("labels inside untranslated areas are written in English", () => {
-  const r = readFileSync("src/renderer/renderer.ts", "utf8");
-  assert.doesNotMatch(r, /Proses berpikir|"Giliran agent"|row.dataset.title \?\? "Alat"/);
-  assert.match(readFileSync("src/renderer/i18n.ts", "utf8"), /\.mc-cell-title, \.mc-card-title, \.mc-tile-title/);
-  // The header activity timer is rebuilt every second, so it is written in English at the source.
-  assert.doesNotMatch(readFileSync("src/renderer/activity.ts", "utf8"), /dtk|Menunggu izin/);
+test("names and titles are left as they are", () => {
+  assert.match(readFileSync("src/renderer/key-text.ts", "utf8"), /\.mc-cell-title, \.mc-card-title, \.mc-tile-title/);
 });
 
 test("transcript dividers start on the text edge (no leftover badge indent)", () => {

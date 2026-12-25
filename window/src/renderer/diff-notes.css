@@ -2,5 +2,5 @@
 #review-chip .diff-note-chip { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 0 9px; font: 12px var(--mono); color: var(--text); background: var(--panel); border: 1px solid var(--hairline-strong); }
 .diff-note-chip span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #review-chip button:focus-visible, .diff-table .commentable:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
-/* Same column as the composer box (r20 alignment): the chip row and the edit banner start and end at its edges. */
+/* Same column as the composer box: the chip row and the edit banner start and end at its edges. */
 #composer .review-chip, #composer .edit-banner { max-width: calc(clamp(720px, 70cqw, 1040px) - 2 * var(--col-pad)); margin-inline: auto; }

@@ -93,7 +93,6 @@ async fn window(app: &AppHandle, name: &str, args: &[Value]) -> Option<Result<Va
         "getLogin" => Ok(login(app)),
         "setLogin" => set_login(app, a),
         "appInfo" => Ok(info(&state.data_dir)),
-        "setUiLang" => Ok(Value::Null),
         "setActiveSession" => {
             *lock(&state.active) = a.as_str().map(Into::into);
             Ok(Value::Null)

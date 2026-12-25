@@ -113,7 +113,7 @@ function diffSplit(rows: ReviewDiffRow[], base: string, branch: string): HTMLEle
   return split;
 }
 
-/** Review and ship (Stitch v2): changed files, side-by-side diff with comments, ship panel. */
+/** Review and ship: changed files, side-by-side diff with comments, ship panel. */
 export function renderReview(host: HTMLElement, m: ReviewModel, actions: ReviewActions): void {
   const head = ensureHead(host, "Review");
   const headEl = host.querySelector<HTMLElement>(".mc-head");

@@ -1,7 +1,7 @@
-// Pohon folder kerja sesi. Memakai <details> bawaan, isi folder dimuat saat dibuka.
+// The tree of the session's working folder. Uses the built-in <details>; a folder is read when it is opened.
 import type { DirEntry } from "../shared/types";
 
-/** Sesi yang sudah ditutup tidak lagi dikenal proses utama, jadi terminal dan tab Files tidak bisa dipakai. */
+/** The main process no longer knows a closed session, so its terminal and Files tab cannot be used. */
 export const hasFolder = (s: { state: string; term?: unknown }): boolean => s.state !== "closed" || !!s.term;
 
 export function fileTree(list: (rel: string) => Promise<DirEntry[]>, open: (rel: string) => void, fail: (err: unknown) => void): HTMLElement {
@@ -16,7 +16,7 @@ export function fileTree(list: (rel: string) => Promise<DirEntry[]>, open: (rel:
     into.replaceChildren(
       ...entries.map((e) => {
         const li = document.createElement("li");
-        li.setAttribute("data-no-i18n", ""); // nama file apa adanya
+        li.setAttribute("data-raw", ""); // file names as they are
         if (e.dir) {
           const details = document.createElement("details");
           const summary = document.createElement("summary");

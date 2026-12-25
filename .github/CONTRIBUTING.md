@@ -44,7 +44,7 @@ GitHub builds the packages and tests them on Windows and macOS only after a chan
 - Fix one problem per pull request. Leave out unrelated cleanup.
 - Add a test when a mistake could go unnoticed, such as in parsing, saved data, permissions, or Git.
 - Remember all three systems. Do not build paths or commands that work only on Linux.
-- Write texts for the window in short, plain English. Older texts are Indonesian in the source and get their English from `window/src/renderer/i18n-en.ts`.
+- Write texts, comments, and names in short, plain English. A test looks for Indonesian, the first language of the code.
 - Explain in a comment why something is needed, not what the line does.
 - After a change of dependencies, run `node app-tauri/third-party.mjs` and add the new `THIRD-PARTY.md`.
 - You may use AI agents. Read and test the result yourself before you send it.

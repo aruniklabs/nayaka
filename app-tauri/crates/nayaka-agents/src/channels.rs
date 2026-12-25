@@ -416,7 +416,7 @@ impl Inner {
     async fn send_prompt(&self, key: &Value, message: &Value, files: &Value, force: bool) -> Result<()> {
         let message = message.as_str().ok_or("Invalid prompt.")?;
         if let Some((today, budget)) = self.host.over_budget().filter(|_| !force) {
-            return Err(format!("BATAS_BIAYA: Today's cost is already US${today:.2}, over the daily limit of US${budget:.2}."));
+            return Err(format!("COST_LIMIT: Today's cost is already US${today:.2}, over the daily limit of US${budget:.2}."));
         }
         let files = paths(files)?;
         if trim(message).is_empty() && files.is_empty() {

@@ -268,7 +268,7 @@ fn a_picked_element_is_checked_and_fenced() {
     assert_eq!((p.html.len(), p.tag.as_str(), p.css.as_slice()), (3500, "div", &[("color".to_string(), "red".to_string())][..]));
     assert_eq!(p.rect, Rect { x: 1.0, y: 2.0, width: 0.0, height: 0.0 });
     let t = format_pick(&p, true);
-    assert!(t.contains("<data_elemen>") && t.contains("color: red;") && t.contains("attached") && t.ends_with("My request: "));
+    assert!(t.contains("<element_data>") && t.contains("color: red;") && t.contains("attached") && t.ends_with("My request: "));
     let r = |x, y, width, height| Rect { x, y, width, height };
     assert_eq!(capture_rect(&r(-10.0, 5.0, 100.0, 50.0), 80.0, 200.0), Some(r(0.0, 5.0, 80.0, 50.0)));
     assert_eq!(capture_rect(&r(500.0, 0.0, 10.0, 10.0), 100.0, 100.0), None);

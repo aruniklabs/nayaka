@@ -1,10 +1,10 @@
 /*
- * Board dan Agent grid untuk Nayaka.
- * Memakai token yang sama dengan styles.css: grafit netral, aksen merah bata hanya untuk
- * pekerjaan yang sedang berjalan dan tindakan utama.
+ * Board and Agent grid.
+ * Uses the same tokens as styles.css: neutral graphite, with the brick red accent only for
+ * work in progress and main actions.
  */
 
-/* ---------- Kerangka view ---------- */
+/* ---------- View frame ---------- */
 .mc-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .mc-view[hidden], .workspace[hidden], .mc-view [hidden] { display: none !important; }
 
@@ -31,7 +31,7 @@
   border: 1px solid var(--hairline-strong); border-radius: 6px; background: var(--panel); color: var(--secondary);
 }
 
-/* ---------- Navigasi view di sidebar ---------- */
+/* ---------- View navigation in the sidebar ---------- */
 .mc-nav { display: flex; flex-direction: column; gap: 2px; }
 .mc-nav-item {
   display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 8px;
@@ -270,7 +270,7 @@ body.mc-page #sidebar .sessions { display: none; }
 .mc-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .mc-table-empty { padding: 32px; text-align: center; font-size: 13px; color: var(--muted); }
 
-/* ---------- Layar kecil ---------- */
+/* ---------- Small screens ---------- */
 @media (max-width: 900px) {
   .mc-grid { grid-template-columns: minmax(0, 1fr); }
 }
@@ -301,7 +301,7 @@ body.mc-page #sidebar .sessions { display: none; }
   .mc-toolbar .mc-btn:not(:last-child) { display: none; }
 }
 
-/* ---------- Rombak v3: Needs you count is the third accent spot ---------- */
+/* ---------- Needs you count is the third accent spot ---------- */
 .mc-lane[data-lane="needs"] .mc-lane-count { color: var(--accent-text); }
 .mc-card .mc-meta, .mc-tile .mc-meta { font-family: var(--mono); color: var(--secondary); }
 .mc-card[data-state="held"] .mc-status { color: var(--warn); }
@@ -402,7 +402,7 @@ body.mc-page #sidebar .sessions { display: none; }
   .mc-page-inner { padding: 16px; }
 }
 
-/* Sidebar shell bits owned by index.html (rombak v3). */
+/* Sidebar shell bits owned by index.html. */
 .mc-nav-item:not([data-bound]) { display: none; } /* rows appear once renderer binds them */
 #mc-nav:not(:has(.mc-nav-item[data-bound])) { display: none; }
 .quick-search { display: inline-flex; align-items: center; gap: 8px; height: 32px; margin-left: auto; padding: 0 8px; color: var(--muted); font-size: 13px; }
@@ -412,7 +412,7 @@ body.mc-page #sidebar .sessions { display: none; }
 @media (max-width: 960px) { .mc-show-sidebar { display: inline-flex; align-items: center; } }
 @media (max-width: 600px) { .mc-foot { display: none; } }
 
-/* ---------- Rombak v3: layout helpers for review, inspector, terminal, remote, group ---------- */
+/* ---------- Layout helpers for review, inspector, terminal, remote, group ---------- */
 .mc-split { flex: 1; min-height: 0; display: flex; }
 .mc-split > .mc-page { flex: 1; min-width: 0; }
 .mc-files { width: 220px; flex: none; border-left: 0; border-right: 1px solid var(--hairline); overflow-y: auto; }

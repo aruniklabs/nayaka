@@ -50,7 +50,7 @@ pub struct ScanResult {
 const MAX_ZIP_BYTES: u64 = 100 * 1024 * 1024;
 const MAX_ZIP_ENTRIES: usize = 5000;
 const SKIP_DIRS: [&str; 2] = ["node_modules", "__pycache__"];
-const TEMP_PREFIX: &str = "aruniklabs-impor-";
+const TEMP_PREFIX: &str = "nayaka-import-";
 
 fn read_object(path: &Path) -> Result<Option<Value>> {
     if !path.exists() {

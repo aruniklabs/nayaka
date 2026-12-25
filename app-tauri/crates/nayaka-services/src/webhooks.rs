@@ -189,7 +189,7 @@ pub fn webhook_prompt(name: &str, prompt: &str, body: &str, event: Option<&str>)
     [
         prompt,
         "",
-        &format!("<data_webhook nama=\"{}\"{event}>", name.replace('"', "'")),
+        &format!("<data_webhook name=\"{}\"{event}>", name.replace('"', "'")),
         if data.is_empty() { "(empty)" } else { &data },
         "</data_webhook>",
         "",

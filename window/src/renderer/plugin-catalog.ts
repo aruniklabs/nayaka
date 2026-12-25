@@ -1,20 +1,20 @@
 /**
- * Daftar pilihan siap pasang di halaman Plugin.
- * Konektor membuka formulir server MCP yang sudah terisi supaya bisa ditinjau dulu sebelum disimpan;
- * kumpulan skill membuka pratinjau impor dari repo Git-nya.
+ * Ready-made choices on the Plugins page.
+ * A connector opens the MCP server form, already filled in, to review before saving;
+ * a skill collection opens the import preview of its Git repo.
  */
 export interface CatalogEntry {
   id: string;
   name: string;
   desc: string;
-  /** Pembuat atau pemilik repo, ditampilkan sebagai sumber. */
+  /** The maker or owner of the repo, shown as the source. */
   by: string;
   kind: "mcp" | "skills";
-  /** Konektor: isi formulir server MCP. */
+  /** Connector: what goes into the MCP server form. */
   mcp?: { transport: "stdio" | "http"; command?: string; args?: string[]; url?: string; envHint?: string; headerHint?: string };
-  /** Kumpulan skill: alamat repo Git. */
+  /** Skill collection: address of the Git repo. */
   repo?: string;
-  /** Warna dasar ubin ikon (rona HSL). */
+  /** Base color of the icon tile (HSL hue). */
   hue: number;
 }
 
@@ -81,12 +81,12 @@ export const CATALOG: CatalogGroup[] = [
   },
 ];
 
-/** Kunci pembanding nama: huruf kecil tanpa spasi dan tanda baca. */
+/** Key to compare names: lower case, without spaces and punctuation. */
 export function nameKey(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
-/** Rona ubin untuk nama yang tidak ada di katalog, supaya warnanya tetap sama tiap kali tampil. */
+/** Tile hue for a name that is not in the catalog, so its color is the same every time. */
 export function hueFor(name: string): number {
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;

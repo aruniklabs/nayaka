@@ -1,8 +1,8 @@
 import { Lexer, type Token, type Tokens } from "marked";
 
-// Mengubah markdown dari agent menjadi elemen DOM.
-// marked hanya dipakai untuk MEMBACA struktur (lexer); elemen dibuat sendiri dengan
-// createElement + textContent, jadi HTML mentah dari agent tidak pernah dijalankan.
+// Turns markdown from the agent into DOM elements.
+// marked is only used to READ the structure (lexer); the elements are made here with
+// createElement + textContent, so raw HTML from the agent never runs.
 
 type LinkHandler = (href: string) => void;
 
@@ -56,7 +56,7 @@ function inlineNode(t: Token, onLink: LinkHandler): Node {
       return document.createTextNode(text.text);
     }
     default:
-      // Gambar, HTML mentah, dsb. ditampilkan sebagai teks apa adanya.
+      // Images, raw HTML and the like are shown as plain text.
       return document.createTextNode("raw" in t ? String(t.raw) : "");
   }
 }
@@ -110,7 +110,7 @@ function block(t: Token, onLink: LinkHandler): Node | null {
         const li = document.createElement("li");
         if (item.task) li.textContent = item.checked ? "☑ " : "☐ ";
         for (const child of item.tokens) {
-          // Daftar "rapat": isinya token text, bukan paragraph.
+          // A "tight" list: it holds text tokens, not paragraphs.
           const n = child.type === "text" ? inlineNode(child, onLink) : block(child, onLink);
           if (n) li.append(n);
         }
@@ -157,8 +157,8 @@ export function renderMarkdown(target: HTMLElement, source: string, onLink: Link
 }
 
 /**
- * Tombol "Lihat hasil" untuk blok kode HTML: menampilkan HTML-nya di bingkai terisolasi (sandbox tanpa izin apa pun,
- * jadi skrip, formulir, dan tautan tidak berjalan). Cocok untuk melihat tata letak dan gaya.
+ * "View result" button for HTML code blocks: shows the HTML in an isolated frame (a sandbox without any permission,
+ * so scripts, forms, and links do not work). Good for looking at layout and style.
  */
 function htmlPreviewToggle(wrap: HTMLElement, pre: HTMLElement, html: string): HTMLElement {
   const btn = document.createElement("button");

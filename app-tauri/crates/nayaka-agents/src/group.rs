@@ -848,7 +848,7 @@ impl GroupSession {
         )];
         for (m, before) in done {
             let diff = self.folders.diff(&m.id, before).await;
-            parts.push(wrap("hasil", &format!(" agent=\"{}\"", m.name), &shown(&diff, MAX_JUDGE_DIFF)));
+            parts.push(wrap("result", &format!(" agent=\"{}\"", m.name), &shown(&diff, MAX_JUDGE_DIFF)));
         }
         self.step("info", format!("{} compares the results of all agents", judge.name));
         let parts: Vec<&str> = parts.iter().map(String::as_str).collect();
@@ -942,7 +942,7 @@ impl GroupSession {
         }
         for (id, before) in workers.iter().zip(befores) {
             let diff = self.folders.diff(id, before).await;
-            ask.push(wrap("hasil", &format!(" agent=\"{}\"", self.name(id)), &shown(&diff, MAX_JUDGE_DIFF / workers.len())));
+            ask.push(wrap("result", &format!(" agent=\"{}\"", self.name(id)), &shown(&diff, MAX_JUDGE_DIFF / workers.len())));
         }
         self.step("info", format!("{} checks the results and summarizes", lead.name));
         let ask: Vec<&str> = ask.iter().map(String::as_str).collect();
@@ -1046,7 +1046,7 @@ impl GroupSession {
         let changes = match diff {
             None => format!("This folder does not use Git, so the change list is not available. Check the files {lead} mentions."),
             Some(d) if trim(d).is_empty() => format!("Git recorded no file changes since {lead} started working."),
-            Some(d) => wrap("perubahan_git", "", d),
+            Some(d) => wrap("git_changes", "", d),
         };
         self.with_header(id, &[&ask, &changes])
     }

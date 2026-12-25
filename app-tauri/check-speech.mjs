@@ -10,7 +10,12 @@ const [program, modelFile, soundFile] = process.argv.slice(2);
 const dir = mkdtempSync(join(tmpdir(), "nayaka-speech-"));
 
 async function get(url, name) {
-  const res = await fetch(url);
+  let res;
+  for (let i = 0; i < 4; i++) {
+    if (i) await new Promise((next) => setTimeout(next, i * 10_000));
+    res = await fetch(url).catch((e) => ({ ok: false, status: e.message }));
+    if (res.ok) break;
+  }
   if (!res.ok) throw new Error(`${url}: ${res.status}`);
   const file = join(dir, name);
   writeFileSync(file, Buffer.from(await res.arrayBuffer()));

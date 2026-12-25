@@ -17,7 +17,7 @@ export interface SessionHeld {
   text: string;
 }
 
-/** Data sesi yang dibutuhkan Board dan Agent grid. Tidak memuat elemen DOM. */
+/** The session data that Board and Agent grid need. Holds no DOM elements. */
 export interface SessionViewInput {
   key: string;
   title: string;
@@ -33,7 +33,7 @@ export interface SessionViewInput {
   permission?: SessionPermission;
   held?: SessionHeld;
   error?: string;
-  /** Prompt terakhir gagal, agent masih siap. */
+  /** The last prompt failed, the agent is still ready. */
   failed?: string;
   changedFiles?: number;
   progress?: { step: number; total: number };
@@ -84,8 +84,8 @@ export const LANES: { id: LaneId; title: string; empty: string }[] = [
   { id: "done", title: "Done", empty: "Sessions with nothing left to do collect here." },
 ];
 
-/** Satu tempat untuk aturan prioritas: sesi hanya boleh muncul di satu lane. */
-/** Agent sedang menyala untuk giliran ini, termasuk saat menunggu izin. */
+/** One place for the priority rules: a session may only be in one lane. */
+/** The agent is on for this turn, also while it waits for permission. */
 export function isLive(input: Pick<SessionViewInput, "state">): boolean {
   return input.state === "starting" || input.state === "busy";
 }

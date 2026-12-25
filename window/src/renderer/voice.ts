@@ -1,4 +1,4 @@
-/** Suara: membacakan jawaban, obrolan suara, dan bunyi pemberitahuan. */
+/** Voice: reading answers aloud, voice chat, and notification sounds. */
 import { VOICE_PRESETS, type AppApi, type MaoApi, type UiEvent, type VoiceProvider } from "../shared/types";
 
 type VoiceApi = Pick<MaoApi, "getVoice" | "setVoice" | "onEvent" | "openExternal"> &
@@ -15,7 +15,7 @@ function status(message: string): void {
   box.hidden = !message;
 }
 
-// ---------- Bunyi ----------
+// ---------- Sounds ----------
 
 type Beep = "done" | "permission" | "error";
 let lastBeep = 0;
@@ -23,7 +23,7 @@ let lastBeep = 0;
 function beep(kind: Beep): void {
   if (!sounds || Date.now() - lastBeep < 1000) return;
   lastBeep = Date.now();
-  // Tanpa pengeras suara tidak ada yang perlu diberitahukan.
+  // Without a speaker there is nothing to tell.
   void api.playSound(kind).catch(() => undefined);
 }
 
@@ -34,9 +34,9 @@ export function soundFor(event: UiEvent): Beep | undefined {
   return undefined;
 }
 
-// ---------- Nama agent ----------
+// ---------- Agent names ----------
 
-/** Ejaan yang sering keluar dari pengenal suara untuk nama agent. */
+/** Spellings that speech recognition often gives for agent names. */
 const NAMES: [string, string][] = [
   ["claude", "claude|cloude?|claud|clode?|cloth|clot|crowd|ploude|plaude|klaud|klod|klot"],
   ["codex", "codex|code ?x|kodex|kodeks|kodak|codec"],
@@ -45,11 +45,11 @@ const NAMES: [string, string][] = [
 ];
 
 /**
- * "@cloud" di mana saja, atau "at/app cloud" di awal pesan, menjadi "@claude". Kata "cloud" tanpa
- * penanda panggilan dibiarkan, karena bisa memang berarti cloud.
+ * "@cloud" anywhere, or "at/app cloud" at the start of a message, becomes "@claude". The word "cloud" without
+ * such a mark is left alone, because it may really mean cloud.
  */
 export function fixNames(text: string): string {
-  // Penanda dari pengenal suara untuk bunyi tanpa ucapan bukan bagian dari pesan.
+  // Marks that speech recognition writes for sounds without speech are not part of the message.
   let out = text.replace(/ *(?:<|\[)(?:noise|inaudible|silence|music)(?:>|\]) */gi, " ").trim();
   for (const [name, heard] of NAMES) {
     out = out
@@ -64,7 +64,7 @@ function insert(prompt: HTMLTextAreaElement, text: string): void {
   prompt.dispatchEvent(new Event("input"));
 }
 
-// ---------- Membacakan jawaban ----------
+// ---------- Reading answers aloud ----------
 
 function silent(): void {
   playing?.button?.setAttribute("aria-pressed", "false");
@@ -77,14 +77,14 @@ function stopReading(): void {
   silent();
 }
 
-/** Blok kode tidak dibacakan. */
+/** Code blocks are not read aloud. */
 const spoken = (prose: HTMLElement): string => {
   const copy = prose.cloneNode(true) as HTMLElement;
   copy.querySelectorAll("pre, button").forEach((n) => n.remove());
   return copy.textContent?.trim() ?? "";
 };
 
-/** Selesai saat suara habis atau dihentikan. `wanted` false = dibatalkan selagi audio disiapkan. */
+/** Done when the sound ends or is stopped. `wanted` false = cancelled while the audio was being prepared. */
 async function read(text: string, button?: HTMLButtonElement, wanted: () => boolean = () => true): Promise<void> {
   await api.loadReading(text);
   if (!wanted()) return;
@@ -101,7 +101,7 @@ async function read(text: string, button?: HTMLButtonElement, wanted: () => bool
   }
 }
 
-/** Tombol di tiap jawaban agent. */
+/** The button on each answer. */
 export function readButton(prose: HTMLElement): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
@@ -127,7 +127,7 @@ export function readButton(prose: HTMLElement): HTMLButtonElement {
   return button;
 }
 
-// ---------- Mode obrolan ----------
+// ---------- Voice chat ----------
 
 export interface Listening {
   floor: number;
@@ -139,8 +139,8 @@ export interface Listening {
 export const listening = (): Listening => ({ floor: 0, frames: 0, loud: 0, quiet: 0 });
 
 /**
- * Satu potongan 100 ms dengan kekerasan `rms`. "send": orangnya sudah bicara lalu diam 1,5 detik.
- * "idle": satu menit tanpa suara. Tiga potongan pertama mengukur bising ruangan.
+ * One piece of 100 ms with loudness `rms`. "send": the person spoke and was then silent for 1.5 seconds.
+ * "idle": one minute without sound. The first three pieces measure the noise of the room.
  */
 export function hear(state: Listening, rms: number): "send" | "idle" | undefined {
   state.frames += 1;
@@ -148,7 +148,7 @@ export function hear(state: Listening, rms: number): "send" | "idle" | undefined
     state.floor = Math.max(state.floor, rms);
     return;
   }
-  // Batas atas: orang yang langsung bicara saat bising diukur tetap terdengar.
+  // Upper limit: a person who speaks while the noise is measured is still heard.
   const threshold = Math.min(0.05, Math.max(0.015, state.floor * 3));
   if (rms >= threshold) {
     state.loud += 1;
@@ -156,13 +156,13 @@ export function hear(state: Listening, rms: number): "send" | "idle" | undefined
   } else {
     state.quiet += 1;
   }
-  // Bunyi sesaat (ketukan, klik) bukan ucapan.
+  // A short sound (a knock, a click) is not speech.
   if (state.loud >= 3 && state.quiet >= 15) return "send";
   if (state.loud < 3 && state.frames >= 600) return "idle";
   return state.frames >= 1200 ? "send" : undefined;
 }
 
-/** Keadaan sesi yang sedang dibuka, disediakan renderer. */
+/** State of the open session, given by the renderer. */
 export interface Chat {
   active(): string | null;
   busy(key: string): boolean;
@@ -173,7 +173,7 @@ export interface Chat {
 
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
-/** Merekam satu ucapan; null kalau mode dimatikan atau tidak ada suara. */
+/** Records one utterance; null when the mode is turned off or there is no sound. */
 async function utterance(on: () => boolean): Promise<string | null> {
   await api.startRecording();
   const state = listening();
@@ -192,7 +192,7 @@ async function utterance(on: () => boolean): Promise<string | null> {
   return (await api.finishRecording()) ?? "";
 }
 
-/** Dengarkan, kirim, bacakan jawaban, ulangi. Izin agent tetap harus diklik sendiri. */
+/** Listen, send, read the answer aloud, repeat. Permissions of the agent still need a click. */
 async function converse(chat: Chat, prompt: HTMLTextAreaElement, on: () => boolean): Promise<string> {
   const key = chat.active();
   if (!key) throw new Error("Open a session first.");
@@ -214,7 +214,7 @@ async function converse(chat: Chat, prompt: HTMLTextAreaElement, on: () => boole
     status("Waiting for the reply… If the agent asks for permission, answer on screen.");
     let waited = 0;
     const answered = () => chat.replies(key).some((n) => !before.has(n));
-    // Tunggu agent mulai (atau menjawab), lalu tunggu selesai. 30 detik tanpa keduanya = pesan tidak terkirim.
+    // Wait until the agent starts (or answers), then until it is done. 30 seconds with neither = the message was not sent.
     while (here() && !chat.busy(key) && !answered()) {
       await sleep(300);
       if ((waited += 300) > 30_000) throw new Error("No reply arrived. Check the message in the session.");
@@ -265,7 +265,7 @@ function talkButton(chat: Chat, prompt: HTMLTextAreaElement): HTMLButtonElement 
   return button;
 }
 
-// ---------- Pengaturan ----------
+// ---------- Settings ----------
 
 function fill(provider: VoiceProvider, v: (typeof VOICE_PRESETS)[VoiceProvider]): void {
   const field = (id: string) => document.getElementById(id) as HTMLInputElement;
@@ -281,7 +281,7 @@ function fill(provider: VoiceProvider, v: (typeof VOICE_PRESETS)[VoiceProvider])
   showGetKey();
 }
 
-/** Halaman resmi pembuatan key; layanan lain tidak punya alamat yang bisa ditebak. */
+/** Official page to create a key; other services have no address that can be guessed. */
 export function keyPage(provider: string, url: string): string {
   if (provider === "gemini") return "https://aistudio.google.com/apikey";
   return url.startsWith("https://api.openai.com/") ? "https://platform.openai.com/api-keys"

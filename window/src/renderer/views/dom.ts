@@ -7,9 +7,9 @@ export function div(className: string, text?: string): HTMLDivElement {
   return node;
 }
 
-/** Marks text from the user or an agent (prompts, names, commands), so the dictionary never changes it. */
+/** Marks text from the user or an agent (prompts, names, commands), so its shortcuts are never rewritten. */
 export function raw<T extends HTMLElement>(node: T): T {
-  node.setAttribute("data-no-i18n", "");
+  node.setAttribute("data-raw", "");
   return node;
 }
 
@@ -39,7 +39,7 @@ export interface ViewHead {
   sub: HTMLElement;
 }
 
-/** Memakai kembali kepala halaman milik shell; membuatnya kalau belum ada. */
+/** Uses the page header of the shell; makes one when there is none. */
 export function ensureHead(host: HTMLElement, title: string): ViewHead {
   let head = host.querySelector<HTMLElement>(".mc-head");
   if (!head) {
@@ -81,7 +81,7 @@ export interface ViewFoot {
   keys: HTMLElement;
 }
 
-/** Memakai kembali kaki halaman milik shell; membuatnya kalau belum ada. */
+/** Uses the page footer of the shell; makes one when there is none. */
 export function ensureFoot(host: HTMLElement): ViewFoot {
   let foot = host.querySelector<HTMLElement>(".mc-foot");
   const existingKeys = host.querySelector<HTMLElement>(".mc-keys");
@@ -102,7 +102,7 @@ export function ensureFoot(host: HTMLElement): ViewFoot {
 
 export type ToastTone = "ok" | "warn" | "err" | "info";
 
-/** Short feedback (Stitch states sheet). Position is inline because views.css styles only the toast itself. */
+/** Short feedback. Position is inline because views.css styles only the toast itself. */
 export function toast(text: string, tone: ToastTone = "info", action?: { label: string; run: () => void }, ms = 5000): HTMLElement {
   let stack = document.getElementById("mc-toasts");
   if (!stack) {

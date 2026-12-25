@@ -1,6 +1,6 @@
 import type { PermissionOptionView } from "../../shared/types";
 
-/** Urutan tampil dan Tab: Allow utama di kiri, semua Deny di kanan. */
+/** Order on screen and for Tab: the main Allow on the left, all Deny on the right. */
 export function orderPermissionOptions(options: PermissionOptionView[]): PermissionOptionView[] {
   const allow = options.filter((o) => o.kind.startsWith("allow"));
   const reject = options.filter((o) => o.kind.startsWith("reject"));
@@ -9,7 +9,7 @@ export function orderPermissionOptions(options: PermissionOptionView[]): Permiss
   return [...(primary ? [primary] : []), ...allow.filter((o) => o !== primary), ...other, ...reject];
 }
 
-/** Indeks awal roving tabindex: pilihan aktif yang terpasang, lalu agent terpasang pertama. */
+/** First index of the roving tabindex: the active installed choice, then the first installed agent. */
 export function initialRovingIndex(checked: boolean[], installed: boolean[]): number {
   const checkedInstalled = checked.findIndex((on, i) => on && installed[i]);
   if (checkedInstalled >= 0) return checkedInstalled;
@@ -17,7 +17,7 @@ export function initialRovingIndex(checked: boolean[], installed: boolean[]): nu
   return firstInstalled >= 0 ? firstInstalled : 0;
 }
 
-/** Navigasi panah/Home/End untuk baris agent horizontal, berputar di ujung. */
+/** Arrow, Home, and End keys for the horizontal agent row, going around at the ends. */
 export function rovingIndex(length: number, current: number, key: string): number {
   if (length <= 0) return -1;
   if (key === "Home") return 0;
