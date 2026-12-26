@@ -1,12 +1,14 @@
 # Nayaka release notes
 
-## 0.1.0, new files · 25 December 2026
+## 0.1.0, new files · 26 December 2026
 
 The files of 0.1.0 were replaced. The version number is the same, so an installed Nayaka does not say that there is something new.
 
 - **Sessions start again when a connector is broken.** A saved token that could not be opened stopped every new session. Now only that connector is left out, and the session says so.
 - **Windows and macOS can store tokens.** Windows encrypts them for your account, macOS with a password in the Keychain. Tokens from the earlier Nayaka open again. After an update macOS asks once for that password: choose Always Allow.
 - **A click on a notification opens the session on Windows and macOS too.** Notifications there now carry the name and icon of Nayaka.
+- **Design Mode adds a picture on Windows and macOS too.** The element you pick goes to the agent with its picture, as on Linux.
+- macOS no longer asks for the microphone when an agent is done and Nayaka plays its tone.
 - When the keyring of the system does not open, the message also says the reason the system gave.
 - **Extensions & MCP is easier to read.** What you can add and what you have are now two tabs, search shows how many matches each has, and descriptions are no longer cut to one line.
 - **Real logos.** 261 products have their own logo there. The logos are part of the app, so nothing is downloaded to show them.

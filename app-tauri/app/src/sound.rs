@@ -108,7 +108,7 @@ impl Microphone {
         match h.seconds() {
             s if s < MIN_SECONDS => None,
             _ if h.peak < SILENCE => Some(vec![]),
-            _ => Some(wav(&resample(&h.samples, h.rate))),
+            _ => Some(wav(&resample(&h.samples, h.rate), RATE)),
         }
     }
 }
@@ -193,14 +193,15 @@ fn resample(from: &[f32], rate: u32) -> Vec<f32> {
         .collect()
 }
 
-fn wav(samples: &[f32]) -> Vec<u8> {
+/// A sound file with one channel.
+fn wav(samples: &[f32], rate: u32) -> Vec<u8> {
     let size = samples.len() as u32 * 2;
     let mut out = Vec::with_capacity(44 + size as usize);
     out.extend(b"RIFF");
     out.extend((36 + size).to_le_bytes());
     out.extend(b"WAVEfmt \x10\0\0\0\x01\0\x01\0");
-    out.extend(RATE.to_le_bytes());
-    out.extend((RATE * 2).to_le_bytes());
+    out.extend(rate.to_le_bytes());
+    out.extend((rate * 2).to_le_bytes());
     out.extend(b"\x02\0\x10\0data");
     out.extend(size.to_le_bytes());
     out.extend(samples.iter().flat_map(|s| ((s.clamp(-1.0, 1.0) * 32767.0) as i16).to_le_bytes()));
@@ -251,8 +252,43 @@ fn play(sound: impl Source + Send + 'static, stop: &AtomicBool) -> Result<bool> 
 }
 
 /// Two short tones: an agent finished ("done"), asks something ("permission") or failed.
+#[cfg(not(target_os = "macos"))]
 pub fn beep(kind: &str) -> Result<()> {
     play(tones(kind), &AtomicBool::new(false)).map(drop)
+}
+
+/// By a service of macOS. When one device is both microphone and speaker, macOS asks for the microphone as soon as the app
+/// itself opens it, although nobody dictates.
+#[cfg(target_os = "macos")]
+pub fn beep(kind: &str) -> Result<()> {
+    use std::ptr::NonNull;
+
+    use block2::RcBlock;
+    use objc2_audio_toolbox::{AudioServicesCreateSystemSoundID, AudioServicesDisposeSystemSoundID, AudioServicesPlaySystemSoundWithCompletion};
+    use objc2_core_foundation::CFURL;
+
+    let sound = tones(kind);
+    let rate = sound.sample_rate().get();
+    let file = tempfile::Builder::new().suffix(".wav").tempfile().map_err(|e| e.to_string())?;
+    std::fs::write(file.path(), wav(&sound.collect::<Vec<_>>(), rate)).map_err(|e| e.to_string())?;
+    let url = CFURL::from_file_path(file.path()).ok_or("The sound has no address.")?;
+    let mut id = 0;
+    // SAFETY: `id` lives during the call.
+    let code = unsafe { AudioServicesCreateSystemSoundID(&url, NonNull::from(&mut id)) };
+    if code != 0 {
+        return Err(format!("macOS did not take the sound ({code})."));
+    }
+    let (over, wait) = mpsc::channel();
+    let done = RcBlock::new(move || {
+        let _ = over.send(());
+    });
+    // SAFETY: `id` is a sound until it is disposed of, and the block may run on any thread.
+    unsafe {
+        AudioServicesPlaySystemSoundWithCompletion(id, Some(&done));
+        let _ = wait.recv_timeout(Duration::from_secs(5));
+        AudioServicesDisposeSystemSoundID(id);
+    }
+    Ok(())
 }
 
 fn tones(kind: &str) -> SamplesBuffer {
