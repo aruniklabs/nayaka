@@ -4,6 +4,7 @@
 mod channels;
 mod notices;
 mod old_view;
+mod picture;
 mod preview;
 mod sound;
 mod speech;

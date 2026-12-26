@@ -79,6 +79,13 @@ workflows:
           sleep 20
           pgrep -fl "$HOME/Nayaka.app/Contents/MacOS/"
           pkill -f "$HOME/Nayaka.app/Contents/MacOS/"
+      - name: Take a picture of an element
+        ignore_failure: true
+        script: |
+          trap '[ $? = 0 ] || echo "Take a picture of an element" >> "$CM_BUILD_DIR/failed.txt"' EXIT
+          set -e
+          cd "$CM_BUILD_DIR/app-tauri/app"
+          cargo test --release --locked --test picture
       - name: Test the crates
         ignore_failure: true
         script: |

@@ -186,37 +186,13 @@ async fn picked(app: &AppHandle, w: &WebviewWindow) -> Option<Value> {
     Some(out)
 }
 
-#[cfg(target_os = "linux")]
 async fn picture(app: &AppHandle, w: &WebviewWindow, r: Rect) -> Option<Value> {
+    let png = timeout(Duration::from_secs(5), crate::picture::take(w, r)).await.ok()??;
     let dir = app.state::<crate::App>().data_dir.join("pastes");
     nayaka_data::util::make_dir(&dir).ok()?;
     let file = dir.join(format!("element-{}.png", nayaka_data::util::iso(nayaka_data::util::now_ms()).replace([':', '.'], "-")));
-    let (tx, rx) = oneshot::channel();
-    let (to, scale) = (file.clone(), w.scale_factor().ok()?);
-    w.with_webview(move |v| {
-        use webkit2gtk::{SnapshotOptions, SnapshotRegion, WebViewExt};
-        v.inner().snapshot(SnapshotRegion::Visible, SnapshotOptions::NONE, None::<&gio::Cancellable>, move |all| {
-            let cut = || {
-                let part = cairo::ImageSurface::create(cairo::Format::ARgb32, (r.width * scale) as i32, (r.height * scale) as i32).ok()?;
-                part.set_device_scale(scale, scale);
-                let c = cairo::Context::new(&part).ok()?;
-                c.set_source_surface(&all.ok()?, -r.x, -r.y).ok()?;
-                c.paint().ok()?;
-                drop(c);
-                part.write_to_png(&mut std::fs::File::create(&to).ok()?).ok()
-            };
-            let _ = tx.send(cut());
-        });
-    })
-    .ok()?;
-    timeout(Duration::from_secs(5), rx).await.ok()?.ok()??;
+    std::fs::write(&file, png).ok()?;
     nayaka_data::attachments::describe(file.to_str()?).ok()
-}
-
-/// No picture on Windows and macOS, add CapturePreview and takeSnapshot when those packages are built and tested.
-#[cfg(not(target_os = "linux"))]
-async fn picture(_: &AppHandle, _: &WebviewWindow, _: Rect) -> Option<Value> {
-    None
 }
 
 #[cfg(test)]

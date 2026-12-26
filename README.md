@@ -59,9 +59,9 @@ Or get the file for your system from [Releases](https://github.com/aruniklabs/na
 | Windows, 64-bit | `-setup.exe` | Open it |
 | macOS 11 or later, Apple processors | `.dmg` | Open it and drag Nayaka to Applications |
 
-The packages are not signed by a known developer, so Windows and macOS stop them the first time. To open them:
+The packages are not signed by a known developer. macOS stops Nayaka the first time, and Windows may do so too. To open it:
 
-- **Windows:** in the message "Windows protected your PC", choose More info, then Run anyway.
+- **Windows:** if you see "Windows protected your PC", choose More info, then Run anyway.
 - **macOS:** open Nayaka once and close the message. Then go to System Settings › Privacy & Security and choose Open Anyway. On macOS 11 and 12 this is in System Preferences › Security & Privacy › General.
 
 ## First steps

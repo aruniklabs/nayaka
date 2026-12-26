@@ -36,11 +36,25 @@ webkit2gtk = { version = "3", features = ["v2_40"] }
 tauri-plugin-autostart = "2"
 
 [target.'cfg(windows)'.dependencies]
+png = "0.18"
 tauri-winrt-notification = "0.8"
+webview2-com = "0.39"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com", "Win32_System_Com_StructuredStorage"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
 objc2 = "0.6"
-objc2-foundation = { version = "0.3", features = ["NSDictionary", "NSString", "NSUserNotification"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["NSBitmapImageRep", "NSImage", "NSImageRep", "NSResponder", "NSView"] }
+objc2-foundation = { version = "0.3", features = ["NSData", "NSDictionary", "NSError", "NSGeometry", "NSString", "NSUserNotification"] }
+objc2-web-kit = { version = "0.3", default-features = false, features = ["block2", "objc2-app-kit", "objc2-core-foundation", "WKSnapshotConfiguration", "WKWebView"] }
+
+[dev-dependencies]
+png = "0.18"
+
+# Opens a real window, and macOS allows that only on the main thread.
+[[test]]
+name = "picture"
+harness = false
 
 [features]
 # Needed for a build that opens its own files instead of a development server.
