@@ -45,6 +45,7 @@ const special: Partial<LazySessionApi & AppApi> = {
   onRegistryLog: (f) => on("mao:registryLog", f),
   onSpeechModel: (f) => on("mao:speechModel", f),
   onFocusSession: (f) => on("mao:focusSession", f),
+  onWelcome: (f) => on("mao:welcome", f),
   onEvent: (f) => on("mao:event", f),
   onPtyData: (f) => on("mao:pty", (v: { sessionKey: string; data: string }) => f(v.sessionKey, v.data)),
 };

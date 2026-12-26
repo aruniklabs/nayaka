@@ -86,9 +86,8 @@ pub fn ready(app: &AppHandle) {
     if !(state.hidden && state.tray.set(app, state.settings().tray)) {
         show(app, None);
     }
-    let welcome = lock(&state.welcome).take();
-    if let (Some(r), Some(w)) = (welcome, app.get_webview_window("main")) {
-        tell_moved(&w, &r);
+    if let Some(r) = lock(&state.welcome).take() {
+        send(app, "mao:welcome", moved_text(&r).into());
     }
     state.services.start();
 }
@@ -271,8 +270,8 @@ fn drag(w: &WebviewWindow, event: &DragDropEvent) {
     send(w.app_handle(), "nayaka:drag", json!({ "type": kind, "x": part(at.x, size.width), "y": part(at.y, size.height), "paths": paths }));
 }
 
-fn tell_moved(w: &WebviewWindow, r: &Report) {
-    let again = if r.again.is_empty() { String::new() } else { format!("\n\nPlease do these again:\n• {}", r.again.join("\n• ")) };
-    let text = format!("Your data from the earlier Nayaka was copied ({} in the session list). The old data was not changed.{again}", r.sessions);
-    w.dialog().message(text).title("Welcome to the new Nayaka").parent(w).show(|_| {});
+/// Text of the banner the window shows after the data of the Electron version was copied.
+fn moved_text(r: &Report) -> String {
+    let again = if r.again.is_empty() { String::new() } else { format!(" Please do these again: {}", r.again.join(" ")) };
+    format!("Your data from the earlier Nayaka was copied ({} in the session list). The old data was not changed.{again}", r.sessions)
 }

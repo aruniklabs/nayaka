@@ -8209,6 +8209,16 @@ window.addEventListener("online", syncOffline);
 window.addEventListener("offline", syncOffline);
 syncOffline();
 
+/** The data of the earlier Nayaka was copied: a banner that stays until it is dismissed. */
+mao.onWelcome((text) => {
+  if (document.getElementById("mc-welcome")) return;
+  const banner = el("div", "mc-banner");
+  banner.id = "mc-welcome";
+  banner.setAttribute("role", "status");
+  banner.append(el("span", undefined, text), button("Dismiss", false, () => banner.remove()));
+  $<HTMLElement>("main").prepend(banner);
+});
+
 // Webhook
 
 let hookView: WebhooksView | null = null;

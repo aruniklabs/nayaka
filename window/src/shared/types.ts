@@ -825,6 +825,8 @@ export interface MaoApi {
   setBackground(v: Partial<BackgroundSettings>): Promise<BackgroundSettings>;
   /** A notification was clicked: open this session. */
   onFocusSession(listener: (key: string) => void): () => void;
+  /** The data of the earlier Nayaka was copied: show this text once. */
+  onWelcome(listener: (text: string) => void): () => void;
   /** Starts the agent of this session again (such as after a login). member: a group member. */
   restartAgent(sessionKey: string, member?: string): Promise<void>;
   getCosts(): Promise<CostView>;
